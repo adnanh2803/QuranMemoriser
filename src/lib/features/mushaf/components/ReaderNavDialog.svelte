@@ -24,7 +24,6 @@ let query = $state("")
 let searchInput = $state<HTMLInputElement | null>(null)
 
 const surahNameById = $derived(new Map(surahs.map((s) => [s.surah, s.name])))
-const surahArabicById = $derived(new Map(surahs.map((s) => [s.surah, s.arabicName])))
 const ayahTextByKey = $derived(new Map(ayahs.map((a) => [`${a.surah}:${a.ayah}`, a.text])))
 
 function ayahPreview(surah: number, ayah: number, max = 70): string {
@@ -71,22 +70,11 @@ function pageLabel(page: number): string {
   return `Page ${page}`
 }
 
-function pageAr(page: number): string {
-  const first = firstAyahByPage.get(page)
-  if (first) return surahArabicById.get(first.surah) ?? ""
-  return surahForPage(page)?.arabicName ?? ""
-}
-
 function pageRef(page: number): string {
   const first = firstAyahByPage.get(page)
   if (first) return `${first.surah}:${first.ayah}`
   const surah = surahForPage(page)
   return surah ? `${surah.surah}:1` : ""
-}
-
-function surahMeta(surah: SurahSummary): string {
-  const place = surah.revelation === "makkah" ? "Makkah" : "Madinah"
-  return `${place} · ${surah.verseCount} ayahs · page ${surah.firstPage}`
 }
 
 const filteredSurahs = $derived.by(() => {
@@ -253,7 +241,6 @@ const statusText = $derived.by(() => {
                       class={active ? "h-4 w-4 shrink-0 text-accent" : "h-4 w-4 shrink-0 text-ink-muted"}
                     />
                   </span>
-                  <span class="nav-meta">{surahMeta(surah)}</span>
                   <span class="nav-preview ar" dir="rtl">{ayahPreview(surah.surah, 1, 55)}</span>
                 </span>
                 <span class="nav-arabic ar" dir="rtl">{surah.arabicName}</span>
@@ -276,7 +263,6 @@ const statusText = $derived.by(() => {
                 <span class="nav-badge">{page}</span>
                 <span class="nav-main-col">
                   <span class="nav-title-row"><span class="nav-name">Page {page}</span></span>
-                  <span class="nav-meta">{pageLabel(page)}</span>
                   {#if first}<span class="nav-preview ar" dir="rtl">{ayahPreview(first.surah, first.ayah, 55)}</span>{/if}
                 </span>
                 <span class="nav-end ar" dir="rtl">{pageRef(page)}</span>
@@ -300,7 +286,6 @@ const statusText = $derived.by(() => {
                 <span class="nav-badge">{juz}</span>
                 <span class="nav-main-col">
                   <span class="nav-title-row"><span class="nav-name">Juz {juz}</span></span>
-                  <span class="nav-meta">Starts on page {p} · {pageLabel(p)}</span>
                   {#if first}<span class="nav-preview ar" dir="rtl">{ayahPreview(first.surah, first.ayah, 55)}</span>{/if}
                 </span>
                 <span class="nav-end">{p}</span>
@@ -324,7 +309,6 @@ const statusText = $derived.by(() => {
                 <span class="nav-badge">{hizb}</span>
                 <span class="nav-main-col">
                   <span class="nav-title-row"><span class="nav-name">Hizb {hizb}</span></span>
-                  <span class="nav-meta">Starts on page {p} · {pageLabel(p)}</span>
                   {#if first}<span class="nav-preview ar" dir="rtl">{ayahPreview(first.surah, first.ayah, 55)}</span>{/if}
                 </span>
                 <span class="nav-end">{p}</span>
@@ -352,7 +336,7 @@ const statusText = $derived.by(() => {
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 12px;
-    padding: 10px 12px;
+    padding: 9px 12px;
     border: 1px solid transparent;
     border-radius: 14px;
     background: transparent;
@@ -417,20 +401,11 @@ const statusText = $derived.by(() => {
     white-space: nowrap;
   }
 
-  .nav-meta {
-    min-width: 0;
-    overflow: hidden;
-    color: var(--color-ink-muted);
-    font-size: 11px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   .nav-preview {
     max-width: 100%;
     overflow: hidden;
     color: color-mix(in srgb, var(--color-ink-muted) 85%, transparent);
-    font-size: 12px;
+    font-size: 13px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -466,7 +441,7 @@ const statusText = $derived.by(() => {
 
   @media (min-width: 640px) {
     .nav-row {
-      padding: 12px 14px;
+      padding: 11px 14px;
     }
 
     .nav-name {

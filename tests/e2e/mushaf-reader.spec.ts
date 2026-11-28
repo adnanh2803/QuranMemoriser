@@ -48,10 +48,11 @@ test("shows the revelation mark beside surah names in navigation", async ({ page
 
   const firstRow = dialog.locator(".nav-row").first()
   await expect(firstRow.locator(".nav-badge")).toHaveText("1")
-  await expect(firstRow.locator(".nav-meta")).toContainText("Makkah")
+  await expect(firstRow.locator(".nav-main-col > span")).toHaveCount(2)
+  await expect(firstRow.locator(".nav-preview")).toBeVisible()
   await expect(firstRow.locator(".nav-arabic")).toBeVisible()
   await expect(firstRow.locator(".revelation-mark")).toHaveCount(1)
-  await expect(firstRow.locator('.revelation-mark[aria-label*="revealed in"]')).toHaveCount(1)
+  await expect(firstRow.locator('.revelation-mark[aria-label*="Makkah"]')).toHaveCount(1)
   await expect(firstRow).toHaveAttribute("aria-current", "true")
   await expect(page.locator(".sheet .revelation-mark")).toHaveCount(0)
   await expect(page.locator("#reader-menu .revelation-mark")).toHaveCount(0)
