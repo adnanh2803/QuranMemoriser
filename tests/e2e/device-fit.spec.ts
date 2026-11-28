@@ -48,20 +48,36 @@ for (const viewport of viewports) {
         const stage = document.querySelector<HTMLElement>(".page-stage")
         const words = [...(sheet?.querySelectorAll<HTMLElement>(".m-word") ?? [])]
         if (!sheet || !stage) return null
+        const mushaf = sheet.querySelector<HTMLElement>(".mushaf")
+        if (!mushaf) return null
         const stageRect = stage.getBoundingClientRect()
         return {
           clipped: words.filter((word) => {
             const rect = word.getBoundingClientRect()
             return rect.top < stageRect.top - 1 || rect.bottom > stageRect.bottom + 1
           }).length,
+          horizontallyClipped: words.filter((word) => {
+            const rect = word.getBoundingClientRect()
+            return rect.left < stageRect.left - 1 || rect.right > stageRect.right + 1
+          }).length,
           sheetHeight: Math.round(sheet.getBoundingClientRect().height),
           stageHeight: Math.round(stageRect.height),
-          fontSize: getComputedStyle(sheet).fontSize,
+          fontSize: getComputedStyle(mushaf).fontSize,
         }
       }, target)
 
       expect(result, `page ${target} rendered`).not.toBeNull()
       expect(result?.clipped, `clipped words on page ${target}`).toBe(0)
+      expect(
+        result?.horizontallyClipped,
+        `words past the side of the stage on page ${target}`,
+      ).toBe(0)
+      if (viewport.name === "mobile") {
+        expect(
+          Number.parseFloat(result?.fontSize ?? "0"),
+          `small type on page ${target}`,
+        ).toBeGreaterThanOrEqual(26)
+      }
       expect(result?.sheetHeight, `sheet taller than stage on page ${target}`).toBeLessThanOrEqual(
         (result?.stageHeight ?? 0) + 1,
       )

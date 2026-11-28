@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  baseFactorForWidth,
   centreBelowForPage,
   gridExtrasEm,
   pageFitFontSize,
@@ -9,22 +10,23 @@ const FIT_BODY = 19.76
 const GRID_HEIGHT = 15 * 1.6
 
 describe("pageFitFontSize", () => {
-  it("keeps the width-driven size on a phone", () => {
+  it("uses a tighter measure and larger glyphs on a phone", () => {
     const size = pageFitFontSize({ width: 390, height: 788, fitBody: FIT_BODY })
-    expect(size).toBeCloseTo(390 / (FIT_BODY * 0.82), 1)
-    expect(size * GRID_HEIGHT).toBeLessThan(788 - 56)
+    expect(size).toBeCloseTo(390 / (FIT_BODY * 0.72), 1)
+    expect(size).toBeGreaterThan(390 / (FIT_BODY * 0.82))
+    expect(size * GRID_HEIGHT).toBeLessThan(788 - 72)
   })
 
   it("caps the size by stage height on a tablet", () => {
     const size = pageFitFontSize({ width: 768, height: 968, fitBody: FIT_BODY })
-    expect(size).toBeCloseTo((968 - 56) / GRID_HEIGHT, 1)
-    expect(size * GRID_HEIGHT + 56).toBeLessThanOrEqual(968)
+    expect(size).toBeCloseTo((968 - 72) / GRID_HEIGHT, 1)
+    expect(size * GRID_HEIGHT + 72).toBeLessThanOrEqual(968)
   })
 
   it("caps the size by stage height on a desktop window", () => {
     const size = pageFitFontSize({ width: 1440, height: 844, fitBody: FIT_BODY })
-    expect(size).toBeCloseTo((844 - 56) / GRID_HEIGHT, 1)
-    expect(size * GRID_HEIGHT + 56).toBeLessThanOrEqual(844)
+    expect(size).toBeCloseTo((844 - 72) / GRID_HEIGHT, 1)
+    expect(size * GRID_HEIGHT + 72).toBeLessThanOrEqual(844)
   })
 
   it("never lets the scale push a line past the measure", () => {
@@ -44,7 +46,7 @@ describe("pageFitFontSize", () => {
       fitBody: FIT_BODY,
       extraEm: 1.2,
     })
-    expect(size).toBeCloseTo((844 - 56) / (GRID_HEIGHT + 1.2), 1)
+    expect(size).toBeCloseTo((844 - 72) / (GRID_HEIGHT + 1.2), 1)
   })
 
   it("returns zero until the measurements are usable", () => {
@@ -54,10 +56,19 @@ describe("pageFitFontSize", () => {
   })
 })
 
+describe("baseFactorForWidth", () => {
+  it("tightens the measure below the mobile breakpoint only", () => {
+    expect(baseFactorForWidth(390)).toBe(0.72)
+    expect(baseFactorForWidth(639)).toBe(0.72)
+    expect(baseFactorForWidth(640)).toBe(0.82)
+    expect(baseFactorForWidth(1440)).toBe(0.82)
+  })
+})
+
 describe("centreBelowForPage", () => {
   it("centres the half-width opening lines that a generic threshold would justify", () => {
-    expect(centreBelowForPage(1, 0.55)).toBe(0.62)
-    expect(centreBelowForPage(2, 0.55)).toBe(0.62)
+    expect(centreBelowForPage(1, 0.55)).toBe(0.75)
+    expect(centreBelowForPage(2, 0.55)).toBe(0.75)
   })
 
   it("keeps the configured threshold elsewhere", () => {

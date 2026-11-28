@@ -32,14 +32,25 @@ export interface PageFitInput {
 
 const MIN_SCALE = 0.85
 const MAX_SCALE = 1.7
+const MOBILE_BREAKPOINT = 640
+
+/** Tighter mobile measures need a lower em budget, so the glyphs read larger. */
+const DESKTOP_BASE_FACTOR = 0.82
+const MOBILE_BASE_FACTOR = 0.72
+
+/** The em budget available to one printed line at this stage width. */
+export function baseFactorForWidth(width: number): number {
+  return width < MOBILE_BREAKPOINT ? MOBILE_BASE_FACTOR : DESKTOP_BASE_FACTOR
+}
 
 /**
- * The opening folios are printed with every ayah line centred, including the
- * middle lines that fill about half the measure. The generic 0.55 threshold
- * would justify those three lines and pull them out to both margins.
+ * The opening folios are printed with every ayah line centred. Their longest
+ * line is about 9.4 ems; the threshold is high enough to keep the middle lines
+ * centred under either the roomy or the tighter mobile measure. The generic
+ * 0.55 threshold would pull them out to both margins.
  */
 export function centreBelowForPage(page: number, configured: number): number {
-  return page <= 2 ? 0.62 : configured
+  return page <= 2 ? 0.75 : configured
 }
 
 /** The type size in px, or 0 when the measurements are not usable yet. */
@@ -52,12 +63,12 @@ export function pageFitFontSize(input: PageFitInput): number {
     lineRatio = 1.6,
     referenceWidth = 640,
     scale = 1.7,
-    overhead = 56,
+    overhead = 72,
     extraEm = 0,
   } = input
   if (!(width > 0) || !(height > 0) || !(fitBody > 0)) return 0
 
-  const base = fitBody * 0.82
+  const base = fitBody * baseFactorForWidth(width)
   const lines = grid * lineRatio
   if (!(base > 0) || !(lines > 0)) return 0
 

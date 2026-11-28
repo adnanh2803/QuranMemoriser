@@ -37,6 +37,18 @@ test("shows one Mushaf page and slides between pages with a swipe", async ({ pag
   await expect(page.locator(".sheet")).toHaveCount(1)
 })
 
+test("keeps the revelation mark in the running head", async ({ page }) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+
+  const sheet = page.locator('.sheet[data-page="1"]')
+  await expect(sheet.locator(".sheet-head .revelation-mark")).toHaveCount(1)
+  await expect(sheet.locator(".surah-title .revelation-mark")).toHaveCount(0)
+  await expect(
+    sheet.locator('.sheet-head .revelation-mark[aria-label*="revealed in"]'),
+  ).toHaveCount(1)
+})
+
 test("centres every ayah line on the opening folios", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" })
 
