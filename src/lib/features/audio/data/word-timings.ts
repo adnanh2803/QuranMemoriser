@@ -61,3 +61,14 @@ export function wordTimingsFor(reciterId: string): Promise<VerseWordTimings> {
   }
   return promise
 }
+
+/** The seam the player uses for word-level playback capability and loading. */
+export interface WordTimingPort {
+  supports(reciterId: string): boolean
+  load(reciterId: string): Promise<unknown>
+}
+
+export const wordTimingPort: WordTimingPort = {
+  supports: hasWordTimings,
+  load: (reciterId) => wordTimingsFor(reciterId),
+}

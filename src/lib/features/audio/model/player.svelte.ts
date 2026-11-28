@@ -4,29 +4,27 @@
  * State lives in runes so the bar re-renders; the element is created
  * lazily on first play and kept across playlists — iOS only chains further
  * playback from an element that has already played under a user gesture.
+ *
+ * Playlist rules, media plumbing, and lock-screen metadata live in small
+ * siblings; this class is the state machine that joins them.
  */
-import type { VerseKey } from "../../../domain/schemas"
 import { ayahUrl, reciterById, storedReciterId } from "../data/audio-repository"
-import { hasWordTimings, wordTimingsFor } from "../data/word-timings"
+import { type WordTimingPort, wordTimingPort } from "../data/word-timings"
+import {
+  clipDuration,
+  clipElapsed,
+  clipProgress,
+  finishAction,
+  hasClippedTracks,
+  seekTarget,
+  seekWindow,
+  stepIndex,
+} from "./audio-sequencing"
+import type { AudioSource, AudioTrack, RepeatMode, TimingStatus } from "./audio-types"
+import { announceTrack } from "./media-session"
+import { PlayerElement } from "./player-element"
 
-/** One playable ayah, addressed the way the mushaf prints it. */
-export interface AudioTrack {
-  key: VerseKey
-  surah: number
-  ayah: number
-  /** Optional clip bounds in seconds for word-range playback. */
-  startSeconds?: number
-  endSeconds?: number
-}
-
-/** What a playlist was started from, shown under the current ayah. */
-export interface AudioSource {
-  kind: "selection" | "surah" | "juz"
-  label: string
-}
-
-export type RepeatMode = "off" | "track" | "playlist"
-export type TimingStatus = "loading" | "ready" | "unavailable" | "error"
+export type { AudioSource, AudioTrack, RepeatMode, TimingStatus } from "./audio-types"
 
 export class AudioPlayer {
   tracks = $state<AudioTrack[]>([])
@@ -43,8 +41,8 @@ export class AudioPlayer {
   source = $state<AudioSource | null>(null)
   error = $state<string | null>(null)
 
-  #element: HTMLAudioElement | null = null
-  #createElement: () => HTMLAudioElement
+  #media: PlayerElement
+  #timings: WordTimingPort
   #localSource: (url: string) => Promise<string | null>
   #finishedIndex = -1
   #sourceUrl: string | null = null
@@ -54,40 +52,70 @@ export class AudioPlayer {
   #objectUrl: string | null = null
 
   /**
-   * The element factory is injectable so tests can drive a fake. The local
-   * source resolver returns a blob URL for a saved ayah, used as a fallback
-   * when the service worker cannot serve the network URL offline.
+   * The element factory and local source resolver are injectable so tests can
+   * drive fakes. The timing port lets tests avoid the real timing fetch too.
    */
   constructor(
     createElement: () => HTMLAudioElement = () => new Audio(),
     localSource: (url: string) => Promise<string | null> = async () => null,
+    timings: WordTimingPort = wordTimingPort,
   ) {
-    this.#createElement = createElement
     this.#localSource = localSource
+    this.#timings = timings
+    this.#media = new PlayerElement(createElement, {
+      onPlaying: () => {
+        this.loading = false
+        this.playing = true
+        this.error = null
+        this.announce()
+      },
+      onPause: (ended) => {
+        if (!ended) this.playing = false
+      },
+      onWaiting: () => {
+        this.loading = true
+      },
+      onLoadedMetadata: (element) => {
+        this.duration = Number.isFinite(element.duration) ? element.duration : 0
+        this.position = this.current?.startSeconds ?? 0
+      },
+      onEnded: () => this.finishTrack(),
+      onTimeUpdate: (element) => {
+        this.position = element.currentTime
+        this.duration = Number.isFinite(element.duration) ? element.duration : this.duration
+        const track = this.current
+        if (track?.endSeconds !== undefined && element.currentTime >= track.endSeconds) {
+          this.finishTrack()
+        }
+      },
+      onError: () => {
+        // An emptied src on stop must not read as a failure.
+        if (this.#sourceUrl === null) return
+        if (this.#sourceIsLocal) {
+          this.loading = false
+          this.playing = false
+          this.error = "Saved audio could not open — download it again"
+          return
+        }
+        // The local lookup is already in progress and owns the message.
+        if (this.#localAttempted) return
+        void this.tryLocalSource()
+      },
+    })
     void this.loadTimings(this.reciterId)
   }
 
   active = $derived(this.index >= 0 && this.tracks.length > 0)
   current = $derived(this.tracks[this.index] ?? null)
   reciter = $derived(reciterById(this.reciterId))
-  progress = $derived.by(() => {
-    const track = this.current
-    if (track === null) return 0
-    const start = track.startSeconds ?? 0
-    const end = track.endSeconds ?? this.duration
-    return end > start ? Math.max(0, Math.min(1, (this.position - start) / (end - start))) : 0
-  })
-  elapsed = $derived(Math.max(0, this.position - (this.current?.startSeconds ?? 0)))
-  playDuration = $derived(
-    this.current?.endSeconds !== undefined
-      ? Math.max(0, this.current.endSeconds - (this.current.startSeconds ?? 0))
-      : this.duration,
-  )
+  progress = $derived(clipProgress(this.current, this.position, this.duration))
+  elapsed = $derived(clipElapsed(this.current, this.position))
+  playDuration = $derived(clipDuration(this.current, this.duration))
 
   /** Start a playlist from its first ayah, replacing whatever played. */
   play(tracks: AudioTrack[], source: AudioSource, autoplay = true): void {
     if (tracks.length === 0) return
-    if (!autoplay) this.#element?.pause()
+    if (!autoplay) this.#media.pause()
     this.tracks = tracks
     this.source = source
     this.error = null
@@ -103,7 +131,7 @@ export class AudioPlayer {
   toggle(): void {
     if (!this.active) return
     if (this.playing) {
-      this.element().pause()
+      this.#media.pause()
       return
     }
     if (this.#finishedIndex === this.index) {
@@ -123,10 +151,11 @@ export class AudioPlayer {
 
   /** Switch reciters: the current ayah restarts, the playlist position stays. */
   setReciter(id: string): void {
-    const hasClips = this.tracks.some(
-      (track) => track.startSeconds !== undefined || track.endSeconds !== undefined,
-    )
-    if (this.source?.kind === "selection" && hasClips && !hasWordTimings(id)) {
+    if (
+      this.source?.kind === "selection" &&
+      hasClippedTracks(this.tracks) &&
+      !this.#timings.supports(id)
+    ) {
       this.error = `Word-level playback is unavailable for ${reciterById(id).label}`
       return
     }
@@ -141,13 +170,13 @@ export class AudioPlayer {
   }
 
   private async loadTimings(id: string): Promise<void> {
-    if (!hasWordTimings(id)) {
+    if (!this.#timings.supports(id)) {
       if (this.reciterId === id) this.timingStatus = "unavailable"
       return
     }
     this.timingStatus = "loading"
     try {
-      await wordTimingsFor(id)
+      await this.#timings.load(id)
       if (this.reciterId === id) this.timingStatus = "ready"
     } catch {
       if (this.reciterId === id) this.timingStatus = "error"
@@ -155,10 +184,7 @@ export class AudioPlayer {
   }
 
   stop(): void {
-    if (this.#element !== null) {
-      this.#element.pause()
-      this.#element.removeAttribute("src")
-    }
+    this.#media.detach()
     this.revokeObjectUrl()
     this.#sourceUrl = null
     this.#sourceIsLocal = false
@@ -173,59 +199,6 @@ export class AudioPlayer {
     this.#finishedIndex = -1
     this.position = 0
     this.duration = 0
-  }
-
-  private element(): HTMLAudioElement {
-    if (this.#element !== null) return this.#element
-    const element = this.#createElement()
-    element.preload = "auto"
-    element.playbackRate = this.playbackRate
-    // CORS mode: the service worker can then cache the response for offline
-    // replay, which EveryAyah allows with its wildcard header. Downloaded
-    // ayahs also have the Cache API blob fallback below.
-    element.crossOrigin = "anonymous"
-    element.addEventListener("playing", () => {
-      this.loading = false
-      this.playing = true
-      this.error = null
-      this.announce()
-    })
-    element.addEventListener("pause", () => {
-      if (!element.ended) this.playing = false
-    })
-    element.addEventListener("waiting", () => {
-      this.loading = true
-    })
-    element.addEventListener("loadedmetadata", () => {
-      this.duration = Number.isFinite(element.duration) ? element.duration : 0
-      this.position = this.current?.startSeconds ?? 0
-    })
-    element.addEventListener("ended", () => {
-      this.finishTrack()
-    })
-    element.addEventListener("timeupdate", () => {
-      this.position = element.currentTime
-      this.duration = Number.isFinite(element.duration) ? element.duration : this.duration
-      const track = this.current
-      if (track?.endSeconds !== undefined && element.currentTime >= track.endSeconds) {
-        this.finishTrack()
-      }
-    })
-    element.addEventListener("error", () => {
-      // An emptied src on stop must not read as a failure.
-      if (this.#sourceUrl === null) return
-      if (this.#sourceIsLocal) {
-        this.loading = false
-        this.playing = false
-        this.error = "Saved audio could not open — download it again"
-        return
-      }
-      // The local lookup is already in progress and owns the message.
-      if (this.#localAttempted) return
-      void this.tryLocalSource()
-    })
-    this.#element = element
-    return element
   }
 
   private load(autoplay: boolean): void {
@@ -283,17 +256,13 @@ export class AudioPlayer {
     autoplay: boolean,
     isLocal: boolean,
   ): void {
-    const element = this.element()
-    // Blob URLs are same-origin, so CORS headers are unnecessary for them.
-    // Keeping the attribute off is friendlier to older iOS media elements.
-    element.crossOrigin = isLocal ? null : "anonymous"
-    element.src = source
-    if (isLocal) element.load()
+    this.#media.setSource(source, isLocal)
     this.position = track.startSeconds ?? 0
     this.duration = 0
-    element.playbackRate = this.playbackRate
+    this.#media.setRate(this.playbackRate)
     this.#finishedIndex = -1
     if (track.startSeconds !== undefined && track.startSeconds > 0) {
+      const element = this.#media.get()
       const seekToSelection = () => {
         if (element.src === source && this.current === track) {
           element.currentTime = track.startSeconds ?? 0
@@ -305,7 +274,7 @@ export class AudioPlayer {
     if (autoplay) {
       this.loading = true
       const loadId = this.#loadId
-      element.play().catch(() => {
+      void this.#media.play().catch(() => {
         // A newer load can replace this source before the promise settles.
         if (this.#loadId !== loadId || this.#sourceUrl !== source) return
         this.loading = false
@@ -328,13 +297,12 @@ export class AudioPlayer {
   }
 
   private resume(): void {
-    const element = this.element()
     // A retry is also a chance to find audio downloaded after the first
     // attempt failed, so reload a failed network source and look in the
     // offline cache again.
     if (!this.#sourceIsLocal) {
       this.#localAttempted = false
-      if (element.error) {
+      if (this.#media.error) {
         this.load(true)
         return
       }
@@ -342,7 +310,7 @@ export class AudioPlayer {
     const source = this.#sourceUrl
     const loadId = this.#loadId
     this.loading = true
-    element.play().catch(() => {
+    void this.#media.play().catch(() => {
       if (this.#loadId !== loadId || this.#sourceUrl !== source) return
       this.loading = false
       this.playing = false
@@ -351,8 +319,8 @@ export class AudioPlayer {
   }
 
   private step(delta: number): void {
-    const target = this.index + delta
-    if (target < 0 || target >= this.tracks.length) return
+    const target = stepIndex(this.index, delta, this.tracks.length)
+    if (target === null) return
     this.index = target
     this.load(true)
   }
@@ -360,29 +328,29 @@ export class AudioPlayer {
   private finishTrack(): void {
     if (this.index < 0 || this.#finishedIndex === this.index) return
     this.#finishedIndex = this.index
-    if (this.repeatMode === "track") {
+    const action = finishAction(
+      this.index,
+      this.tracks.length,
+      this.repeatMode,
+      this.current?.endSeconds,
+      this.duration,
+    )
+    if (action === null) return
+    if (action.kind === "load") {
+      this.index = action.index
       this.load(true)
       return
     }
-    if (this.index < this.tracks.length - 1) {
-      this.index += 1
-      this.load(true)
-    } else if (this.repeatMode === "playlist") {
-      this.index = 0
-      this.load(true)
-    } else {
-      const element = this.#element
-      element?.pause()
-      this.playing = false
-      this.loading = false
-      this.position = this.current?.endSeconds ?? this.duration
-    }
+    this.#media.pause()
+    this.playing = false
+    this.loading = false
+    this.position = action.position
   }
 
   setPlaybackRate(rate: number): void {
     if (!Number.isFinite(rate) || rate < 0.5 || rate > 2) return
     this.playbackRate = rate
-    if (this.#element !== null) this.#element.playbackRate = rate
+    this.#media.setRate(rate)
   }
 
   setRepeatMode(mode: RepeatMode): void {
@@ -390,12 +358,10 @@ export class AudioPlayer {
   }
 
   seekFraction(fraction: number): void {
-    const track = this.current
-    if (track === null || !Number.isFinite(fraction)) return
-    const start = track.startSeconds ?? 0
-    const end = track.endSeconds ?? this.duration
-    if (end <= start) return
-    this.seekTo(start + Math.max(0, Math.min(1, fraction)) * (end - start))
+    const window = seekWindow(this.current, this.duration)
+    if (window === null || !Number.isFinite(fraction)) return
+    const start = window.start
+    this.seekTo(start + Math.max(0, Math.min(1, fraction)) * (window.end - start))
   }
 
   seekBy(seconds: number): void {
@@ -403,34 +369,18 @@ export class AudioPlayer {
   }
 
   private seekTo(seconds: number): void {
-    const track = this.current
-    const element = this.#element
-    if (track === null || element === null) return
-    const start = track.startSeconds ?? 0
-    const end = track.endSeconds ?? this.duration
-    if (end <= start) return
-    const target = Math.max(start, Math.min(end, seconds))
-    try {
-      element.currentTime = target
-      this.position = target
-    } catch {
-      // Seeking is unavailable until the browser has audio metadata.
-    }
+    const target = seekTarget(this.current, this.duration, seconds)
+    if (target === null || !this.#media.seek(target)) return
+    this.position = target
   }
 
   /** Lock-screen metadata and controls when the platform offers them. */
   private announce(): void {
-    if (!("mediaSession" in navigator)) return
-    const track = this.current
-    if (track === null) return
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: track.key,
-      artist: this.reciter.label,
-      album: "QuranMemoriser",
+    announceTrack(this.current, this.reciter.label, {
+      play: () => this.resume(),
+      pause: () => this.#media.pause(),
+      previous: () => this.step(-1),
+      next: () => this.step(1),
     })
-    navigator.mediaSession.setActionHandler("play", () => this.resume())
-    navigator.mediaSession.setActionHandler("pause", () => this.element().pause())
-    navigator.mediaSession.setActionHandler("previoustrack", () => this.step(-1))
-    navigator.mediaSession.setActionHandler("nexttrack", () => this.step(1))
   }
 }
