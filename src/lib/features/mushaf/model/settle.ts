@@ -13,6 +13,36 @@
 /** The gap a centred line opens between its words — must match `.m-short`. */
 const CENTRE_GAP_EM = 0.24
 
+/** The inline font-size written to a line drawn wider than the measure. */
+export function shrinkPercent(width: number, avail: number): string {
+  return `${((avail / width) * 99.5).toFixed(3)}%`
+}
+
+/** Whether a short line can be centred without pushing its gaps past the measure. */
+export function shouldCentreLine(input: {
+  width: number
+  avail: number
+  em: number
+  words: number
+  centreBelow: number
+  gapEm?: number
+}): boolean {
+  const { width, avail, em, words, centreBelow, gapEm = CENTRE_GAP_EM } = input
+  if (width >= avail * centreBelow) return false
+  return width + Math.max(0, words - 1) * gapEm * em <= avail
+}
+
+/** Clear measurements from an earlier font pass before measuring a fresh face. */
+export function resetSettledLines(box: HTMLElement): void {
+  for (const line of box.querySelectorAll<HTMLElement>(".m-line")) {
+    delete line.dataset.nat
+    line.classList.remove("m-short")
+    line.style.fontSize = ""
+    line.style.height = ""
+    line.style.lineHeight = ""
+  }
+}
+
 /** Width a line wants, as a fraction of the measure. */
 function naturalWidth(line: HTMLElement, avail: number, magnify: number): number {
   const kept = Number.parseFloat(line.dataset.nat ?? "")
@@ -89,7 +119,7 @@ export function settleLines(box: HTMLElement, centreBelow: number): boolean {
 
     if (width > avail) {
       // A hair under, so rounding cannot put it back over the edge.
-      line.style.fontSize = `${((avail / width) * 99.5).toFixed(3)}%`
+      line.style.fontSize = shrinkPercent(width, avail)
       line.style.height = `${lineHeight}px`
       line.style.lineHeight = `${lineHeight}px`
       line.classList.remove("m-short")
@@ -100,13 +130,15 @@ export function settleLines(box: HTMLElement, centreBelow: number): boolean {
 
     // Centre a line short of the measure — but only while the gaps centring
     // opens still fit; otherwise it is justified like every other line.
-    if (width >= avail * centreBelow) {
-      line.classList.remove("m-short")
-      return
-    }
     if (em < 0) em = Number.parseFloat(getComputedStyle(box).fontSize) || 0
-    const gaps = (line.children.length - 1) * CENTRE_GAP_EM * em
-    line.classList.toggle("m-short", width + gaps <= avail)
+    const centre = shouldCentreLine({
+      width,
+      avail,
+      em,
+      words: line.children.length,
+      centreBelow,
+    })
+    line.classList.toggle("m-short", centre)
   })
 
   return true

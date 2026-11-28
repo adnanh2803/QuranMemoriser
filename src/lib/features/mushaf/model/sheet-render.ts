@@ -1,0 +1,158 @@
+/**
+ * One render session for a sheet: font load, line settling, and overlays.
+ *
+ * Every scheduled callback carries the session's generation, so a retry from
+ * a page that has already been replaced can never paint into a new sheet.
+ */
+import type { PageFontRegistry } from "../data/page-fonts"
+import { resetSettledLines, settleLines } from "./settle"
+import {
+  updateBookmarkLayer,
+  updateSelectionRunWidths,
+  updateSheetOverlays,
+} from "./sheet-overlays"
+
+export interface SheetRenderDeps {
+  /** Getters: the DOM elements are bound after the first render. */
+  box: () => HTMLElement | null
+  bookmarkLayer: () => HTMLElement | null
+  page: number
+  fonts: Pick<PageFontRegistry, "ensure" | "isReady">
+  centreBelow: number
+  onBusy: () => void
+  /** The face is usable, or has failed and fallback glyphs are being shown. */
+  onFontSettled: () => void
+  onReady: () => void
+  continuedAfter: (el: HTMLElement) => boolean
+}
+
+export class SheetRenderSession {
+  private generation = 0
+  private settleFrame: number | null = null
+  private settleTimer: ReturnType<typeof setTimeout> | null = null
+  private overlayFrame: number | null = null
+
+  constructor(private readonly deps: SheetRenderDeps) {}
+
+  /** Begin a fresh session, abandoning anything scheduled by the previous one. */
+  start(): void {
+    this.stop()
+    const generation = this.generation
+    this.deps.onBusy()
+    void this.deps.fonts.ensure(this.deps.page).then(
+      () => {
+        if (!this.active(generation)) return
+        this.deps.onFontSettled()
+        this.settle(16, true, generation)
+      },
+      () => {
+        // A missing font shows glyph codes rather than a blank page. Overlays
+        // still need painting, so this counts as font-settled.
+        if (!this.active(generation)) return
+        this.deps.onFontSettled()
+        this.deps.onReady()
+        this.refreshOverlays()
+      },
+    )
+  }
+
+  /** Re-derive the line geometry after a resize; the cached ratios survive. */
+  resettle(): void {
+    const generation = this.generation
+    if (!this.active(generation)) return
+    this.deps.onBusy()
+    this.settle(6, false, generation)
+  }
+
+  refreshSelection(): void {
+    this.scheduleOverlay(() => {
+      const el = this.deps.box()
+      if (el) updateSelectionRunWidths(el, this.deps.continuedAfter)
+    })
+  }
+
+  refreshBookmarks(): void {
+    this.scheduleOverlay(() => {
+      const el = this.deps.box()
+      if (el) updateBookmarkLayer(el, this.deps.bookmarkLayer())
+    })
+  }
+
+  /** Cancel every pending callback and invalidate this session. */
+  stop(): void {
+    this.generation++
+    if (this.settleFrame !== null) cancelAnimationFrame(this.settleFrame)
+    if (this.settleTimer !== null) clearTimeout(this.settleTimer)
+    if (this.overlayFrame !== null) cancelAnimationFrame(this.overlayFrame)
+    this.settleFrame = null
+    this.settleTimer = null
+    this.overlayFrame = null
+  }
+
+  private active(generation: number): boolean {
+    return generation === this.generation
+  }
+
+  private settle(attempts: number, fresh: boolean, generation: number): void {
+    const el = this.deps.box()
+    if (!el || !this.active(generation)) return
+
+    // Measuring before the face is usable caches fallback-glyph widths for
+    // good, so reschedule instead of settling against tofu.
+    if (!this.deps.fonts.isReady(this.deps.page)) {
+      if (attempts <= 0) {
+        this.deps.onReady()
+        return
+      }
+      this.retry(() => this.settle(attempts - 1, fresh, generation), generation)
+      return
+    }
+
+    if (fresh) resetSettledLines(el)
+    const settled = settleLines(el, this.deps.centreBelow)
+    if (settled || attempts <= 0) {
+      updateSheetOverlays(el, this.deps.bookmarkLayer(), this.deps.continuedAfter)
+      this.deps.onReady()
+      return
+    }
+    // A just-mounted sheet has no layout on its first frame: try again.
+    this.retry(() => this.settle(attempts - 1, fresh, generation), generation)
+  }
+
+  private retry(run: () => void, generation: number): void {
+    this.cancelSettle()
+    this.settleFrame = requestAnimationFrame(() => {
+      this.settleFrame = null
+      if (!this.active(generation)) return
+      this.settleTimer = setTimeout(() => {
+        this.settleTimer = null
+        if (this.active(generation)) run()
+      }, 24)
+    })
+  }
+
+  private scheduleOverlay(run: () => void): void {
+    const generation = this.generation
+    if (this.overlayFrame !== null) cancelAnimationFrame(this.overlayFrame)
+    this.overlayFrame = requestAnimationFrame(() => {
+      this.overlayFrame = null
+      if (this.active(generation)) run()
+    })
+  }
+
+  private refreshOverlays(): void {
+    this.scheduleOverlay(() => {
+      const el = this.deps.box()
+      if (!el) return
+      updateSelectionRunWidths(el, this.deps.continuedAfter)
+      updateBookmarkLayer(el, this.deps.bookmarkLayer())
+    })
+  }
+
+  private cancelSettle(): void {
+    if (this.settleFrame !== null) cancelAnimationFrame(this.settleFrame)
+    if (this.settleTimer !== null) clearTimeout(this.settleTimer)
+    this.settleFrame = null
+    this.settleTimer = null
+  }
+}

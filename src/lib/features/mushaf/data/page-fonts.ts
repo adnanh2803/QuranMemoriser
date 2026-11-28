@@ -69,6 +69,17 @@ export class PageFontRegistry {
     return entry.promise ?? Promise.resolve(family)
   }
 
+  /** Whether the page's registered face is loaded and usable for layout. */
+  isReady(page: number): boolean {
+    const family = this.familyFor(page)
+    const entry = this.faces.get(family)
+    return (
+      entry !== undefined &&
+      entry.face.status === "loaded" &&
+      document.fonts.check(`16px "${family}"`)
+    )
+  }
+
   /** Fire-and-forget load of a neighbouring page's face. */
   warm(page: number): void {
     void this.ensure(page).catch(() => {})

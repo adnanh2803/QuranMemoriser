@@ -14,19 +14,18 @@ const arabicNumber = new Intl.NumberFormat("ar-EG")
   import type { WordRangeBookmark } from "../data/bookmark-repository"
   import type { PageFontRegistry } from "../data/page-fonts"
   import type { WordIdentity } from "../data/mushaf-repository"
+  import type { RunCandidate, SelectionEngine, WordRef } from "../model/selection.svelte"
+  import { SheetRenderSession } from "../model/sheet-render"
   import {
-    compareWordRefs,
-    type RunCandidate,
-    type SelectionEngine,
-    type WordRef,
-  } from "../model/selection.svelte"
+    endsRun,
+    isAyahEnd,
+    isPendingRef,
+    refInRanges,
+    startsRun,
+    strokeContinuedAfter,
+    strokeContinuedBefore,
+  } from "../model/word-decorations"
   import type { WordLedger } from "../model/word-ledger"
-  import { settleLines } from "../model/settle"
-  import {
-    updateBookmarkLayer,
-    updateSelectionRunWidths,
-    updateSheetOverlays,
-  } from "../model/sheet-overlays"
   import SurahTitle from "./SurahTitle.svelte"
 
   interface Props {
@@ -56,94 +55,63 @@ const arabicNumber = new Intl.NumberFormat("ar-EG")
   let box = $state<HTMLDivElement | null>(null)
   let bookmarkLayer = $state<HTMLDivElement | null>(null)
   let ready = $state(false)
-  let fontReady = $state(false)
+  /** Overlays may paint once the face is usable, or has definitely failed. */
+  let overlayReady = $state(false)
+  let session: SheetRenderSession | null = null
   let longPressTimer: ReturnType<typeof setTimeout> | null = null
   let longPressOrigin: { x: number; y: number } | null = null
   let longPressFired = false
 
   $effect(() => {
-    // Track the chunk; an empty shell stays empty.
     if (!chunk) {
+      session?.stop()
+      session = null
       ready = false
-      fontReady = false
+      overlayReady = false
       return
     }
-    const currentChunk = chunk
-    fontReady = false
+    session?.stop()
     ready = false
-    let cancelled = false
-    fonts.ensure(currentChunk.page).then(
-      () => {
-        if (!cancelled) {
-          fontReady = true
-          settleWithRetry(16, true)
-        }
+    overlayReady = false
+    const controller = new SheetRenderSession({
+      box: () => box,
+      bookmarkLayer: () => bookmarkLayer,
+      page,
+      fonts,
+      centreBelow,
+      onBusy: () => {
+        ready = false
       },
-      () => {
-        // A missing font shows glyph codes rather than a blank page.
-        if (!cancelled) ready = true
+      onFontSettled: () => {
+        overlayReady = true
       },
-    )
+      onReady: () => {
+        ready = true
+        overlayReady = true
+      },
+      continuedAfter: (el) => strokeContinuedAfter(refOf(el), selection.run),
+    })
+    session = controller
+    controller.start()
     return () => {
-      cancelled = true
+      controller.stop()
+      if (session === controller) session = null
     }
   })
 
-  function settleWithRetry(attempts = 16, fresh = false): void {
-    const el = box
-    if (!el) return
-    // A settle that ran while the page's face was still loading once measured
-    // fallback-glyph widths and cached them (the lines then sat centred at
-    // their tofu sizes for good). Chrome can deliver the load() resolution
-    // marginally before the face is usable for layout on a cold start, so
-    // never measure while the face is not check-able: reschedule instead.
-    if (!document.fonts.check(`16px "${fonts.familyFor(page)}"`)) {
-      if (attempts <= 0) {
-        // Give up quietly: the sheet shows glyph codes rather than spinning.
-        ready = true
-        return
-      }
-      requestAnimationFrame(() => {
-        setTimeout(() => settleWithRetry(attempts - 1, fresh), 24)
-      })
-      return
-    }
-    if (fresh) {
-      // The font has just become usable: measure from scratch, so a cached
-      // ratio from an earlier fallback-glyph pass cannot survive.
-      for (const line of el.querySelectorAll<HTMLElement>(".m-line")) {
-        delete line.dataset.nat
-        line.classList.remove("m-short")
-        line.style.fontSize = ""
-        line.style.height = ""
-        line.style.lineHeight = ""
-      }
-    }
-    const settled = settleLines(el, centreBelow)
-    if (settled || attempts <= 0) {
-      updateSheetOverlays(el, bookmarkLayer, continuedAfterFromElement)
-      ready = true
-      return
-    }
-    // A page just shown measures as nothing until it is laid out: retry on a
-    // frame, with a timer where frames have stopped.
-    requestAnimationFrame(() => {
-      setTimeout(() => settleWithRetry(attempts - 1, fresh), 24)
-    })
-  }
-
-  const continuedAfterFromElement = (wordEl: HTMLElement): boolean =>
-    isStrokeContinuedAfter(refOf(wordEl))
-
   // The settle ratio (line width over measure) survives a resize; re-run to
-  // re-derive the shrunk percentages and the short-line threshold.
+  // re-derive the shrunk percentages and the short-line threshold. Ignore the
+  // observer's first delivery, which only reports the initial observation.
   $effect(() => {
     const el = box
-    if (!el || !chunk || !fontReady) return
+    if (!el || !chunk) return
+    let first = true
     const observer = new ResizeObserver(() => {
-      if (!fontReady) return
-      ready = false
-      requestAnimationFrame(() => settleWithRetry(6))
+      if (first) {
+        first = false
+        return
+      }
+      session?.resettle()
     })
     observer.observe(el)
     return () => observer.disconnect()
@@ -153,18 +121,16 @@ const arabicNumber = new Intl.NumberFormat("ar-EG")
     void selection.run
     void selection.size
     void selection.pending
-    const el = box
-    if (!el || !fontReady) return
-    requestAnimationFrame(() => updateSelectionRunWidths(el, continuedAfterFromElement))
+    if (!overlayReady) return
+    session?.refreshSelection()
   })
 
   $effect(() => {
     void bookmarkedKeys
     void bookmarkedWordRanges
     void bookmarkLayer
-    const el = box
-    if (!el || !fontReady) return
-    requestAnimationFrame(() => updateBookmarkLayer(el, bookmarkLayer))
+    if (!overlayReady) return
+    session?.refreshBookmarks()
   })
 
   const wordIdentity = (word: MushafWord): WordIdentity => ({
@@ -219,7 +185,7 @@ const arabicNumber = new Intl.NumberFormat("ar-EG")
     longPressOrigin = null
   }
 
-  const isEnd = (word: MushafWord): boolean => word.e === true
+  const isEnd = (word: MushafWord): boolean => isAyahEnd(word.e)
   const wordRef = (word: MushafWord): WordRef | null => {
     const index = ledger?.wordIndex(`${page}:${word.g}`)
     return index === undefined ? null : { surah: word.s, ayah: word.a, word: index }
@@ -230,46 +196,19 @@ const arabicNumber = new Intl.NumberFormat("ar-EG")
   }
   const isBookmarked = (word: MushafWord): boolean =>
     bookmarkedSet.has(`${word.s}:${word.a}` as VerseKey)
-  const isWordBookmarked = (word: MushafWord): boolean => {
-    const ref = wordRef(word)
-    return (
-      ref !== null &&
-      bookmarkedWordRanges.some(
-        (range) => compareWordRefs(ref, range.start) >= 0 && compareWordRefs(ref, range.end) <= 0,
-      )
-    )
-  }
+  const isWordBookmarked = (word: MushafWord): boolean =>
+    refInRanges(wordRef(word), bookmarkedWordRanges)
+
   /** The first saved word of each printed line: where a strip segment begins. */
-  const isBookmarkStart = (words: MushafWord[], index: number): boolean => {
-    const word = words[index]
-    if (!word || !(isBookmarked(word) || isWordBookmarked(word))) return false
-    const previous = words[index - 1]
-    return index === 0 || !previous || !(isBookmarked(previous) || isWordBookmarked(previous))
-  }
+  const isBookmarkStart = (words: MushafWord[], index: number): boolean =>
+    startsRun(words, index, (word) => isBookmarked(word) || isWordBookmarked(word))
+
   /** The word a tap has marked as the selection's start, waiting for the end. */
-  const isPending = (word: MushafWord): boolean => {
-    const ref = wordRef(word)
-    const pending = selection.pending
-    return (
-      ref !== null &&
-      pending !== null &&
-      ref.surah === pending.surah &&
-      ref.ayah === pending.ayah &&
-      ref.word === pending.word
-    )
-  }
-  const isSelectedStart = (words: MushafWord[], index: number): boolean => {
-    const word = words[index]
-    if (!word || !isSelected(word)) return false
-    const previous = words[index - 1]
-    return index === 0 || !previous || !isSelected(previous)
-  }
-  const isSelectedEnd = (words: MushafWord[], index: number): boolean => {
-    const word = words[index]
-    if (!word || !isSelected(word)) return false
-    const next = words[index + 1]
-    return index === words.length - 1 || !next || !isSelected(next)
-  }
+  const isPending = (word: MushafWord): boolean => isPendingRef(wordRef(word), selection.pending)
+  const isSelectedStart = (words: MushafWord[], index: number): boolean =>
+    startsRun(words, index, isSelected)
+  const isSelectedEnd = (words: MushafWord[], index: number): boolean =>
+    endsRun(words, index, isSelected)
   const isPageFirstWord = (word: MushafWord): boolean => {
     const firstLine = chunk?.lines.find((line) => line.kind === "words")
     return firstLine?.kind === "words" && firstLine.words[0] === word
@@ -281,16 +220,12 @@ const arabicNumber = new Intl.NumberFormat("ar-EG")
   /** The stroke reaches back past this page: the run began on an earlier
    * one, so the page's first bar lands square on the line's start edge. A
    * selection that merely begins at the page's first word stays a pill. */
-  const isStrokeContinuedBefore = (ref: WordRef | null): boolean => {
-    const run = selection.run
-    return ref !== null && run !== null && compareWordRefs(run.start, ref) < 0
-  }
+  const isStrokeContinuedBefore = (ref: WordRef | null): boolean =>
+    strokeContinuedBefore(ref, selection.run)
   /** The stroke runs on past this page: the run ends on a later one, so the
    * page's last bar reaches square to the line's end edge. */
-  const isStrokeContinuedAfter = (ref: WordRef | null): boolean => {
-    const run = selection.run
-    return ref !== null && run !== null && compareWordRefs(ref, run.end) < 0
-  }
+  const isStrokeContinuedAfter = (ref: WordRef | null): boolean =>
+    strokeContinuedAfter(ref, selection.run)
   /** A word's ref from its painted element, for the geometry passes. */
   const refOf = (el: HTMLElement): WordRef | null => {
     const g = el.dataset.g
