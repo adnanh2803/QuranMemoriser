@@ -7,14 +7,16 @@ interface Props {
   revelation?: "makkah" | "madinah"
   /** Accessible description when the mark stands on its own. */
   label?: string
+  /** Sizing utilities supplied by the host. */
+  class?: string
 }
 
-let { revelation, label }: Props = $props()
+let { revelation, label, class: className = "" }: Props = $props()
 </script>
 
 {#if revelation}
   <span
-    class="revelation-mark"
+    class={`revelation-mark ${className}`}
     role={label ? "img" : undefined}
     aria-label={label}
     aria-hidden={label ? undefined : "true"}

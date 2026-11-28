@@ -26,14 +26,11 @@ const arabicNumber = new Intl.NumberFormat("ar-EG")
     strokeContinuedBefore,
   } from "../model/word-decorations"
   import type { WordLedger } from "../model/word-ledger"
-  import RevelationMark from "./RevelationMark.svelte"
   import SurahTitle from "./SurahTitle.svelte"
 
   interface Props {
     page: number
     chunk: PageChunk | null
-    /** Place of revelation for each surah, for the running-head marks. */
-    revelations: ReadonlyMap<number, "makkah" | "madinah">
     fitBody: number
     centreBelow: number
     /** Measured page size in px; null until the stage has been measured. */
@@ -47,16 +44,10 @@ const arabicNumber = new Intl.NumberFormat("ar-EG")
     onSelect: (candidate: RunCandidate, extend: boolean) => void
   }
 
-  let { page, chunk, revelations, fitBody, centreBelow, fontSize, fonts, selection, ledger, bookmarkedKeys, bookmarkedWordRanges, onSelect }: Props = $props()
+  let { page, chunk, fitBody, centreBelow, fontSize, fonts, selection, ledger, bookmarkedKeys, bookmarkedWordRanges, onSelect }: Props = $props()
   const bookmarkedSet = $derived(new Set(bookmarkedKeys))
   const sheetStyle = $derived(
     `--m-fit-body:${fitBody};${fontSize !== null ? ` --m-size:${fontSize}px;` : ""}`,
-  )
-  /** The surahs whose names are printed on this sheet, for the head marks. */
-  const headSurahs = $derived(
-    chunk?.lines.flatMap((line) =>
-      line.kind === "surah" || line.kind === "opening" ? [line.surah] : [],
-    ) ?? [],
   )
 
   let box = $state<HTMLDivElement | null>(null)
@@ -246,17 +237,7 @@ const arabicNumber = new Intl.NumberFormat("ar-EG")
   data-page={page}
   style={sheetStyle}
 >
-  <header class="sheet-head">
-    {#each headSurahs as surah (surah)}
-      {@const revelation = revelations.get(surah)}
-      {#if revelation}
-        <RevelationMark
-          {revelation}
-          label={`Surah ${surah}, revealed in ${revelation === "makkah" ? "Makkah" : "Madinah"}`}
-        />
-      {/if}
-    {/each}
-  </header>
+  <header class="sheet-head"></header>
 
   <div class="mushaf-area">
     <!-- The glyphs are private-use codepoints: gibberish to reading modes, so

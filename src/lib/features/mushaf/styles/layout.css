@@ -37,8 +37,8 @@
   --sheet-pad-x: clamp(2px, calc(2px + (100vw - 640px) * 0.015), 10px);
   --sheet-pad-t: 8px;
   --sheet-pad-b: 8px;
-  /* Running head (with the revelation mark), folio, and padding outside the grid. */
-  --sheet-overhead: 72px;
+  /* Running head, folio, and sheet padding outside the 15-line grid. */
+  --sheet-overhead: 56px;
 
   /* Fallback type size before the reader measures the stage. The runtime
      value is set inline from model/page-fit.ts and wins over this formula. */

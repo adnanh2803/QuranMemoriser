@@ -1,7 +1,7 @@
 /* --- surah openings ------------------------------------------------------- */
 
 /* A surah's opening line carries its calligraphic name. The place-of-revelation
-   mark is kept in the running head, clear of the name. */
+   mark is a menu-only aid, so it never sits on the Mushaf page. */
 .m-line.m-surah {
   align-items: center;
   justify-content: center;
@@ -20,24 +20,15 @@
   height: 100%;
 }
 
-/* A quiet mark, blended toward the paper so it labels without competing with
-   the name. Its size comes from wherever it is placed. */
+/* A quiet mark; its size and color come from the menu that hosts it. */
 .revelation-mark {
   display: inline-flex;
   flex: 0 0 auto;
-  color: color-mix(in srgb, var(--mushaf-ink) 50%, var(--page));
 }
 
 .revelation-mark svg {
   width: 100%;
   height: 100%;
-}
-
-/* The running head sits at the physical left edge in RTL; the mark joins it
-   there, away from the calligraphic surah name on the sheet. */
-.sheet-head .revelation-mark {
-  width: clamp(0.8rem, calc(100cqw * 0.016), 1.15rem);
-  height: clamp(0.8rem, calc(100cqw * 0.016), 1.15rem);
 }
 
 /* A slightly heavier name without a cartouche. */

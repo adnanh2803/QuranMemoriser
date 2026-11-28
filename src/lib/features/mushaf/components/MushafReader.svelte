@@ -107,9 +107,6 @@ const pageSize = $derived(
       })
     : null,
 )
-const revelations = $derived(
-  new Map(surahs.map((surah) => [surah.surah, surah.revelation] as const)),
-)
 
 // Observe the stage, not the sheet: the sheet's height depends on the size we
 // set, while the stage is bounded by the viewport.
@@ -246,6 +243,7 @@ function changeTheme(): void {
     onClose={() => (menuOpen = false)}
     onOpen={() => (menuOpen = true)}
     onOpenOfflineAudio={openOfflineAudio}
+    {currentSurah}
   />
 
   {#if !menuOpen && !navOpen && !offlineAudioOpen}
@@ -304,7 +302,6 @@ function changeTheme(): void {
             <MushafSheet
               page={current}
               chunk={data.chunks.get(current) ?? null}
-              {revelations}
               {fitBody}
               {centreBelow}
               fontSize={pageSize}

@@ -63,7 +63,7 @@ export function pageFitFontSize(input: PageFitInput): number {
     lineRatio = 1.6,
     referenceWidth = 640,
     scale = 1.7,
-    overhead = 72,
+    overhead = 56,
     extraEm = 0,
   } = input
   if (!(width > 0) || !(height > 0) || !(fitBody > 0)) return 0

@@ -1,12 +1,16 @@
 <script lang="ts">
+import type { SurahSummary } from "../../../domain/schemas"
+import RevelationMark from "./RevelationMark.svelte"
+
 interface Props {
   open: boolean
   onClose: () => void
   onOpen: () => void
   onOpenOfflineAudio: () => void
+  currentSurah: SurahSummary | null
 }
 
-let { open, onClose, onOpen, onOpenOfflineAudio }: Props = $props()
+let { open, onClose, onOpen, onOpenOfflineAudio, currentSurah }: Props = $props()
 </script>
 
 <header
@@ -35,6 +39,21 @@ let { open, onClose, onOpen, onOpenOfflineAudio }: Props = $props()
           </svg>
         </button>
       </div>
+
+      {#if currentSurah}
+        <div class="flex items-center gap-2 rounded-xl border border-hairline bg-bg px-3 py-2 text-xs text-ink-muted">
+          <RevelationMark
+            revelation={currentSurah.revelation}
+            label={`Surah ${currentSurah.surah}, revealed in ${currentSurah.revelation === "makkah" ? "Makkah" : "Madinah"}`}
+            class="h-4 w-4 shrink-0 text-ink-muted"
+          />
+          <span class="min-w-0 truncate">
+            Current surah: <span class="font-medium text-ink">{currentSurah.name}</span>
+            <span aria-hidden="true"> · </span>
+            revealed in {currentSurah.revelation === "makkah" ? "Makkah" : "Madinah"}
+          </span>
+        </div>
+      {/if}
 
       <button
         class="flex w-full items-center gap-3 rounded-2xl border border-hairline bg-bg px-3 py-3 text-left shadow-sm transition hover:border-accent/30 hover:bg-accent-soft"

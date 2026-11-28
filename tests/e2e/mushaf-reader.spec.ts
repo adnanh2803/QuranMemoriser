@@ -37,16 +37,19 @@ test("shows one Mushaf page and slides between pages with a swipe", async ({ pag
   await expect(page.locator(".sheet")).toHaveCount(1)
 })
 
-test("keeps the revelation mark in the running head", async ({ page }) => {
+test("shows the revelation mark only in the menu", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" })
   await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+  await expect(page.locator(".sheet .revelation-mark")).toHaveCount(0)
 
-  const sheet = page.locator('.sheet[data-page="1"]')
-  await expect(sheet.locator(".sheet-head .revelation-mark")).toHaveCount(1)
-  await expect(sheet.locator(".surah-title .revelation-mark")).toHaveCount(0)
-  await expect(
-    sheet.locator('.sheet-head .revelation-mark[aria-label*="revealed in"]'),
-  ).toHaveCount(1)
+  await page.getByRole("button", { name: "Show controls" }).click()
+  const menu = page.locator("#reader-menu")
+  await expect(menu.locator(".revelation-mark")).toHaveCount(1)
+  await expect(menu.locator('.revelation-mark[aria-label*="revealed in"]')).toHaveCount(1)
+  await expect(page.locator(".sheet .revelation-mark")).toHaveCount(0)
+
+  await page.getByRole("button", { name: "Close menu" }).click()
+  await expect(menu.locator(".revelation-mark")).toHaveCount(0)
 })
 
 test("centres every ayah line on the opening folios", async ({ page }) => {

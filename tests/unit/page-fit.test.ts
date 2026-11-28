@@ -14,19 +14,19 @@ describe("pageFitFontSize", () => {
     const size = pageFitFontSize({ width: 390, height: 788, fitBody: FIT_BODY })
     expect(size).toBeCloseTo(390 / (FIT_BODY * 0.72), 1)
     expect(size).toBeGreaterThan(390 / (FIT_BODY * 0.82))
-    expect(size * GRID_HEIGHT).toBeLessThan(788 - 72)
+    expect(size * GRID_HEIGHT).toBeLessThan(788 - 56)
   })
 
   it("caps the size by stage height on a tablet", () => {
     const size = pageFitFontSize({ width: 768, height: 968, fitBody: FIT_BODY })
-    expect(size).toBeCloseTo((968 - 72) / GRID_HEIGHT, 1)
-    expect(size * GRID_HEIGHT + 72).toBeLessThanOrEqual(968)
+    expect(size).toBeCloseTo((968 - 56) / GRID_HEIGHT, 1)
+    expect(size * GRID_HEIGHT + 56).toBeLessThanOrEqual(968)
   })
 
   it("caps the size by stage height on a desktop window", () => {
     const size = pageFitFontSize({ width: 1440, height: 844, fitBody: FIT_BODY })
-    expect(size).toBeCloseTo((844 - 72) / GRID_HEIGHT, 1)
-    expect(size * GRID_HEIGHT + 72).toBeLessThanOrEqual(844)
+    expect(size).toBeCloseTo((844 - 56) / GRID_HEIGHT, 1)
+    expect(size * GRID_HEIGHT + 56).toBeLessThanOrEqual(844)
   })
 
   it("never lets the scale push a line past the measure", () => {
@@ -46,7 +46,7 @@ describe("pageFitFontSize", () => {
       fitBody: FIT_BODY,
       extraEm: 1.2,
     })
-    expect(size).toBeCloseTo((844 - 72) / (GRID_HEIGHT + 1.2), 1)
+    expect(size).toBeCloseTo((844 - 56) / (GRID_HEIGHT + 1.2), 1)
   })
 
   it("returns zero until the measurements are usable", () => {
