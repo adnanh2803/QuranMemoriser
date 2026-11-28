@@ -33,6 +33,15 @@ export interface PageFitInput {
 const MIN_SCALE = 0.85
 const MAX_SCALE = 1.7
 
+/**
+ * The opening folios are printed with every ayah line centred, including the
+ * middle lines that fill about half the measure. The generic 0.55 threshold
+ * would justify those three lines and pull them out to both margins.
+ */
+export function centreBelowForPage(page: number, configured: number): number {
+  return page <= 2 ? 0.62 : configured
+}
+
 /** The type size in px, or 0 when the measurements are not usable yet. */
 export function pageFitFontSize(input: PageFitInput): number {
   const {

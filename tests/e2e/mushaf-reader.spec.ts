@@ -37,6 +37,37 @@ test("shows one Mushaf page and slides between pages with a swipe", async ({ pag
   await expect(page.locator(".sheet")).toHaveCount(1)
 })
 
+test("centres every ayah line on the opening folios", async ({ page }) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+
+  for (const target of [1, 2]) {
+    if (target === 2) {
+      await page.keyboard.press("ArrowLeft")
+      await page.waitForSelector('.sheet[data-page="2"] .mushaf.ready')
+    } else {
+      await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+    }
+    expect(
+      await page.locator(`.sheet[data-page="${target}"] .m-line.m-ayah:not(.m-short)`).count(),
+    ).toBe(0)
+
+    const stretched = await page.evaluate((pageNumber) => {
+      const sheet = document.querySelector<HTMLElement>(`.sheet[data-page="${pageNumber}"] .mushaf`)
+      if (!sheet) return true
+      const measure = sheet.getBoundingClientRect().width
+      return [...sheet.querySelectorAll<HTMLElement>(".m-ayah")].some((line) => {
+        const words = [...line.querySelectorAll<HTMLElement>(".m-word")]
+        if (words.length === 0) return false
+        const boxes = words.map((word) => word.getBoundingClientRect())
+        const left = Math.min(...boxes.map((box) => box.left))
+        const right = Math.max(...boxes.map((box) => box.right))
+        return (right - left) / measure > 0.8
+      })
+    }, target)
+    expect(stretched, `page ${target} has a line pulled to both margins`).toBe(false)
+  }
+})
+
 test("keeps the selection dock at the bottom of a short window", async ({ page }) => {
   const height = 600
   await page.setViewportSize({ width: 900, height })

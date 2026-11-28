@@ -162,6 +162,12 @@
   gap: 0.24em;
 }
 
+/* The first two folios carry their word spacing in the QCF glyphs; adding a
+   CSS gap makes their centred lines noticeably wider than the printed page. */
+.mushaf.opening-folio .m-line.m-short {
+  gap: 0;
+}
+
 .m-word {
   position: relative;
   isolation: isolate;

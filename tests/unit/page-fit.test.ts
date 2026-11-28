@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { gridExtrasEm, pageFitFontSize } from "../../src/lib/features/mushaf/model/page-fit"
+import {
+  centreBelowForPage,
+  gridExtrasEm,
+  pageFitFontSize,
+} from "../../src/lib/features/mushaf/model/page-fit"
 
 const FIT_BODY = 19.76
 const GRID_HEIGHT = 15 * 1.6
@@ -47,6 +51,18 @@ describe("pageFitFontSize", () => {
     expect(pageFitFontSize({ width: 0, height: 800, fitBody: FIT_BODY })).toBe(0)
     expect(pageFitFontSize({ width: 400, height: -1, fitBody: FIT_BODY })).toBe(0)
     expect(pageFitFontSize({ width: 400, height: 800, fitBody: 0 })).toBe(0)
+  })
+})
+
+describe("centreBelowForPage", () => {
+  it("centres the half-width opening lines that a generic threshold would justify", () => {
+    expect(centreBelowForPage(1, 0.55)).toBe(0.62)
+    expect(centreBelowForPage(2, 0.55)).toBe(0.62)
+  })
+
+  it("keeps the configured threshold elsewhere", () => {
+    expect(centreBelowForPage(3, 0.55)).toBe(0.55)
+    expect(centreBelowForPage(604, 0.55)).toBe(0.55)
   })
 })
 
