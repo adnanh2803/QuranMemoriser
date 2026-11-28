@@ -17,7 +17,7 @@ import { AudioPlayer } from "../../audio/model/player.svelte"
 import type { BookmarkRepository } from "../data/bookmark-repository"
 import type { CommandContext, MushafRepository } from "../data/mushaf-repository"
 import type { PageFontRegistry } from "../data/page-fonts"
-import { centreBelowForPage, gridExtrasEm, pageFitFontSize } from "../model/page-fit"
+import { gridExtrasEm, pageFitFontSize } from "../model/page-fit"
 import { ReaderBookmarks } from "../model/reader-bookmarks.svelte"
 import { ReaderData } from "../model/reader-data.svelte"
 import { surahOfPage } from "../model/reader-helpers"
@@ -95,7 +95,7 @@ const juz = $derived(meta ? repository.juzOfPage(current, meta) : null)
 const hizb = $derived(meta ? repository.hizbOfPage(current, meta) : null)
 const currentSurah = $derived(surahOfPage(surahs, current))
 const fitBody = $derived(meta?.fit.body ?? 19.76)
-const centreBelow = $derived(centreBelowForPage(current, meta?.fit.centreBelow ?? 0.55))
+const centreBelow = $derived(meta?.fit.centreBelow ?? 0.55)
 /** Null until the stage has been measured; the sheet then uses its CSS fallback. */
 const pageSize = $derived(
   stageWidth > 0 && stageHeight > 0

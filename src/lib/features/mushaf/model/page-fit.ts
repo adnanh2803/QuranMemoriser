@@ -33,15 +33,6 @@ export interface PageFitInput {
 const MIN_SCALE = 0.85
 const MAX_SCALE = 1.7
 
-/**
- * The opening folios are set flush: even a short ayah line spreads its words
- * to both margins. Later pages keep the meta threshold for surah endings and
- * other genuinely short lines that the printed mushaf centres.
- */
-export function centreBelowForPage(page: number, configured: number): number {
-  return page <= 2 ? 0 : configured
-}
-
 /** The type size in px, or 0 when the measurements are not usable yet. */
 export function pageFitFontSize(input: PageFitInput): number {
   const {
