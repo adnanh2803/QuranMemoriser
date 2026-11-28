@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { PageChunk } from "../../src/lib/domain/schemas"
-import {
-  buildWordIndex,
-  ledgerFromWordIndex,
-} from "../../src/lib/features/mushaf/model/word-ledger"
+import { buildWordIndex, ledgerFromWordIndex } from "../../src/lib/features/mushaf/data/word-ledger"
 
 /** Two pages: 1:1 spans them, 1:2 starts on the second. */
 const pageOne: PageChunk = {

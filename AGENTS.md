@@ -23,7 +23,7 @@ npm run data:build
 
 `npm run build` runs `prebuild` (`data:fetch && data:build`) before Vite. Generated `public/data/` and `public/fonts/` are gitignored; `.cache/` is source cache.
 
-`npm run test:e2e` builds before Playwright; a bare `playwright test` is guarded against a stale `dist/`. See `ARCHITECTURE.md` for the layer and dependency rules.
+`npm run test:e2e` builds before Playwright; a bare `playwright test` is guarded against a stale `dist/`. See `ARCHITECTURE.md` for layer/dependency rules, `TESTING.md` for test strategy, and `DESIGN_SYSTEM.md` for styling and component conventions. `npm run lint` also runs `lint:clean`, which enforces file sizes, import direction, and documented type escape hatches.
 
 ## Architecture
 

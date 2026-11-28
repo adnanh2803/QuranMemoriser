@@ -25,7 +25,7 @@ const arabicNumber = new Intl.NumberFormat("ar-EG")
     strokeContinuedAfter,
     strokeContinuedBefore,
   } from "../model/word-decorations"
-  import type { WordLedger } from "../model/word-ledger"
+  import type { WordLedger } from "../data/word-ledger"
   import SurahTitle from "./SurahTitle.svelte"
 
   interface Props {

@@ -2,7 +2,7 @@
 import { SvelteMap } from "svelte/reactivity"
 import type { AyahMeta, MushafMeta, PageChunk, SurahSummary } from "../../../domain/schemas"
 import type { MushafRepository } from "../data/mushaf-repository"
-import type { WordLedger } from "./word-ledger"
+import type { WordLedger } from "../data/word-ledger"
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)

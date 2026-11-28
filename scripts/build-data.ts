@@ -54,7 +54,7 @@ import {
   surahsFileSchema,
   wordIndexFileSchema,
 } from "../src/lib/domain/schemas.ts"
-import { buildWordIndex } from "../src/lib/features/mushaf/model/word-ledger.ts"
+import { buildWordIndex } from "../src/lib/features/mushaf/data/word-ledger.ts"
 import { buildPageLayout, checkPageLayout, lineCountOf } from "./lib/page-layout.ts"
 
 const ROOT = path.resolve(import.meta.dirname, "..")

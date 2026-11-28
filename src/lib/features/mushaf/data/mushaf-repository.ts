@@ -19,7 +19,7 @@ import {
   verseKey,
   wordIndexFileSchema,
 } from "../../../domain/schemas"
-import { ledgerFromWordIndex, type WordLedger } from "../model/word-ledger"
+import { ledgerFromWordIndex, type WordLedger } from "./word-ledger"
 
 /** A printed slot as the sheet knows it, before the ledger resolves it. */
 export interface WordIdentity {

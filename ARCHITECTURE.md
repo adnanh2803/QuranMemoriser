@@ -26,6 +26,9 @@ components  ->  model  ->  domain
 and registries once and injects them. Do not construct them inside leaf
 components, and do not reach for `localStorage`, `document`, or `fetch` there.
 
+`npm run lint:clean` enforces these directions along with file-size limits and
+documented type escape hatches; it runs as part of `npm run lint`.
+
 ## Directory guide
 
 | Path                                     | Put here                                               |
@@ -33,7 +36,7 @@ components, and do not reach for `localStorage`, `document`, or `fetch` there.
 | `src/lib/domain/`                        | Zod schemas, shared primitives (`verseKey`, word refs) |
 | `src/lib/features/<feature>/components/` | Small, focused Svelte UI                               |
 | `src/lib/features/<feature>/model/`      | Reactive engines, commands, pure helpers               |
-| `src/lib/features/<feature>/data/`       | Repositories, storage/cache/browser adapters           |
+| `src/lib/features/<feature>/data/`       | Repositories, storage/cache adapters, data shaping     |
 | `src/lib/pwa/`                           | Service worker, registration, update status            |
 | `scripts/`                               | Deterministic data fetch/build pipeline                |
 | `tests/unit/`                            | Model and repository logic (Vitest)                    |
@@ -74,7 +77,7 @@ A feature owns its UI, state, and data access. Cross-feature imports go through
 
 ```sh
 npm run check          # svelte-check
-npm run lint           # Biome; prototypes/ is scratch and excluded
+npm run lint           # Biome + structural clean-code rules
 npm test               # Vitest unit tests
 npm run test:e2e       # builds first, then Playwright against dist/
 npm run build          # prebuild fetches/builds data, then Vite
@@ -87,3 +90,6 @@ build. Generated data is cached locally; `npm run data:fetch` and
 
 `prototypes/` holds untracked design experiments and is excluded from lint and
 app builds. Do not import from it into `src/`.
+
+See `TESTING.md` for the test strategy and `DESIGN_SYSTEM.md` for styling and
+component conventions.

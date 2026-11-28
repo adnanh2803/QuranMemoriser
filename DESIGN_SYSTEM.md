@@ -1,0 +1,72 @@
+# Design System
+
+QuranMemoriser preserves the Madani Mushaf visual language: centred opening folios, justified body lines, calligraphic surah names, and a minimal running head. These rules keep the UI consistent across mobile, tablet, and desktop.
+
+## CSS tokens
+
+All feature-scoped CSS should reuse tokens from `src/app.css` before adding new ones:
+
+| Token              | Meaning                            |
+| ------------------ | ---------------------------------- |
+| `--page`           | Parchment background color         |
+| `--ink`            | Primary text color                 |
+| `--mushaf-ink`     | Mushaf glyph color (82% of ink)    |
+| `--accent`         | Action color                       |
+| `--accent-soft`    | Accent tint for hover states       |
+| `--bg`             | Surface background for cards/menus |
+| `--color-hairline` | Subtle divider color               |
+| `--font-sans`      | UI typeface                        |
+| `--font-serif`     | Quranic text typeface              |
+
+Define new tokens in `src/app.css` under the appropriate theme block (light/dark/sepia), not inline in feature CSS.
+
+## Component standards
+
+### File size
+
+- **Target:** < 300 lines per source file
+- **Soft limit:** 300–400 lines — consider splitting
+- **Hard limit:** 500 lines (app source)
+
+When a component approaches 300 lines, extract presentational children into `components/` and move pure logic to `model/`.
+
+### Naming
+
+- Components: `PascalCase.svelte` (e.g. `NavItem.svelte`, `ReaderMenu.svelte`)
+- CSS classes: `kebab-case` with feature prefix when shared (e.g. `.nav-item`, `.mushaf-area`, `.sheet-head`)
+- BEM-style within a component: `.block__element--modifier` (e.g. `.nav-item__title`, `.nav-item.active`)
+
+### Props
+
+- Use Svelte 5 `$props()` with explicit TypeScript interfaces
+- Every prop needs a JSDoc comment describing its purpose
+- Avoid boolean prop creep; prefer union types or separate components
+
+### RTL / Arabic
+
+- The mushaf area uses `direction: rtl`
+- Arabic preview text uses `dir="rtl"` and the calligraphic font stack (Amiri, Noto Naskh Arabic, Scheherazade New)
+- Arabic glyphs have tall ascenders and descenders — never clip vertically with `overflow: hidden` + small `line-height`; use `max-height` with `line-height: 1.6+` or let text wrap
+- Surah numbers and Arabic names in navigation rows are plain text: no badge, pill, background, or border
+
+### Colors
+
+- Mushaf glyphs: `--mushaf-ink` (softer than UI ink)
+- Revelation marks: `color-mix(in srgb, var(--mushaf-ink) 50%, var(--page))` — quiet, blended toward paper
+- Muted text: `var(--color-ink-muted)` or `color-mix(in srgb, var(--color-ink) 60%, transparent)`
+- Hover states: `var(--color-accent-soft)` — subtle, never bold
+
+### Spacing
+
+- Row padding: `10px 8px` mobile, `13px 12px` desktop
+- Row gap: `12px` between leading index and body
+- Divider: `inset 0 -1px` hairline between rows, not full borders
+- Border radius: `10px`–`12px` for interactive rows
+
+## Prohibited patterns
+
+- No `overflow: hidden` + `white-space: nowrap` + small `line-height` on Arabic text (clips ascenders)
+- No background/border on surah number or Arabic name in nav rows (plain text only)
+- No hard-coded inline styles; use CSS classes and tokens. Inline styles are acceptable only for runtime values (e.g. computed sheet size, virtual-list transforms)
+- No `!important` in feature CSS
+- No importing from `prototypes/` into `src/`
