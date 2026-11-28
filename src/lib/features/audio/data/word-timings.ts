@@ -1,4 +1,9 @@
-/** Word timing maps generated from quran-align's EveryAyah-aligned data. */
+/**
+ * Word timing maps generated from quran-align's EveryAyah-aligned data.
+ *
+ * Fetching and caching these maps is I/O, so it lives in `data/`. The exported
+ * capability and label helpers are pure and shared with the audio UI.
+ */
 export type WordTimingSegment = [wordStart: number, wordEnd: number, startMs: number, endMs: number]
 export type VerseWordTimings = Record<string, WordTimingSegment[]>
 

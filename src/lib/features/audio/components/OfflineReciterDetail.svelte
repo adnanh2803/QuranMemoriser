@@ -3,7 +3,7 @@
 import type { SurahSummary } from "../../../domain/schemas"
 import type { Reciter } from "../data/audio-repository"
 import type { CachedRecitation, OfflineAudioRepository } from "../data/offline-audio-repository"
-import { hasWordTimings, WORD_PLAYBACK_LABEL } from "../model/word-timings"
+import { hasWordTimings, WORD_PLAYBACK_LABEL } from "../data/word-timings"
 import SurahPicker from "./SurahPicker.svelte"
 
 interface Props {

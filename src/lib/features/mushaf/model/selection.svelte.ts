@@ -16,22 +16,20 @@
  * executed against it with the command context, so the interactions stay
  * declarative and testable.
  */
-import { parseVerseKey, type VerseKey, verseKey } from "../../../domain/schemas"
+import {
+  compareWordRefs,
+  parseVerseKey,
+  type SelectionRun,
+  type VerseKey,
+  verseKey,
+  type WordRef,
+} from "../../../domain/schemas"
 import type { CommandContext, WordIdentity } from "../data/mushaf-repository"
 
-/** One printed slot of a verse, in mushaf order. */
-export interface WordRef {
-  surah: number
-  ayah: number
-  /** 1-based slot index within the verse, in printed order. */
-  word: number
-}
-
-/** The selected span: from one slot to a later one, in mushaf order. */
-export interface SelectionRun {
-  start: WordRef
-  end: WordRef
-}
+export type { SelectionRun, WordRef }
+// Word refs are shared with persistence and word-level playback; re-export
+// them here so existing consumers keep one import path for selection state.
+export { compareWordRefs }
 
 /**
  * Which printed target a gesture aimed at, before the context resolves the
@@ -47,13 +45,6 @@ export interface GestureTarget {
   point: WordRef
   /** The whole printed unit: the word alone, or the whole verse. */
   span: SelectionRun
-}
-
-/** Mushaf order of two slots: surah, then ayah, then printed position. */
-export function compareWordRefs(a: WordRef, b: WordRef): number {
-  if (a.surah !== b.surah) return a.surah - b.surah
-  if (a.ayah !== b.ayah) return a.ayah - b.ayah
-  return a.word - b.word
 }
 
 const minWordRef = (a: WordRef, b: WordRef): WordRef => (compareWordRefs(a, b) <= 0 ? a : b)

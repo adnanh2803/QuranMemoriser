@@ -1,26 +1,24 @@
 import { z } from "zod"
-import { parseVerseKey, type VerseKey, verseKeySchema } from "../../../domain/schemas"
-import type { SelectionRun, WordRef } from "../model/selection.svelte"
+import {
+  compareWordRefs,
+  parseVerseKey,
+  type SelectionRun,
+  selectionRunSchema,
+  type VerseKey,
+  verseKeySchema,
+} from "../../../domain/schemas"
 
 const STORAGE_KEY = "qm.bookmarks"
 const WORD_RANGE_STORAGE_KEY = "qm.word-bookmarks"
 const bookmarkKeySchema = verseKeySchema.refine((key) => parseVerseKey(key) !== null)
 const bookmarkListSchema = z.array(bookmarkKeySchema)
-const wordRefSchema = z.object({
-  surah: z.number().int().min(1).max(114),
-  ayah: z.number().int().positive(),
-  word: z.number().int().positive(),
-})
-const wordRangeSchema = z
-  .object({ start: wordRefSchema, end: wordRefSchema })
-  .refine(({ start, end }) => compareRefs(start, end) <= 0, "Word range must be in mushaf order")
+const wordRangeSchema = selectionRunSchema.refine(
+  ({ start, end }) => compareWordRefs(start, end) <= 0,
+  "Word range must be in mushaf order",
+)
 const wordRangeListSchema = z.array(wordRangeSchema)
 
 export interface WordRangeBookmark extends SelectionRun {}
-
-function compareRefs(a: WordRef, b: WordRef): number {
-  return a.surah - b.surah || a.ayah - b.ayah || a.word - b.word
-}
 
 export function wordRangeBookmarkKey(range: WordRangeBookmark): string {
   return `${range.start.surah}:${range.start.ayah}:${range.start.word}-${range.end.surah}:${range.end.ayah}:${range.end.word}`

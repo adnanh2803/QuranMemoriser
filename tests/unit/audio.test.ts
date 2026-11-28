@@ -8,6 +8,11 @@ import {
   storedReciterId,
 } from "../../src/lib/features/audio/data/audio-repository"
 import { parseCachedAyah } from "../../src/lib/features/audio/data/offline-audio-repository"
+import {
+  hasWordTimings,
+  type VerseWordTimings,
+  wordTimingsPath,
+} from "../../src/lib/features/audio/data/word-timings"
 import { AudioPlayer, type AudioTrack } from "../../src/lib/features/audio/model/player.svelte"
 import {
   tracksForJuz,
@@ -19,11 +24,6 @@ import {
   buildSelectionPlaylist,
   selectionPlaybackLabel,
 } from "../../src/lib/features/audio/model/selection-playback"
-import {
-  hasWordTimings,
-  type VerseWordTimings,
-  wordTimingsPath,
-} from "../../src/lib/features/audio/model/word-timings"
 import type {
   CommandContext,
   WordIdentity,

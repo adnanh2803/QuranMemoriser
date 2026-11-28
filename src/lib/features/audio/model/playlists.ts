@@ -6,8 +6,8 @@
 import { type AyahMeta, parseVerseKey, type VerseKey, verseKey } from "../../../domain/schemas"
 import type { CommandContext } from "../../mushaf/data/mushaf-repository"
 import type { SelectionRun } from "../../mushaf/model/selection.svelte"
+import type { VerseWordTimings } from "../data/word-timings"
 import type { AudioTrack } from "./player.svelte"
-import type { VerseWordTimings } from "./word-timings"
 
 /** The verses a selection covers, in mushaf order, dropping unknown keys. */
 export function tracksForKeys(context: CommandContext, keys: VerseKey[]): AudioTrack[] {

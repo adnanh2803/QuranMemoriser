@@ -7,7 +7,7 @@
  */
 import type { VerseKey } from "../../../domain/schemas"
 import { ayahUrl, reciterById, storedReciterId } from "../data/audio-repository"
-import { hasWordTimings, wordTimingsFor } from "./word-timings"
+import { hasWordTimings, wordTimingsFor } from "../data/word-timings"
 
 /** One playable ayah, addressed the way the mushaf prints it. */
 export interface AudioTrack {

@@ -3,7 +3,7 @@
 import type { SurahSummary } from "../../../domain/schemas"
 import { RECITERS, type Reciter } from "../data/audio-repository"
 import type { CachedRecitation } from "../data/offline-audio-repository"
-import { hasWordTimings, WORD_PLAYBACK_LABEL } from "../model/word-timings"
+import { hasWordTimings, WORD_PLAYBACK_LABEL } from "../data/word-timings"
 
 interface Props {
   surahs: SurahSummary[]

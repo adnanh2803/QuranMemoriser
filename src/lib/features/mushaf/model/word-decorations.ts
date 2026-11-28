@@ -4,9 +4,13 @@
  * The sheet component supplies the refs (they need the word ledger and live
  * selection state); deciding which edge of a run a word sits on is just data.
  */
-import type { VerseKey } from "../../../domain/schemas"
+import {
+  compareWordRefs,
+  type SelectionRun,
+  type VerseKey,
+  type WordRef,
+} from "../../../domain/schemas"
 import type { WordRangeBookmark } from "../data/bookmark-repository"
-import { compareWordRefs, type SelectionRun, type WordRef } from "./selection.svelte"
 
 /** The verse-end medallion: the last printed slot of an ayah. */
 export function isAyahEnd(end: boolean | undefined): boolean {

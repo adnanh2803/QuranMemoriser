@@ -1,33 +1,30 @@
 <!--
   The mushaf reader: one page on screen, with horizontal slide turns.
 
-  All page text chunks are loaded up front so navigation never waits for data.
+  Page text chunks are loaded up front so navigation never waits for data.
   Only the visible page is mounted; its QCF font and neighboring fonts are
-  warmed ahead of a turn.
+  warmed ahead of a turn. Reader rules live in ../model; this shell wires them
+  to the components.
 -->
 <script lang="ts">
 import "../mushaf.css"
-import { SvelteMap } from "svelte/reactivity"
 import { fly } from "svelte/transition"
-import {
-  type AyahMeta,
-  type MushafMeta,
-  type PageChunk,
-  type SurahSummary,
-  type VerseKey,
-} from "../../../domain/schemas"
+import type { VerseKey } from "../../../domain/schemas"
 import AudioBar from "../../audio/components/AudioBar.svelte"
 import OfflineAudioDialog from "../../audio/components/OfflineAudioDialog.svelte"
 import type { OfflineAudioRepository } from "../../audio/data/offline-audio-repository"
 import { AudioPlayer } from "../../audio/model/player.svelte"
-import { tracksForJuz, tracksForSurah } from "../../audio/model/playlists"
-import type { BookmarkRepository, WordRangeBookmark } from "../data/bookmark-repository"
+import type { BookmarkRepository } from "../data/bookmark-repository"
 import type { CommandContext, MushafRepository } from "../data/mushaf-repository"
 import type { PageFontRegistry } from "../data/page-fonts"
 import { gridExtrasEm, pageFitFontSize } from "../model/page-fit"
 import { ReaderBookmarks } from "../model/reader-bookmarks.svelte"
+import { ReaderData } from "../model/reader-data.svelte"
 import { surahOfPage } from "../model/reader-helpers"
-import { clampPage, LAST_PAGE_KEY, PAGE_COUNT, restorePage } from "../model/reader-page"
+import { keyTurn, ReaderNavigation, swipeTurn } from "../model/reader-navigation.svelte"
+import { PAGE_COUNT } from "../model/reader-page"
+import { ReaderPlayback } from "../model/reader-playback.svelte"
+import { cycleTheme } from "../model/reader-theme"
 import {
   dispatchSelection,
   ExtendRun,
@@ -35,7 +32,6 @@ import {
   type SelectionEngine,
   TapRun,
 } from "../model/selection.svelte"
-import type { WordLedger } from "../model/word-ledger"
 import AyahList from "./AyahList.svelte"
 import MushafSheet from "./MushafSheet.svelte"
 import ReaderMenu from "./ReaderMenu.svelte"
@@ -53,69 +49,48 @@ interface Props {
 
 let { repository, bookmarks, fonts, selection, offlineAudio, context }: Props = $props()
 
-const pages = Array.from({ length: PAGE_COUNT }, (_, index) => index + 1)
-
 let viewport = $state<HTMLElement | null>(null)
 let stage = $state<HTMLElement | null>(null)
 let stageWidth = $state(0)
 let stageHeight = $state(0)
-let current = $state<number>(restorePage())
-let turnDirection = $state(1)
-let meta = $state<MushafMeta | null>(null)
-let surahs = $state<SurahSummary[]>([])
-let ayahs = $state<AyahMeta[]>([])
-let searchQuery = $state("")
-let searchResults = $state<AyahMeta[]>([])
-let searchLoading = $state(false)
-let searchError = $state<string | null>(null)
-let loadError = $state<string | null>(null)
 let listView = $state(false)
 let menuOpen = $state(false)
-
-// svelte-ignore state_referenced_locally - repository instance is stable for component lifetime
-const readerBookmarks = new ReaderBookmarks(bookmarks)
-let offlineAudioOpen = $state(false)
 let navOpen = $state(false)
+let offlineAudioOpen = $state(false)
+let loadError = $state<string | null>(null)
 let swipeOrigin: { x: number; y: number } | null = null
 let suppressTapUntil = 0
-/** The recitation player: created once, lives across playlists. */
+
+function setError(message: string): void {
+  loadError = message
+}
+
+function closeMenus(): void {
+  listView = false
+  menuOpen = false
+}
+
+// svelte-ignore state_referenced_locally - injected dependencies are stable for this component
+const data = new ReaderData(repository, setError)
+const navigation = new ReaderNavigation({
+  surahs: () => data.surahs,
+  meta: () => data.meta,
+  onNavigate: closeMenus,
+})
 const player = new AudioPlayer(
   () => new Audio(),
   (url) => offlineAudio.localPlaybackUrl(url),
 )
+const playback = new ReaderPlayback(player)
+// svelte-ignore state_referenced_locally - repository instance is stable for component lifetime
+const readerBookmarks = new ReaderBookmarks(bookmarks)
 
-/** While a selection playlist is open, a new selection replaces its tracks. */
-let lastSelectionRevision = -1
-let suppressSelectionPlay = false
-
-function selectionPlayStarted(): void {
-  suppressSelectionPlay = true
-}
-
-$effect(() => {
-  const isSelectionPlaylist = player.active && player.source?.kind === "selection"
-  const revision = selection.revision
-  if (!isSelectionPlaylist || selection.run === null) {
-    lastSelectionRevision = -1
-    return
-  }
-  if (revision === lastSelectionRevision) return
-  if (suppressSelectionPlay) {
-    suppressSelectionPlay = false
-    lastSelectionRevision = revision
-    return
-  }
-  lastSelectionRevision = revision
-
-  // Changing the selection stops playback instead of auto-playing or repeating.
-  player.stop()
-})
-
-/** All page chunks are loaded up front so page turns never wait on text data. */
-const chunks = new SvelteMap<number, PageChunk>()
-/** Slot indexes within verses, once every chunk has landed. */
-let ledger = $state<WordLedger | null>(null)
-
+const current = $derived(navigation.current)
+const turnDirection = $derived(navigation.turnDirection)
+const meta = $derived(data.meta)
+const surahs = $derived(data.surahs)
+const ayahs = $derived(data.ayahs)
+const ledger = $derived(data.ledger)
 const juz = $derived(meta ? repository.juzOfPage(current, meta) : null)
 const hizb = $derived(meta ? repository.hizbOfPage(current, meta) : null)
 const currentSurah = $derived(surahOfPage(surahs, current))
@@ -128,15 +103,13 @@ const pageSize = $derived(
         width: stageWidth,
         height: stageHeight,
         fitBody,
-        extraEm: gridExtrasEm(chunks.get(current)?.lines ?? []),
+        extraEm: gridExtrasEm(data.chunks.get(current)?.lines ?? []),
       })
     : null,
 )
 const revelations = $derived(
   new Map(surahs.map((surah) => [surah.surah, surah.revelation] as const)),
 )
-
-// Formatting and page helpers live in ../model/reader-helpers and ../model/reader-page.
 
 // Observe the stage, not the sheet: the sheet's height depends on the size we
 // set, while the stage is bounded by the viewport.
@@ -152,48 +125,10 @@ $effect(() => {
   return () => observer.disconnect()
 })
 
-// Reader-wide constants (juz starts, type scale).
 $effect(() => {
-  let cancelled = false
-  Promise.all([repository.meta(), repository.surahs()])
-    .then(([loadedMeta, loadedSurahs]) => {
-      if (cancelled) return
-      meta = loadedMeta
-      surahs = loadedSurahs
-    })
-    .catch((error: unknown) => {
-      if (!cancelled) loadError = error instanceof Error ? error.message : String(error)
-    })
   const bookmarkError = readerBookmarks.load()
-  if (bookmarkError) loadError = bookmarkError
-  return () => {
-    cancelled = true
-  }
-})
-
-// The offline page chunks total only a few megabytes; keep them ready for turns.
-// The word ledger shares the same cached page promises and builds last.
-$effect(() => {
-  let cancelled = false
-  for (const page of pages) {
-    repository
-      .pageChunk(page)
-      .then((chunk) => {
-        if (!cancelled) chunks.set(page, chunk)
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) loadError = error instanceof Error ? error.message : String(error)
-      })
-  }
-  repository.wordLedger().then(
-    (built) => {
-      if (!cancelled) ledger = built
-    },
-    () => {},
-  )
-  return () => {
-    cancelled = true
-  }
+  if (bookmarkError) setError(bookmarkError)
+  return data.load(PAGE_COUNT)
 })
 
 // Warm the visible page's font and its neighbors to keep slide turns immediate.
@@ -209,163 +144,27 @@ $effect(() => {
 })
 
 $effect(() => {
-  const query = searchQuery.trim()
-  if (!query) {
-    searchResults = []
-    searchLoading = false
-    searchError = null
-    return
-  }
-  searchResults = []
-  searchLoading = true
-  searchError = null
-  let cancelled = false
-  const timer = setTimeout(() => {
-    repository
-      .search(query, 12)
-      .then((matches) => {
-        if (!cancelled) {
-          searchResults = matches
-          searchLoading = false
-          searchError = null
-        }
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) {
-          searchLoading = false
-          searchError = error instanceof Error ? error.message : String(error)
-        }
-      })
-  }, 180)
-  return () => {
-    cancelled = true
-    clearTimeout(timer)
-  }
+  playback.syncSelection(
+    player.active && player.source?.kind === "selection",
+    selection.revision,
+    selection.run !== null,
+  )
 })
 
 function showPage(page: number): void {
-  const target = clampPage(page)
-  if (target !== current) turnDirection = target > current ? -1 : 1
-  current = target
-  listView = false
-  menuOpen = false
-  localStorage.setItem(LAST_PAGE_KEY, String(target))
+  navigation.showPage(page)
 }
 
 function goToSurah(surah: number): void {
-  const entry = surahs.find((item) => item.surah === surah)
-  if (entry) showPage(entry.firstPage)
+  navigation.goToSurah(surah)
 }
 
 function goToJuz(juzNumber: number): void {
-  const page = meta?.juzPages[juzNumber - 1]
-  if (page !== undefined) showPage(page)
-}
-
-/** The surah a page belongs to, by its printed page span. */
-// surahOfPage is provided by ../model/reader-helpers.
-
-function playCurrentSurah(): void {
-  const summary = currentSurah
-  if (summary === null) return
-  menuOpen = false
-  player.play(tracksForSurah(summary.surah, summary.verseCount), {
-    kind: "surah",
-    label: summary.name,
-  })
-}
-
-function playCurrentJuz(): void {
-  const juzNumber = juz
-  if (juzNumber === null) return
-  menuOpen = false
-  repository
-    .ayahs()
-    .then((all) => {
-      player.play(tracksForJuz(all, juzNumber), { kind: "juz", label: `Juz ${juzNumber}` })
-    })
-    .catch((error: unknown) => {
-      loadError = error instanceof Error ? error.message : String(error)
-    })
-}
-
-function openList(): void {
-  if (ayahs.length > 0) {
-    listView = true
-    viewport?.scrollTo({ top: 0 })
-    return
-  }
-  repository
-    .ayahs()
-    .then((loaded) => {
-      ayahs = loaded
-      listView = true
-      viewport?.scrollTo({ top: 0 })
-    })
-    .catch((error: unknown) => {
-      loadError = error instanceof Error ? error.message : String(error)
-    })
-}
-
-function toggleView(): void {
-  menuOpen = false
-  if (!listView) {
-    openList()
-    return
-  }
-  listView = false
-  if (viewport) viewport.scrollTop = 0
-}
-
-function openSearchResult(ayah: AyahMeta): void {
-  searchQuery = ""
-  showPage(ayah.page)
-}
-
-function jumpToBookmark(key: VerseKey): void {
-  repository
-    .ayahs()
-    .then((all) => {
-      const ayah = all.find((item) => `${item.surah}:${item.ayah}` === key)
-      if (ayah) {
-        readerBookmarks.open = false
-        showPage(ayah.page)
-      }
-    })
-    .catch((error: unknown) => {
-      loadError = error instanceof Error ? error.message : String(error)
-    })
-}
-
-function removeBookmark(key: VerseKey): void {
-  const error = readerBookmarks.remove(key)
-  if (error) loadError = error
-}
-
-function jumpToWordBookmark(range: WordRangeBookmark): void {
-  repository
-    .ayahs()
-    .then((all) => {
-      const ayah = all.find(
-        (item) => item.surah === range.start.surah && item.ayah === range.start.ayah,
-      )
-      if (ayah) {
-        readerBookmarks.open = false
-        showPage(ayah.page)
-      }
-    })
-    .catch((error: unknown) => {
-      loadError = error instanceof Error ? error.message : String(error)
-    })
-}
-
-function removeWordBookmark(range: WordRangeBookmark): void {
-  const error = readerBookmarks.removeWordRange(range)
-  if (error) loadError = error
+  navigation.goToJuz(juzNumber)
 }
 
 function turn(by: number): void {
-  showPage(current + by)
+  navigation.turn(by)
 }
 
 /* ---- controls ------------------------------------------------------------ */
@@ -378,12 +177,11 @@ function onPagePointerDown(event: PointerEvent): void {
 function onPagePointerUp(event: PointerEvent): void {
   const origin = swipeOrigin
   swipeOrigin = null
-  if (listView || !origin) return
-  const deltaX = event.clientX - origin.x
-  const deltaY = event.clientY - origin.y
-  if (Math.abs(deltaX) < 56 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return
+  if (!origin) return
+  const by = swipeTurn(origin, event, listView)
+  if (by === null) return
   suppressTapUntil = Date.now() + 350
-  turn(deltaX > 0 ? 1 : -1)
+  turn(by)
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -397,19 +195,12 @@ function onKeydown(event: KeyboardEvent): void {
   }
   // The mushaf turns like the print: forward is to the left. Long jumps are
   // instant — animating across hundreds of sheets is a slow blur.
-  if (event.key === "ArrowLeft" || event.key === "PageDown") {
-    event.preventDefault()
-    turn(1)
-  } else if (event.key === "ArrowRight" || event.key === "PageUp") {
-    event.preventDefault()
-    turn(-1)
-  } else if (event.key === "Home") {
-    event.preventDefault()
-    showPage(1)
-  } else if (event.key === "End") {
-    event.preventDefault()
-    showPage(PAGE_COUNT)
-  }
+  const action = keyTurn(event)
+  if (action === null) return
+  event.preventDefault()
+  if (action === "first") showPage(1)
+  else if (action === "last") showPage(PAGE_COUNT)
+  else turn(action)
 }
 
 /** Every selection gesture lands here: replace, or extend when asked. */
@@ -421,10 +212,7 @@ function select(candidate: RunCandidate, extend: boolean): void {
 function tapAyah(key: VerseKey, extend: boolean): void {
   if (listView) {
     const ayah = ayahs.find((item) => `${item.surah}:${item.ayah}` === key)
-    if (ayah) {
-      current = ayah.page
-      localStorage.setItem(LAST_PAGE_KEY, String(ayah.page))
-    }
+    if (ayah) navigation.setCurrent(ayah.page)
   }
   select({ kind: "verse", key }, extend)
 }
@@ -439,40 +227,8 @@ function openNav(): void {
   navOpen = true
 }
 
-function cycleTheme(): void {
-  const themes = ["parchment", "sepia", "night"] as const
-  const colors: Record<string, string> = {
-    parchment: "#fffdf7",
-    sepia: "#fdf8ec",
-    night: "#211e1b",
-  }
-  const now = document.documentElement.dataset.theme ?? "parchment"
-  const at = themes.indexOf(now as (typeof themes)[number])
-  const next = themes[(at + 1) % themes.length]
-  if (next === undefined) return
-  document.documentElement.dataset.theme = next
-  localStorage.setItem("qm.theme", next)
-  const color = colors[next] ?? "#fffdf7"
-  document.documentElement.style.backgroundColor = color
-  document.documentElement.style.colorScheme = next === "night" ? "dark" : "light"
-  document.body.style.backgroundColor = color
-  const menu = document.getElementById("reader-menu")
-  if (menu) {
-    const bg = menu.querySelector(":scope > div") as HTMLElement | null
-    if (bg) bg.style.backgroundColor = color
-  }
-  document.querySelectorAll<HTMLElement>(".offline-audio,[role='dialog']").forEach((el) => {
-    if (getComputedStyle(el).position !== "fixed") return
-    const bg = el.querySelector(":scope > div[aria-hidden='true']") as HTMLElement | null
-    if (bg) bg.style.backgroundColor = color
-    else el.style.backgroundColor = color
-  })
-  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-  if (meta) meta.remove()
-  meta = document.createElement("meta")
-  meta.setAttribute("name", "theme-color")
-  meta.setAttribute("content", color)
-  document.head.appendChild(meta)
+function changeTheme(): void {
+  cycleTheme()
 }
 </script>
 
@@ -495,7 +251,7 @@ function cycleTheme(): void {
   {#if !menuOpen && !navOpen && !offlineAudioOpen}
     <button
       class="absolute top-[max(0.5rem,env(safe-area-inset-top))] left-[max(0.75rem,env(safe-area-inset-left))] z-20 flex h-10 w-10 items-center justify-center rounded-full text-ink-muted transition hover:bg-accent-soft hover:text-accent"
-      onclick={cycleTheme}
+      onclick={changeTheme}
       aria-label="Change theme"
       title="Change theme"
     >
@@ -547,7 +303,7 @@ function cycleTheme(): void {
           >
             <MushafSheet
               page={current}
-              chunk={chunks.get(current) ?? null}
+              chunk={data.chunks.get(current) ?? null}
               {revelations}
               {fitBody}
               {centreBelow}
@@ -572,7 +328,7 @@ function cycleTheme(): void {
       {bookmarks}
       {player}
       {context}
-      onPlay={selectionPlayStarted}
+      onPlay={() => playback.noteStarted()}
       onBookmarks={(keys) => (readerBookmarks.saved = keys)}
       onWordBookmarks={(ranges) => (readerBookmarks.wordRanges = ranges)}
     />

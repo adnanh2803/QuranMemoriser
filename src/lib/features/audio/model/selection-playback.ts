@@ -7,9 +7,9 @@ import type { VerseKey } from "../../../domain/schemas"
 import type { CommandContext } from "../../mushaf/data/mushaf-repository"
 import type { SelectionEngine } from "../../mushaf/model/selection.svelte"
 import { reciterById } from "../data/audio-repository"
+import { hasWordTimings, wordTimingsFor } from "../data/word-timings"
 import type { AudioTrack } from "./player.svelte"
 import { tracksForKeys, tracksForSelection } from "./playlists"
-import { hasWordTimings, wordTimingsFor } from "./word-timings"
 
 /** Short wording for the selection itself, without the word "selected". */
 export function selectionSummary(selection: SelectionEngine): string {

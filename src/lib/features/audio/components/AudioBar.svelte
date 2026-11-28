@@ -3,9 +3,9 @@
 import type { SurahSummary } from "../../../domain/schemas"
 import type { SelectionEngine } from "../../mushaf/model/selection.svelte"
 import { RECITERS } from "../data/audio-repository"
+import { WORD_PLAYBACK_LABEL } from "../data/word-timings"
 import type { AudioPlayer } from "../model/player.svelte"
 import { selectionSummary } from "../model/selection-playback"
-import { WORD_PLAYBACK_LABEL } from "../model/word-timings"
 
 interface Props {
   player: AudioPlayer

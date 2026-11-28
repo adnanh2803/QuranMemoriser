@@ -13,6 +13,7 @@
       "!**/test-results",
       "!**/playwright-report",
       "!**/.cache",
+      "!**/.opencode",
       "!prototypes"
     ]
   },

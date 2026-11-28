@@ -3,8 +3,8 @@
  * Downloads are per surah and per reciter, so people can keep a single voice
  * for the surahs they are memorising instead of the entire Quran.
  */
-import { wordTimingsPath } from "../model/word-timings"
 import { ayahUrl, RECITERS, type Reciter } from "./audio-repository"
+import { wordTimingsPath } from "./word-timings"
 
 export const RECITATION_CACHE = "qm-recitation"
 export const TIMING_CACHE = "qm-word-timings"

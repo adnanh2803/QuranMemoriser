@@ -305,6 +305,31 @@ export const wordIndexFileSchema = z.object({
 })
 export type WordIndexFile = z.infer<typeof wordIndexFileSchema>
 
+/**
+ * A printed slot of a verse, and a contiguous span between two slots.
+ * Selection, word bookmarks, and word-level playback all speak this language.
+ */
+export const wordRefSchema = z.object({
+  surah: surahNumberSchema,
+  ayah: z.number().int().min(1).max(286),
+  /** 1-based slot index within the verse, in printed order. */
+  word: z.number().int().min(1),
+})
+export type WordRef = z.infer<typeof wordRefSchema>
+
+export const selectionRunSchema = z.object({
+  start: wordRefSchema,
+  end: wordRefSchema,
+})
+export type SelectionRun = z.infer<typeof selectionRunSchema>
+
+/** Mushaf order of two slots: surah, then ayah, then printed position. */
+export function compareWordRefs(a: WordRef, b: WordRef): number {
+  if (a.surah !== b.surah) return a.surah - b.surah
+  if (a.ayah !== b.ayah) return a.ayah - b.ayah
+  return a.word - b.word
+}
+
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
 /* ------------------------------------------------------------------ */
