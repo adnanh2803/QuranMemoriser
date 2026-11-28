@@ -1,0 +1,195 @@
+.sheet-anchor {
+  /* Size containment gives the sheet both cqw and cqh for its page-fit fallback. */
+  container-type: size;
+}
+
+.page-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.page-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.sheet {
+  /* A slightly tighter measure gives a bit more type without breaking the fit. */
+  /* Lower multiplier = bigger glyphs, tighter word spacing. */
+  --m-base: calc(var(--m-fit-body, 19.76) * 0.82);
+  --mushaf-ink: color-mix(in srgb, var(--ink) 82%, #777);
+  --m-line-ratio: 1.6;
+  --m-grid: 15;
+  --m-line-h: calc(var(--m-line-ratio) * 1em);
+  /* The selection wash's horizontal cushion: how far the highlighter bar
+     leans past the run's first and last words. */
+  --m-wash-pad-x: 0.28em;
+  --sheet-pad-x: clamp(2px, calc(2px + (100vw - 640px) * 0.015), 10px);
+  --sheet-pad-t: 8px;
+  --sheet-pad-b: 8px;
+  /* Running head, folio, and sheet padding outside the 15-line grid. */
+  --sheet-overhead: 56px;
+
+  /* Fallback type size before the reader measures the stage. The runtime
+     value is set inline from model/page-fit.ts and wins over this formula. */
+  --m-size: min(
+    calc(
+      min(calc(640px / var(--m-base)), calc((100cqw - var(--sheet-pad-x) * 2) / var(--m-base))) *
+      clamp(0.85, var(--mushaf-user-scale, 1.7), 1.7)
+    ),
+    calc((100cqw - var(--sheet-pad-x) * 2) / var(--m-base)),
+    calc((100cqh - var(--sheet-overhead)) / (var(--m-grid) * var(--m-line-ratio)))
+  );
+
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 100%;
+  flex-direction: column;
+  padding: var(--sheet-pad-t) var(--sheet-pad-x) var(--sheet-pad-b);
+  background: var(--page);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  scroll-margin-top: 12px;
+}
+
+/* --- running head: juz and hizb ----------------------------------------- */
+
+.sheet-head {
+  direction: rtl;
+  display: flex;
+  align-items: center;
+  /* The labels sit together at the physical left edge of the page. */
+  justify-content: flex-end;
+  gap: clamp(0.5rem, 2vw, 1.25rem);
+  padding-inline: 0;
+  margin-bottom: 8px;
+  flex: 0 0 auto;
+  font-family: var(--font-sans);
+  color: var(--ink);
+}
+
+.ph-label {
+  flex: 0 0 auto;
+  font-size: clamp(0.72rem, calc(100cqw * 0.018), 0.85rem);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--accent);
+}
+
+.ph-hizb {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The bundled name glyphs use a dedicated calligraphic face. */
+.ph-surah {
+  display: inline-block;
+  direction: rtl;
+  font-family: "SuraNames", serif;
+  font-size: clamp(1.5rem, calc(100cqw * 0.0225), 2rem);
+  line-height: 1.1;
+  color: var(--mushaf-ink);
+  transform: scaleX(1.12);
+}
+
+/* --- the mushaf box ------------------------------------------------------ */
+
+.mushaf-area {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.mushaf {
+  direction: rtl;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  font-size: var(--m-size);
+  color: var(--mushaf-ink);
+  -webkit-text-stroke: 0.012em currentColor;
+  line-height: var(--m-line-h);
+  min-height: calc(var(--m-grid) * var(--m-line-h));
+  width: 100%;
+  max-width: calc(var(--m-size) * var(--m-base));
+  flex: 1 1 auto;
+  margin-inline: auto;
+
+  /* A picture of a page: glyph codes copy as nothing, and a dragged
+     selection would only confuse — whole-ayah selection is ours to draw. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.m-line {
+  display: flex;
+  align-items: baseline;
+  /* A justified printed line meets both margins: the words share all the
+     slack between them, so their right and left edges line up down the page. */
+  justify-content: space-between;
+  height: var(--m-line-h);
+  line-height: var(--m-line-h);
+  white-space: nowrap;
+}
+
+/* Arabic glyphs overhang their advance boxes; a small gutter keeps the first
+   and last words of a flush line clear of the page edge. The settle pass reads
+   this same padding so the measure it justifies against stays true. */
+.m-line.m-ayah {
+  padding-inline: 0.15em;
+}
+
+/* A line that stops short of the margin is centred rather than pulled apart —
+   the odd short line elsewhere, and a surah's closing line. */
+.m-line.m-short {
+  justify-content: center;
+  gap: 0.24em;
+}
+
+.m-word {
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+/* The gap inside a two-glyph word, drawn rather than spaced. */
+.m-gap {
+  display: inline-block;
+  width: 0.04em;
+  height: 1px;
+}
+
+/* --- folio ---------------------------------------------------------------- */
+
+.sheet-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 8px;
+  flex: 0 0 auto;
+}
+
+.folio {
+  font-family: var(--font-sans);
+  font-size: clamp(0.7rem, calc(100cqw * 0.018), 0.82rem);
+  font-weight: 600;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}

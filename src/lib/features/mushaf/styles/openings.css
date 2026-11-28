@@ -1,0 +1,114 @@
+/* --- surah openings ------------------------------------------------------- */
+
+/* A surah's opening line carries its calligraphic name, marked by a small
+   symbol for the place it was revealed. */
+.m-line.m-surah {
+  align-items: center;
+  justify-content: center;
+}
+
+.surah-title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.45em, 1.8cqw, 0.95em);
+  min-width: 0;
+  color: var(--mushaf-ink);
+}
+
+.m-line.m-surah .surah-title {
+  width: 100%;
+  height: 100%;
+}
+
+/* The symbol is a quiet mark, blended toward the paper and smaller than the
+   name so it labels without competing with it. */
+.surah-title__symbol {
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: 0.7em;
+  height: 0.7em;
+  color: color-mix(in srgb, var(--mushaf-ink) 50%, var(--page));
+}
+
+.surah-title__symbol svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* A slightly heavier name without a cartouche. */
+.surah-title .ph-surah {
+  -webkit-text-stroke: 0.018em currentColor;
+}
+
+/* A surah that begins at the top of a page: the print has only a basmalah
+   line there, so the name shares it, set above the basmalah. */
+.m-line.m-opening {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.08em;
+  height: auto;
+  min-height: var(--m-line-h);
+  line-height: 1;
+  padding-block: 0.04em;
+}
+
+.surah-title--compact {
+  width: max-content;
+  max-width: 100%;
+  gap: 0.4em;
+}
+
+.surah-title--compact .surah-title__symbol {
+  width: 0.53em;
+  height: 0.53em;
+}
+
+.m-line.m-opening .ph-surah {
+  font-size: clamp(1.5rem, calc(100cqw * 0.0225), 2rem);
+  line-height: 1;
+  transform: scaleX(1.12);
+}
+
+.m-line.m-basmalah {
+  align-items: center;
+  justify-items: center;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: clamp(0.5em, 2cqw, 1.15em);
+}
+
+/* Centre the opening basmalah on the page. */
+.m-line.m-basmalah {
+  display: grid;
+  direction: ltr;
+}
+
+.m-basmalah-run {
+  grid-column: 2;
+  justify-self: center;
+  max-width: 100%;
+  padding-inline: 0.25em;
+  font-family: "QCF-BSML", serif;
+  font-size: 0.9em;
+  color: color-mix(in srgb, var(--mushaf-ink) 88%, var(--accent));
+  line-height: 1;
+  white-space: pre;
+  cursor: default;
+  /* The basmalah's opening flourish hangs about 1.5em left of its advance
+     box. The box is centred, but its ink sits half that overhang too far
+     left; nudge the run back to its optical centre. */
+  transform: translateX(0.75em);
+}
+
+/* Keep basmalah the same size on all pages, including shared opening lines. */
+.m-line.m-opening .m-basmalah-run {
+  font-size: 0.9em;
+  line-height: 1;
+}
+
+/* Give the first ayah a little breathing room below the bismillah. */
+.m-line.m-basmalah + .m-line.m-ayah,
+.m-line.m-opening + .m-line.m-ayah {
+  margin-top: 0.3em;
+}

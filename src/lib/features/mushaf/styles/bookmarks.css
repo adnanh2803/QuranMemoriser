@@ -1,0 +1,24 @@
+/* Saved strips live in their own layer beneath the words. A selection wash
+   paints inside each word's stacking context, above this layer, so a saved
+   strip never disappears while its words are selected. Each printed line
+   segment gets its own wash; only the selection's first segment carries the
+   tiny ribbon, so a run wrapping onto a second row is not re-marked. */
+.m-bookmark-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.m-bookmark-band {
+  position: absolute;
+  border-radius: 0.22em;
+  background: var(--bookmark-wash);
+}
+
+.m-bookmark-flag {
+  position: absolute;
+  border-radius: 0.04em 0.04em 0 0;
+  background: var(--bookmark);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+  filter: drop-shadow(0 0.02em 0.035em rgb(31 24 8 / 0.28));
+}

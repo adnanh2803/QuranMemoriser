@@ -14,7 +14,8 @@
       "!**/playwright-report",
       "!**/.cache",
       "!**/.opencode",
-      "!prototypes"
+      "!prototypes",
+      "!brand"
     ]
   },
   "formatter": {
