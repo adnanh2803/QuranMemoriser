@@ -231,14 +231,14 @@ const statusText = $derived.by(() => {
                 aria-current={active ? "true" : undefined}
                 onclick={() => goSurah(surah.surah)}
               >
-                <span class="nav-badge">{surah.surah}</span>
+                <span class="nav-index">{surah.surah}</span>
                 <span class="nav-main-col">
                   <span class="nav-title-row">
                     <span class="nav-name">{surah.name}</span>
                     <RevelationMark
                       revelation={surah.revelation}
                       label={`Surah ${surah.surah}, revealed in ${surah.revelation === "makkah" ? "Makkah" : "Madinah"}`}
-                      class={active ? "h-4 w-4 shrink-0 text-accent" : "h-4 w-4 shrink-0 text-ink-muted"}
+                      class={active ? "h-3.5 w-3.5 shrink-0 text-accent" : "h-3.5 w-3.5 shrink-0 text-ink-muted"}
                     />
                   </span>
                   <span class="nav-preview ar" dir="rtl">{ayahPreview(surah.surah, 1, 55)}</span>
@@ -260,12 +260,12 @@ const statusText = $derived.by(() => {
                 aria-current={active ? "true" : undefined}
                 onclick={() => goPage(page)}
               >
-                <span class="nav-badge">{page}</span>
+                <span class="nav-index">{page}</span>
                 <span class="nav-main-col">
                   <span class="nav-title-row"><span class="nav-name">Page {page}</span></span>
                   {#if first}<span class="nav-preview ar" dir="rtl">{ayahPreview(first.surah, first.ayah, 55)}</span>{/if}
                 </span>
-                <span class="nav-end ar" dir="rtl">{pageRef(page)}</span>
+                <span class="nav-page-ref ar" dir="rtl">{pageRef(page)}</span>
               </button>
             {:else}
               <div class="px-3 py-10 text-center text-sm text-ink-muted">No pages match.</div>
@@ -283,12 +283,12 @@ const statusText = $derived.by(() => {
                 aria-current={active ? "true" : undefined}
                 onclick={() => goJuz(juz)}
               >
-                <span class="nav-badge">{juz}</span>
+                <span class="nav-index">{juz}</span>
                 <span class="nav-main-col">
                   <span class="nav-title-row"><span class="nav-name">Juz {juz}</span></span>
                   {#if first}<span class="nav-preview ar" dir="rtl">{ayahPreview(first.surah, first.ayah, 55)}</span>{/if}
                 </span>
-                <span class="nav-end">{p}</span>
+                <span class="nav-page-ref">{p}</span>
               </button>
             {:else}
               <div class="px-3 py-10 text-center text-sm text-ink-muted">No juz match.</div>
@@ -306,12 +306,12 @@ const statusText = $derived.by(() => {
                 aria-current={active ? "true" : undefined}
                 onclick={() => goHizb(hizb)}
               >
-                <span class="nav-badge">{hizb}</span>
+                <span class="nav-index">{hizb}</span>
                 <span class="nav-main-col">
                   <span class="nav-title-row"><span class="nav-name">Hizb {hizb}</span></span>
                   {#if first}<span class="nav-preview ar" dir="rtl">{ayahPreview(first.surah, first.ayah, 55)}</span>{/if}
                 </span>
-                <span class="nav-end">{p}</span>
+                <span class="nav-page-ref">{p}</span>
               </button>
             {:else}
               <div class="px-3 py-10 text-center text-sm text-ink-muted">No hizb match.</div>
@@ -327,67 +327,61 @@ const statusText = $derived.by(() => {
   .nav-list {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    padding: 2px 0;
   }
 
   .nav-row {
     width: 100%;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
     align-items: center;
-    gap: 12px;
-    padding: 9px 12px;
-    border: 1px solid transparent;
-    border-radius: 14px;
+    gap: 10px;
+    padding: 11px 8px;
+    border: 0;
+    border-radius: 10px;
     background: transparent;
     text-align: left;
-    transition: background-color 120ms ease, border-color 120ms ease, transform 120ms ease;
+    transition: background-color 140ms ease;
+  }
+
+  .nav-row:not(:last-child) {
+    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--color-hairline) 75%, transparent);
   }
 
   .nav-row:hover {
     background: var(--color-accent-soft);
   }
 
-  .nav-row:active {
-    transform: scale(0.995);
-  }
-
   .nav-row-active {
-    background: color-mix(in srgb, var(--color-accent-soft) 75%, var(--color-bg));
-    border-color: color-mix(in srgb, var(--color-accent) 32%, transparent);
+    background: color-mix(in srgb, var(--color-accent-soft) 65%, transparent);
   }
 
-  .nav-badge {
-    width: 34px;
-    height: 34px;
-    display: grid;
-    place-items: center;
-    border: 1px solid var(--color-hairline);
-    border-radius: 11px;
-    background: var(--color-bg);
-    color: var(--color-ink);
-    font-size: 13px;
-    font-weight: 600;
+  .nav-index {
+    display: block;
+    padding-inline-end: 2px;
+    color: var(--color-ink-muted);
+    font-size: 12px;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
+    text-align: end;
   }
 
-  .nav-row-active .nav-badge {
-    background: color-mix(in srgb, var(--color-accent) 14%, var(--color-bg));
-    border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  .nav-row-active .nav-index {
     color: var(--color-accent);
+    font-weight: 600;
   }
 
   .nav-main-col {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    gap: 2px;
+    gap: 3px;
   }
 
   .nav-title-row {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 7px;
     min-width: 0;
   }
 
@@ -395,8 +389,9 @@ const statusText = $derived.by(() => {
     min-width: 0;
     overflow: hidden;
     color: var(--color-ink);
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
+    letter-spacing: -0.01em;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -406,6 +401,7 @@ const statusText = $derived.by(() => {
     overflow: hidden;
     color: color-mix(in srgb, var(--color-ink-muted) 85%, transparent);
     font-size: 13px;
+    line-height: 1.5;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -420,32 +416,32 @@ const statusText = $derived.by(() => {
   }
 
   .nav-arabic {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
+    flex-shrink: 0;
     max-width: 42%;
-    padding: 4px 8px;
-    border: 1px solid var(--color-hairline);
-    border-radius: 10px;
-    background: var(--color-bg);
     color: var(--color-ink);
-    font-size: 18px;
+    font-size: 19px;
+    line-height: 1.2;
+    text-align: right;
   }
 
-  .nav-end {
+  .nav-page-ref {
     color: var(--color-ink-muted);
-    font-size: 11px;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
   @media (min-width: 640px) {
     .nav-row {
-      padding: 11px 14px;
+      padding: 12px 10px;
     }
 
     .nav-name {
-      font-size: 15px;
+      font-size: 16px;
+    }
+
+    .nav-arabic {
+      font-size: 21px;
     }
   }
 </style>
