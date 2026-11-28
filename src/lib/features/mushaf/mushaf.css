@@ -11,7 +11,8 @@
  */
 
 .sheet-anchor {
-  container-type: inline-size;
+  /* Size containment gives the sheet both cqw and cqh for its page-fit fallback. */
+  container-type: size;
 }
 
 .page-stage {
@@ -46,18 +47,18 @@
   --sheet-pad-x: clamp(2px, calc(2px + (100vw - 640px) * 0.015), 10px);
   --sheet-pad-t: 8px;
   --sheet-pad-b: 8px;
-  /* Everything above the type that the height bound must leave room for:
-     top bar, sheet margin and the running head with its gap. */
-  --chrome-f: var(--reader-chrome, 76px);
+  /* Running head, folio, and sheet padding outside the 15-line grid. */
+  --sheet-overhead: 56px;
 
-  /* Type size: width-driven so the mushaf stays stretched. User scale is
-     clamped to avoid breaking page-fit/overlay alignment. */
+  /* Fallback type size before the reader measures the stage. The runtime
+     value is set inline from model/page-fit.ts and wins over this formula. */
   --m-size: min(
-    calc(min(
-      calc(var(--page-measure, 640px) / var(--m-base)),
-      calc((100cqw - var(--sheet-pad-x) * 2) / var(--m-base))
-    ) * clamp(0.85, var(--mushaf-user-scale, 1.7), 1.7)),
-    calc((100cqw - var(--sheet-pad-x) * 2) / var(--m-base))
+    calc(
+      min(calc(640px / var(--m-base)), calc((100cqw - var(--sheet-pad-x) * 2) / var(--m-base))) *
+      clamp(0.85, var(--mushaf-user-scale, 1.7), 1.7)
+    ),
+    calc((100cqw - var(--sheet-pad-x) * 2) / var(--m-base)),
+    calc((100cqh - var(--sheet-overhead)) / (var(--m-grid) * var(--m-line-ratio)))
   );
 
   position: relative;
@@ -71,12 +72,6 @@
   border-radius: 0;
   box-shadow: none;
   scroll-margin-top: 12px;
-}
-
-@media (min-width: 768px) {
-  .sheet {
-    --chrome-f: 172px;
-  }
 }
 
 /* --- running head: juz and hizb ----------------------------------------- */

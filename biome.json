@@ -12,7 +12,8 @@
       "!**/coverage",
       "!**/test-results",
       "!**/playwright-report",
-      "!**/.cache"
+      "!**/.cache",
+      "!prototypes"
     ]
   },
   "formatter": {

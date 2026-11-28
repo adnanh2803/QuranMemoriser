@@ -24,6 +24,7 @@ import { tracksForJuz, tracksForSurah } from "../../audio/model/playlists"
 import type { BookmarkRepository, WordRangeBookmark } from "../data/bookmark-repository"
 import type { CommandContext, MushafRepository } from "../data/mushaf-repository"
 import type { PageFontRegistry } from "../data/page-fonts"
+import { gridExtrasEm, pageFitFontSize } from "../model/page-fit"
 import { ReaderBookmarks } from "../model/reader-bookmarks.svelte"
 import { surahOfPage } from "../model/reader-helpers"
 import { clampPage, LAST_PAGE_KEY, PAGE_COUNT, restorePage } from "../model/reader-page"
@@ -55,6 +56,9 @@ let { repository, bookmarks, fonts, selection, offlineAudio, context }: Props = 
 const pages = Array.from({ length: PAGE_COUNT }, (_, index) => index + 1)
 
 let viewport = $state<HTMLElement | null>(null)
+let stage = $state<HTMLElement | null>(null)
+let stageWidth = $state(0)
+let stageHeight = $state(0)
 let current = $state<number>(restorePage())
 let turnDirection = $state(1)
 let meta = $state<MushafMeta | null>(null)
@@ -117,11 +121,36 @@ const hizb = $derived(meta ? repository.hizbOfPage(current, meta) : null)
 const currentSurah = $derived(surahOfPage(surahs, current))
 const fitBody = $derived(meta?.fit.body ?? 19.76)
 const centreBelow = $derived(meta?.fit.centreBelow ?? 0.55)
+/** Null until the stage has been measured; the sheet then uses its CSS fallback. */
+const pageSize = $derived(
+  stageWidth > 0 && stageHeight > 0
+    ? pageFitFontSize({
+        width: stageWidth,
+        height: stageHeight,
+        fitBody,
+        extraEm: gridExtrasEm(chunks.get(current)?.lines ?? []),
+      })
+    : null,
+)
 const revelations = $derived(
   new Map(surahs.map((surah) => [surah.surah, surah.revelation] as const)),
 )
 
 // Formatting and page helpers live in ../model/reader-helpers and ../model/reader-page.
+
+// Observe the stage, not the sheet: the sheet's height depends on the size we
+// set, while the stage is bounded by the viewport.
+$effect(() => {
+  const el = stage
+  if (!el) return
+  const observer = new ResizeObserver(([entry]) => {
+    if (!entry) return
+    stageWidth = entry.contentRect.width
+    stageHeight = entry.contentRect.height
+  })
+  observer.observe(el)
+  return () => observer.disconnect()
+})
 
 // Reader-wide constants (juz starts, type scale).
 $effect(() => {
@@ -509,7 +538,7 @@ function cycleTheme(): void {
     {#if listView}
       <AyahList scrollElement={viewport} {ayahs} {selection} bookmarks={readerBookmarks.saved} onTap={tapAyah} />
     {:else}
-      <div class="page-stage sheet-anchor">
+      <div class="page-stage sheet-anchor" bind:this={stage}>
         {#key current}
           <div
             class="page-slide"
@@ -522,6 +551,7 @@ function cycleTheme(): void {
               {revelations}
               {fitBody}
               {centreBelow}
+              fontSize={pageSize}
               {fonts}
               {selection}
               {ledger}

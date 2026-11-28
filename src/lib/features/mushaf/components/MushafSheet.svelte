@@ -1,6 +1,6 @@
 <script lang="ts" module>
-  /** Arabic-Indic numerals for the folio, as the print. */
-  const arabicNumber = new Intl.NumberFormat("ar-EG")
+/** Arabic-Indic numerals for the folio, as the print. */
+const arabicNumber = new Intl.NumberFormat("ar-EG")
 </script>
 
 <!--
@@ -36,6 +36,8 @@
     revelations: ReadonlyMap<number, "makkah" | "madinah">
     fitBody: number
     centreBelow: number
+    /** Measured page size in px; null until the stage has been measured. */
+    fontSize: number | null
     fonts: PageFontRegistry
     selection: SelectionEngine
     /** Slot indexes within verses, for word-granular selection. */
@@ -45,8 +47,11 @@
     onSelect: (candidate: RunCandidate, extend: boolean) => void
   }
 
-  let { page, chunk, revelations, fitBody, centreBelow, fonts, selection, ledger, bookmarkedKeys, bookmarkedWordRanges, onSelect }: Props = $props()
+  let { page, chunk, revelations, fitBody, centreBelow, fontSize, fonts, selection, ledger, bookmarkedKeys, bookmarkedWordRanges, onSelect }: Props = $props()
   const bookmarkedSet = $derived(new Set(bookmarkedKeys))
+  const sheetStyle = $derived(
+    `--m-fit-body:${fitBody};${fontSize !== null ? ` --m-size:${fontSize}px;` : ""}`,
+  )
 
   let box = $state<HTMLDivElement | null>(null)
   let bookmarkLayer = $state<HTMLDivElement | null>(null)
@@ -297,7 +302,7 @@
 <section
   class="sheet"
   data-page={page}
-  style="--m-fit-body:{fitBody};"
+  style={sheetStyle}
 >
   <header class="sheet-head"></header>
 

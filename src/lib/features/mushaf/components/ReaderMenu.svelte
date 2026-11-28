@@ -7,10 +7,6 @@ interface Props {
 }
 
 let { open, onClose, onOpen, onOpenOfflineAudio }: Props = $props()
-
-$effect(() => {
-  document.documentElement.style.setProperty("--mushaf-user-scale", "1.7")
-})
 </script>
 
 <header

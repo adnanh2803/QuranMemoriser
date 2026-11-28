@@ -1,0 +1,76 @@
+/**
+ * One type size for every sheet on every screen.
+ *
+ * The QCF v1 scale (fit.body) says how many ems the widest printed line needs.
+ * Width sets the natural size, but the 15-line grid must also fit the visible
+ * stage: without a height cap a large window grows the sheet past the clipped
+ * page stage and hides the lower ayahs.
+ */
+
+import type { MushafLine } from "../../../domain/schemas.ts"
+
+export interface PageFitInput {
+  /** Width of the visible page stage, in px. */
+  width: number
+  /** Height of the visible page stage, in px. */
+  height: number
+  /** fit.body from meta.json: ems needed by the widest printed line. */
+  fitBody: number
+  /** Printed line count of the grid. */
+  grid?: number
+  /** Line height in ems of one type size. */
+  lineRatio?: number
+  /** Widest measure the design uses before the sheet stretches, in px. */
+  referenceWidth?: number
+  /** User type-scale preference. */
+  scale?: number
+  /** Running head, folio, and sheet padding outside the grid, in px. */
+  overhead?: number
+  /** Extra vertical breathing room inside the grid, in ems (basmalah margins). */
+  extraEm?: number
+}
+
+const MIN_SCALE = 0.85
+const MAX_SCALE = 1.7
+
+/** The type size in px, or 0 when the measurements are not usable yet. */
+export function pageFitFontSize(input: PageFitInput): number {
+  const {
+    width,
+    height,
+    fitBody,
+    grid = 15,
+    lineRatio = 1.6,
+    referenceWidth = 640,
+    scale = 1.7,
+    overhead = 56,
+    extraEm = 0,
+  } = input
+  if (!(width > 0) || !(height > 0) || !(fitBody > 0)) return 0
+
+  const base = fitBody * 0.82
+  const lines = grid * lineRatio
+  if (!(base > 0) || !(lines > 0)) return 0
+
+  const boundedScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale))
+  const measure = Math.min(referenceWidth, width)
+  const widthSize = Math.min((measure / base) * boundedScale, width / base)
+  const heightSize = Math.max(0, (height - overhead) / (lines + Math.max(0, extraEm)))
+  return Math.max(0, Math.min(widthSize, heightSize))
+}
+
+/**
+ * CSS puts 0.3em between a basmalah (or a shared opening line) and the first
+ * printed ayah line. Pages such as 604 open four surahs, so the extra height
+ * must be reserved before the size is chosen.
+ */
+export function gridExtrasEm(lines: readonly MushafLine[]): number {
+  let em = 0
+  for (let index = 0; index < lines.length - 1; index++) {
+    const kind = lines[index]?.kind
+    if ((kind === "basmalah" || kind === "opening") && lines[index + 1]?.kind === "words") {
+      em += 0.3
+    }
+  }
+  return em
+}

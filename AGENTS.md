@@ -23,6 +23,8 @@ npm run data:build
 
 `npm run build` runs `prebuild` (`data:fetch && data:build`) before Vite. Generated `public/data/` and `public/fonts/` are gitignored; `.cache/` is source cache.
 
+`npm run test:e2e` builds before Playwright; a bare `playwright test` is guarded against a stale `dist/`. See `ARCHITECTURE.md` for the layer and dependency rules.
+
 ## Architecture
 
 - `src/lib/domain/` - shared schemas/types (`zod`), domain primitives. Keep domain types framework-agnostic.

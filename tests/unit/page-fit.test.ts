@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest"
+import { gridExtrasEm, pageFitFontSize } from "../../src/lib/features/mushaf/model/page-fit"
+
+const FIT_BODY = 19.76
+const GRID_HEIGHT = 15 * 1.6
+
+describe("pageFitFontSize", () => {
+  it("keeps the width-driven size on a phone", () => {
+    const size = pageFitFontSize({ width: 390, height: 788, fitBody: FIT_BODY })
+    expect(size).toBeCloseTo(390 / (FIT_BODY * 0.82), 1)
+    expect(size * GRID_HEIGHT).toBeLessThan(788 - 56)
+  })
+
+  it("caps the size by stage height on a tablet", () => {
+    const size = pageFitFontSize({ width: 768, height: 968, fitBody: FIT_BODY })
+    expect(size).toBeCloseTo((968 - 56) / GRID_HEIGHT, 1)
+    expect(size * GRID_HEIGHT + 56).toBeLessThanOrEqual(968)
+  })
+
+  it("caps the size by stage height on a desktop window", () => {
+    const size = pageFitFontSize({ width: 1440, height: 844, fitBody: FIT_BODY })
+    expect(size).toBeCloseTo((844 - 56) / GRID_HEIGHT, 1)
+    expect(size * GRID_HEIGHT + 56).toBeLessThanOrEqual(844)
+  })
+
+  it("never lets the scale push a line past the measure", () => {
+    const size = pageFitFontSize({ width: 768, height: 2000, fitBody: FIT_BODY, scale: 5 })
+    expect(size).toBeLessThanOrEqual(768 / (FIT_BODY * 0.82))
+  })
+
+  it("clamps the scale at its lower bound", () => {
+    const size = pageFitFontSize({ width: 768, height: 2000, fitBody: FIT_BODY, scale: 0.1 })
+    expect(size).toBeCloseTo((640 / (FIT_BODY * 0.82)) * 0.85, 1)
+  })
+
+  it("reserves room for the basmalah breathing space", () => {
+    const size = pageFitFontSize({
+      width: 1440,
+      height: 844,
+      fitBody: FIT_BODY,
+      extraEm: 1.2,
+    })
+    expect(size).toBeCloseTo((844 - 56) / (GRID_HEIGHT + 1.2), 1)
+  })
+
+  it("returns zero until the measurements are usable", () => {
+    expect(pageFitFontSize({ width: 0, height: 800, fitBody: FIT_BODY })).toBe(0)
+    expect(pageFitFontSize({ width: 400, height: -1, fitBody: FIT_BODY })).toBe(0)
+    expect(pageFitFontSize({ width: 400, height: 800, fitBody: 0 })).toBe(0)
+  })
+})
+
+describe("gridExtrasEm", () => {
+  const words = (line: number) => ({ kind: "words" as const, line, words: [] })
+  const basmalah = (line: number) => ({ kind: "basmalah" as const, line, glyphs: " glyphs " })
+
+  it("counts only basmalahs followed by an ayah line", () => {
+    const lines = [basmalah(1), words(2), basmalah(3), words(4), basmalah(5)]
+    expect(gridExtrasEm(lines)).toBeCloseTo(0.6, 5)
+    expect(gridExtrasEm([words(1), basmalah(2)])).toBe(0)
+  })
+})

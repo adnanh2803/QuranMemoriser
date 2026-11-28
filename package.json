@@ -14,7 +14,7 @@
     "format": "biome format --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test",
+    "test:e2e": "vite build && playwright test",
     "data:fetch": "node scripts/fetch-sources.ts",
     "data:build": "node scripts/build-data.ts",
     "serve:lan": "node scripts/serve-lan.mjs"

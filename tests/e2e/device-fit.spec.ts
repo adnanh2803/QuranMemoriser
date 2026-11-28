@@ -1,0 +1,71 @@
+import { expect, type Page, test } from "@playwright/test"
+
+test.use({ serviceWorkers: "block" })
+
+const viewports = [
+  { name: "mobile", width: 390, height: 844 },
+  { name: "tablet", width: 768, height: 1024 },
+  { name: "desktop", width: 1440, height: 900 },
+]
+
+async function goTo(page: Page, target: number): Promise<void> {
+  if (target === 1) {
+    await page.keyboard.press("Home")
+  } else if (target === 604) {
+    await page.keyboard.press("End")
+  } else {
+    await page.keyboard.press("Home")
+    await page.waitForTimeout(350)
+    for (let at = 1; at < target; at++) {
+      await page.keyboard.press("ArrowLeft")
+      await page.waitForTimeout(350)
+    }
+  }
+  await page.waitForSelector(`.sheet[data-page="${target}"] .mushaf.ready`)
+  await page.waitForFunction(
+    (pageNumber) =>
+      document
+        .querySelector<HTMLElement>(`.sheet[data-page="${pageNumber}"]`)
+        ?.style.getPropertyValue("--m-size") !== "",
+    target,
+  )
+}
+
+/** Every glyph must sit inside the clipped stage, on every device and page. */
+for (const viewport of viewports) {
+  test(`sheet fits the stage on ${viewport.name}`, async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: viewport.width, height: viewport.height },
+    })
+    const page = await context.newPage()
+    await page.goto("/", { waitUntil: "domcontentloaded" })
+    await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+
+    for (const target of [1, 3, 604]) {
+      await goTo(page, target)
+      const result = await page.evaluate((pageNumber) => {
+        const sheet = document.querySelector<HTMLElement>(`.sheet[data-page="${pageNumber}"]`)
+        const stage = document.querySelector<HTMLElement>(".page-stage")
+        const words = [...(sheet?.querySelectorAll<HTMLElement>(".m-word") ?? [])]
+        if (!sheet || !stage) return null
+        const stageRect = stage.getBoundingClientRect()
+        return {
+          clipped: words.filter((word) => {
+            const rect = word.getBoundingClientRect()
+            return rect.top < stageRect.top - 1 || rect.bottom > stageRect.bottom + 1
+          }).length,
+          sheetHeight: Math.round(sheet.getBoundingClientRect().height),
+          stageHeight: Math.round(stageRect.height),
+          fontSize: getComputedStyle(sheet).fontSize,
+        }
+      }, target)
+
+      expect(result, `page ${target} rendered`).not.toBeNull()
+      expect(result?.clipped, `clipped words on page ${target}`).toBe(0)
+      expect(result?.sheetHeight, `sheet taller than stage on page ${target}`).toBeLessThanOrEqual(
+        (result?.stageHeight ?? 0) + 1,
+      )
+    }
+    await context.close()
+  })
+}

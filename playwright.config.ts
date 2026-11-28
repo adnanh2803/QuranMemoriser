@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test"
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  globalSetup: "./tests/e2e/global-setup.ts",
   fullyParallel: true,
   // A handful of workers: every test pulls the ~53 MB precache set from one
   // static preview server, and a crowd of browsers stalls the big data
