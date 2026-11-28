@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { AyahMeta, MushafMeta, SurahSummary } from "../../../domain/schemas"
 import { PAGE_COUNT } from "../model/reader-page"
-import RevelationMark from "./RevelationMark.svelte"
+import NavItem from "./NavItem.svelte"
 
 type NavTab = "surah" | "page" | "juz" | "hizb"
 
@@ -225,26 +225,15 @@ const statusText = $derived.by(() => {
           <div class="nav-list">
             {#each filteredSurahs as surah (surah.surah)}
               {@const active = surah.surah === currentSurahNumber}
-              <button
-                class="nav-row"
-                class:nav-row-active={active}
-                aria-current={active ? "true" : undefined}
-                onclick={() => goSurah(surah.surah)}
-              >
-                <span class="nav-index">{surah.surah}</span>
-                <span class="nav-main-col">
-                  <span class="nav-title-row">
-                    <span class="nav-name">{surah.name}</span>
-                    <RevelationMark
-                      revelation={surah.revelation}
-                      label={`Surah ${surah.surah}, revealed in ${surah.revelation === "makkah" ? "Makkah" : "Madinah"}`}
-                      class={active ? "h-3.5 w-3.5 shrink-0 text-accent" : "h-3.5 w-3.5 shrink-0 text-ink-muted"}
-                    />
-                  </span>
-                  <span class="nav-preview ar" dir="rtl">{ayahPreview(surah.surah, 1, 55)}</span>
-                </span>
-                <span class="nav-arabic ar" dir="rtl">{surah.arabicName}</span>
-              </button>
+              <NavItem
+                index={surah.surah}
+                title={surah.name}
+                revelation={surah.revelation}
+                side={surah.arabicName}
+                preview={ayahPreview(surah.surah, 1, 55)}
+                {active}
+                onClick={() => goSurah(surah.surah)}
+              />
             {:else}
               <div class="px-3 py-10 text-center text-sm text-ink-muted">No surahs match.</div>
             {/each}
@@ -254,19 +243,14 @@ const statusText = $derived.by(() => {
             {#each pageNumbers as page (page)}
               {@const first = firstAyahByPage.get(page)}
               {@const active = page === current}
-              <button
-                class="nav-row"
-                class:nav-row-active={active}
-                aria-current={active ? "true" : undefined}
-                onclick={() => goPage(page)}
-              >
-                <span class="nav-index">{page}</span>
-                <span class="nav-main-col">
-                  <span class="nav-title-row"><span class="nav-name">Page {page}</span></span>
-                  {#if first}<span class="nav-preview ar" dir="rtl">{ayahPreview(first.surah, first.ayah, 55)}</span>{/if}
-                </span>
-                <span class="nav-page-ref ar" dir="rtl">{pageRef(page)}</span>
-              </button>
+              <NavItem
+                index={page}
+                title={`Page ${page}`}
+                side={pageRef(page)}
+                preview={first ? ayahPreview(first.surah, first.ayah, 55) : undefined}
+                {active}
+                onClick={() => goPage(page)}
+              />
             {:else}
               <div class="px-3 py-10 text-center text-sm text-ink-muted">No pages match.</div>
             {/each}
@@ -277,19 +261,14 @@ const statusText = $derived.by(() => {
               {@const p = juzStartPage(juz)}
               {@const first = firstAyahByPage.get(p)}
               {@const active = juz === currentJuz}
-              <button
-                class="nav-row"
-                class:nav-row-active={active}
-                aria-current={active ? "true" : undefined}
-                onclick={() => goJuz(juz)}
-              >
-                <span class="nav-index">{juz}</span>
-                <span class="nav-main-col">
-                  <span class="nav-title-row"><span class="nav-name">Juz {juz}</span></span>
-                  {#if first}<span class="nav-preview ar" dir="rtl">{ayahPreview(first.surah, first.ayah, 55)}</span>{/if}
-                </span>
-                <span class="nav-page-ref">{p}</span>
-              </button>
+              <NavItem
+                index={juz}
+                title={`Juz ${juz}`}
+                side={String(p)}
+                preview={first ? ayahPreview(first.surah, first.ayah, 55) : undefined}
+                {active}
+                onClick={() => goJuz(juz)}
+              />
             {:else}
               <div class="px-3 py-10 text-center text-sm text-ink-muted">No juz match.</div>
             {/each}
@@ -300,19 +279,14 @@ const statusText = $derived.by(() => {
               {@const p = hizbStartPage(hizb)}
               {@const first = firstAyahByPage.get(p)}
               {@const active = hizb === currentHizb}
-              <button
-                class="nav-row"
-                class:nav-row-active={active}
-                aria-current={active ? "true" : undefined}
-                onclick={() => goHizb(hizb)}
-              >
-                <span class="nav-index">{hizb}</span>
-                <span class="nav-main-col">
-                  <span class="nav-title-row"><span class="nav-name">Hizb {hizb}</span></span>
-                  {#if first}<span class="nav-preview ar" dir="rtl">{ayahPreview(first.surah, first.ayah, 55)}</span>{/if}
-                </span>
-                <span class="nav-page-ref">{p}</span>
-              </button>
+              <NavItem
+                index={hizb}
+                title={`Hizb ${hizb}`}
+                side={String(p)}
+                preview={first ? ayahPreview(first.surah, first.ayah, 55) : undefined}
+                {active}
+                onClick={() => goHizb(hizb)}
+              />
             {:else}
               <div class="px-3 py-10 text-center text-sm text-ink-muted">No hizb match.</div>
             {/each}
@@ -328,120 +302,5 @@ const statusText = $derived.by(() => {
     display: flex;
     flex-direction: column;
     padding: 2px 0;
-  }
-
-  .nav-row {
-    width: 100%;
-    display: grid;
-    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 10px;
-    padding: 11px 8px;
-    border: 0;
-    border-radius: 10px;
-    background: transparent;
-    text-align: left;
-    transition: background-color 140ms ease;
-  }
-
-  .nav-row:not(:last-child) {
-    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--color-hairline) 75%, transparent);
-  }
-
-  .nav-row:hover {
-    background: var(--color-accent-soft);
-  }
-
-  .nav-row-active {
-    background: color-mix(in srgb, var(--color-accent-soft) 65%, transparent);
-  }
-
-  .nav-index {
-    display: block;
-    padding-inline-end: 2px;
-    color: var(--color-ink-muted);
-    font-size: 12px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    text-align: end;
-  }
-
-  .nav-row-active .nav-index {
-    color: var(--color-accent);
-    font-weight: 600;
-  }
-
-  .nav-main-col {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    gap: 3px;
-  }
-
-  .nav-title-row {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    min-width: 0;
-  }
-
-  .nav-name {
-    min-width: 0;
-    overflow: hidden;
-    color: var(--color-ink);
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .nav-preview {
-    max-width: 100%;
-    overflow: hidden;
-    color: color-mix(in srgb, var(--color-ink-muted) 85%, transparent);
-    font-size: 13px;
-    line-height: 1.5;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .ar {
-    min-width: 0;
-    font-family: "Amiri", "Noto Naskh Arabic", "Scheherazade New", "Traditional Arabic", serif;
-    line-height: 1.3;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .nav-arabic {
-    flex-shrink: 0;
-    max-width: 42%;
-    color: var(--color-ink);
-    font-size: 19px;
-    line-height: 1.2;
-    text-align: right;
-  }
-
-  .nav-page-ref {
-    color: var(--color-ink-muted);
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  @media (min-width: 640px) {
-    .nav-row {
-      padding: 12px 10px;
-    }
-
-    .nav-name {
-      font-size: 16px;
-    }
-
-    .nav-arabic {
-      font-size: 21px;
-    }
   }
 </style>

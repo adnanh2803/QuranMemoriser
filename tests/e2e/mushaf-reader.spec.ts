@@ -46,10 +46,10 @@ test("shows the revelation mark beside surah names in navigation", async ({ page
   const dialog = page.getByRole("dialog", { name: "Navigate" })
   await expect(dialog).toBeVisible()
 
-  const firstRow = dialog.locator(".nav-row").first()
-  await expect(firstRow.locator(".nav-index")).toHaveText("1")
+  const firstRow = dialog.locator(".nav-item").first()
+  await expect(firstRow.locator(".nav-item__index")).toHaveText("1")
   const plainMarks = await firstRow.evaluate((row) => {
-    const elements = [row.querySelector(".nav-index"), row.querySelector(".nav-arabic")]
+    const elements = [row.querySelector(".nav-item__index"), row.querySelector(".nav-item__side")]
     return elements.map((element) => {
       if (!element) return null
       const style = getComputedStyle(element)
@@ -60,9 +60,9 @@ test("shows the revelation mark beside surah names in navigation", async ({ page
     { background: "rgba(0, 0, 0, 0)", border: "0px" },
     { background: "rgba(0, 0, 0, 0)", border: "0px" },
   ])
-  await expect(firstRow.locator(".nav-main-col > span")).toHaveCount(2)
-  await expect(firstRow.locator(".nav-preview")).toBeVisible()
-  await expect(firstRow.locator(".nav-arabic")).toBeVisible()
+  await expect(firstRow.locator(".nav-item__body > div, .nav-item__body > span")).toHaveCount(2)
+  await expect(firstRow.locator(".nav-item__preview")).toBeVisible()
+  await expect(firstRow.locator(".nav-item__side")).toBeVisible()
   await expect(firstRow.locator(".revelation-mark")).toHaveCount(1)
   await expect(firstRow.locator('.revelation-mark[aria-label*="Makkah"]')).toHaveCount(1)
   await expect(firstRow).toHaveAttribute("aria-current", "true")
