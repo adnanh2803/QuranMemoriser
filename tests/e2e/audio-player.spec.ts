@@ -29,6 +29,17 @@ const WAV = silentWav()
 
 const dock = (page: Page) => page.getByRole("region", { name: "Recitation player" })
 
+/** Open the download dialog and drill into the default reciter's detail view. */
+async function openDownloadDetail(page: Page) {
+  await page.getByRole("button", { name: "Show controls" }).click()
+  await page.getByRole("button", { name: "Open download recitations" }).click()
+  const dialog = page.getByRole("dialog", { name: "Download recitations" })
+  await expect(dialog).toBeVisible()
+  await dialog.locator('[data-reciter="alafasy"]').click()
+  await expect(dialog.getByRole("heading", { name: "Mishary Alafasy" })).toBeVisible()
+  return dialog
+}
+
 /** Serve every recitation file locally; no service worker is involved. */
 test.beforeEach(async ({ page }) => {
   await page.route("**/everyayah.com/data/**", (route) =>
@@ -83,4 +94,45 @@ test("plays only the selected words of a verse", async ({ page }) => {
   await expect(dock(page)).toContainText("1:1 · Al-Fatihah")
   await expect(dock(page)).toContainText("1 / 1")
   await expect(dock(page)).toContainText("Word-level playback ready")
+})
+
+test("downloads surahs for the chosen reciter", async ({ page }) => {
+  const dialog = await openDownloadDetail(page)
+  await dialog.locator('[data-surah="1"] input').check()
+  await dialog.locator('[data-surah="112"] input').check()
+  await expect(dialog.getByText("2 surahs", { exact: true })).toBeVisible()
+
+  await dialog.getByRole("button", { name: "Download selected" }).click()
+  await expect(dialog.getByText("Selected surahs are saved for offline playback.")).toBeVisible({
+    timeout: 20000,
+  })
+  await expect(dialog.getByText("2 surahs saved")).toBeVisible()
+  await expect(dialog.getByText("7 of 7 ayahs")).toBeVisible()
+  await expect(dialog.getByText("4 of 4 ayahs")).toBeVisible()
+
+  await dialog.getByRole("button", { name: "Remove Al-Fatihah for Mishary Alafasy" }).click()
+  await expect(dialog.getByText("1 surah saved")).toBeVisible()
+  await expect(dialog.getByText("7 of 7 ayahs")).toHaveCount(0)
+})
+
+test("plays a downloaded ayah with the network cut off", async ({ page }) => {
+  const dialog = await openDownloadDetail(page)
+  await dialog.locator('[data-surah="1"] input').check()
+  await dialog.getByRole("button", { name: "Download selected" }).click()
+  await expect(dialog.getByText("Selected surahs are saved for offline playback.")).toBeVisible({
+    timeout: 20000,
+  })
+  await dialog.getByRole("button", { name: "Close download recitations" }).click()
+  await expect(dialog).toHaveCount(0)
+
+  // The service worker is blocked for this suite, so successful playback here
+  // proves the player's Cache API fallback works on a first offline visit.
+  await page.unroute("**/everyayah.com/data/**")
+  await page.context().setOffline(true)
+
+  await page.locator('.m-word[data-s="1"][data-a="1"].m-end').click()
+  await page.getByRole("button", { name: "Play selected verses" }).click()
+  await expect(dock(page)).toContainText("Al-Fatihah", { timeout: 20000 })
+  await expect(dock(page).getByRole("button", { name: "Pause" })).toBeVisible({ timeout: 20000 })
+  await expect(dock(page)).not.toContainText("Not saved offline")
 })
