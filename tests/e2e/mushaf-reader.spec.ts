@@ -37,6 +37,16 @@ test("shows one Mushaf page and slides between pages with a swipe", async ({ pag
   await expect(page.locator(".sheet")).toHaveCount(1)
 })
 
+test("spreads every ayah line on the opening folios", async ({ page }) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+  expect(await page.locator('.sheet[data-page="1"] .m-line.m-ayah.m-short').count()).toBe(0)
+
+  await page.keyboard.press("ArrowLeft")
+  await page.waitForSelector('.sheet[data-page="2"] .mushaf.ready')
+  expect(await page.locator('.sheet[data-page="2"] .m-line.m-ayah.m-short').count()).toBe(0)
+})
+
 test("keeps the selection dock at the bottom of a short window", async ({ page }) => {
   const height = 600
   await page.setViewportSize({ width: 900, height })
