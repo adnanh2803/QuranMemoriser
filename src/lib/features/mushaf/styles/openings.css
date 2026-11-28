@@ -1,7 +1,7 @@
 /* --- surah openings ------------------------------------------------------- */
 
 /* A surah's opening line carries its calligraphic name. The place-of-revelation
-   mark is a menu-only aid, so it never sits on the Mushaf page. */
+   mark is a navigation-only aid, so it never sits on the Mushaf page. */
 .m-line.m-surah {
   align-items: center;
   justify-content: center;

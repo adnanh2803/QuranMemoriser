@@ -37,19 +37,27 @@ test("shows one Mushaf page and slides between pages with a swipe", async ({ pag
   await expect(page.locator(".sheet")).toHaveCount(1)
 })
 
-test("shows the revelation mark only in the menu", async ({ page }) => {
+test("shows the revelation mark beside surah names in navigation", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" })
   await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
   await expect(page.locator(".sheet .revelation-mark")).toHaveCount(0)
 
-  await page.getByRole("button", { name: "Show controls" }).click()
-  const menu = page.locator("#reader-menu")
-  await expect(menu.locator(".revelation-mark")).toHaveCount(1)
-  await expect(menu.locator('.revelation-mark[aria-label*="revealed in"]')).toHaveCount(1)
-  await expect(page.locator(".sheet .revelation-mark")).toHaveCount(0)
+  await page.getByRole("button", { name: /Current surah:/ }).click()
+  const dialog = page.getByRole("dialog", { name: "Navigate" })
+  await expect(dialog).toBeVisible()
 
-  await page.getByRole("button", { name: "Close menu" }).click()
-  await expect(menu.locator(".revelation-mark")).toHaveCount(0)
+  const firstRow = dialog.locator(".nav-row").first()
+  await expect(firstRow.locator(".nav-badge")).toHaveText("1")
+  await expect(firstRow.locator(".nav-meta")).toContainText("Makkah")
+  await expect(firstRow.locator(".nav-arabic")).toBeVisible()
+  await expect(firstRow.locator(".revelation-mark")).toHaveCount(1)
+  await expect(firstRow.locator('.revelation-mark[aria-label*="revealed in"]')).toHaveCount(1)
+  await expect(firstRow).toHaveAttribute("aria-current", "true")
+  await expect(page.locator(".sheet .revelation-mark")).toHaveCount(0)
+  await expect(page.locator("#reader-menu .revelation-mark")).toHaveCount(0)
+
+  await page.getByRole("button", { name: "Close navigation" }).click()
+  await expect(dialog).toBeHidden()
 })
 
 test("centres every ayah line on the opening folios", async ({ page }) => {

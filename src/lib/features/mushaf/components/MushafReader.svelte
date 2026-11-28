@@ -243,7 +243,6 @@ function changeTheme(): void {
     onClose={() => (menuOpen = false)}
     onOpen={() => (menuOpen = true)}
     onOpenOfflineAudio={openOfflineAudio}
-    {currentSurah}
   />
 
   {#if !menuOpen && !navOpen && !offlineAudioOpen}
