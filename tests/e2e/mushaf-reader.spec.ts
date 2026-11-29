@@ -42,10 +42,12 @@ test("frames the surah header with the traced decal", async ({ page }) => {
   await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
 
   const header = page.locator('.sheet[data-page="1"] .m-surah')
-  const decalPath = header.locator(".surah-decal svg path")
-  await expect(decalPath).toHaveAttribute("d", /^M/)
+  const frame = header.locator(".surah-decal__frame svg path")
+  const rules = header.locator("svg.surah-decal__rules path")
+  await expect(frame).toHaveAttribute("d", /^M/)
+  await expect(rules).toHaveAttribute("d", /^M/)
   await expect(header.locator(".surah-decal svg text")).toHaveCount(0)
-  const ink = await decalPath.evaluate((element) => {
+  const ink = await frame.evaluate((element) => {
     const path = element as SVGPathElement
     const box = path.getBBox()
     return { top: box.y, bottom: box.y + box.height }
@@ -57,19 +59,25 @@ test("frames the surah header with the traced decal", async ({ page }) => {
 
   const line = await header.boundingBox()
   const decal = await header.locator(".surah-decal").boundingBox()
+  const frameBox = await header.locator(".surah-decal__frame").boundingBox()
+  const rulesBox = await header.locator(".surah-decal__rules").boundingBox()
   const name = await header.locator(".ph-surah").boundingBox()
   expect(line).not.toBeNull()
   expect(decal).not.toBeNull()
+  expect(frameBox).not.toBeNull()
+  expect(rulesBox).not.toBeNull()
   expect(name).not.toBeNull()
-  if (!line || !decal || !name) throw new Error("Surah header was not laid out")
+  if (!line || !decal || !frameBox || !rulesBox || !name) {
+    throw new Error("Surah header was not laid out")
+  }
   expect(decal.height).toBeLessThanOrEqual(line.height + 1)
-  expect(decal.width / decal.height).toBeGreaterThan(3.5)
-  // On phones the frame runs from margin to margin.
-  expect(decal.x).toBeCloseTo(line.x, 0)
-  expect(decal.width).toBeCloseTo(line.width, 0)
+  // The ornaments keep their proportions; only the straight rules run wide.
+  expect(frameBox.width / frameBox.height).toBeLessThan(4)
+  expect(rulesBox.x).toBeCloseTo(line.x, 0)
+  expect(rulesBox.width).toBeCloseTo(line.width, 0)
   // The name must sit inside the frame, not over the ruled border.
-  expect(name.x).toBeGreaterThanOrEqual(decal.x + decal.width * 0.15)
-  expect(name.x + name.width).toBeLessThanOrEqual(decal.x + decal.width * 0.85)
+  expect(name.x).toBeGreaterThanOrEqual(frameBox.x + frameBox.width * 0.15)
+  expect(name.x + name.width).toBeLessThanOrEqual(frameBox.x + frameBox.width * 0.85)
 })
 
 test("shows the revelation mark beside surah names in navigation", async ({ page }) => {
