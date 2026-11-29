@@ -54,6 +54,7 @@ test("frames the surah header with the traced decal", async ({ page }) => {
   expect(name).not.toBeNull()
   if (!line || !decal || !name) throw new Error("Surah header was not laid out")
   expect(decal.height).toBeLessThanOrEqual(line.height + 1)
+  expect(decal.width / decal.height).toBeGreaterThan(3.5)
   // The name must sit inside the frame, not over the ruled border.
   expect(name.x).toBeGreaterThanOrEqual(decal.x + decal.width * 0.15)
   expect(name.x + name.width).toBeLessThanOrEqual(decal.x + decal.width * 0.85)

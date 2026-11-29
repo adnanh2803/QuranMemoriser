@@ -14,6 +14,7 @@ let { children }: Props = $props()
 <span class="surah-decal">
   <svg
     viewBox={SURAH_DECAL_VIEWBOX}
+    preserveAspectRatio="none"
     fill="currentColor"
     fill-rule="evenodd"
     aria-hidden="true"
@@ -29,7 +30,7 @@ let { children }: Props = $props()
     position: relative;
     display: inline-flex;
     height: 100%;
-    aspect-ratio: 742 / 223;
+    aspect-ratio: 3.8;
     align-items: center;
     justify-content: center;
     color: var(--mushaf-ink);
