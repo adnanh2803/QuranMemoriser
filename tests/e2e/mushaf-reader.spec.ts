@@ -42,8 +42,17 @@ test("frames the surah header with the traced decal", async ({ page }) => {
   await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
 
   const header = page.locator('.sheet[data-page="1"] .m-surah')
-  await expect(header.locator(".surah-decal svg path")).toHaveAttribute("d", /^M/)
+  const decalPath = header.locator(".surah-decal svg path")
+  await expect(decalPath).toHaveAttribute("d", /^M/)
   await expect(header.locator(".surah-decal svg text")).toHaveCount(0)
+  const ink = await decalPath.evaluate((element) => {
+    const path = element as SVGPathElement
+    const box = path.getBBox()
+    return { top: box.y, bottom: box.y + box.height }
+  })
+  // No stray flourishes above or below the ruled frame.
+  expect(ink.top).toBeGreaterThan(14)
+  expect(ink.bottom).toBeLessThan(190)
   await expect(header.locator(".surah-title .ph-surah")).toBeVisible()
 
   const line = await header.boundingBox()
