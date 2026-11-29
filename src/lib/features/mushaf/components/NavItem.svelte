@@ -137,13 +137,14 @@ let { index, title, hero, revelation, side, preview, active = false, onClick }: 
   /* The surah row reads right-to-left: calligraphic name, revelation mark,
      then the transliteration pushed to the far leading edge. */
   .nav-item.hero {
-    gap: 14px;
-    padding: 14px 12px 13px;
+    gap: 12px;
+    padding: 13px 12px 12px;
   }
 
   .nav-item.hero .nav-item__title-row {
     direction: rtl;
-    gap: 10px;
+    justify-content: flex-end;
+    gap: 8px;
   }
 
   .nav-item__hero {
@@ -172,9 +173,8 @@ let { index, title, hero, revelation, side, preview, active = false, onClick }: 
   }
 
   .nav-item.hero .nav-item__title {
-    /* In an RTL row the auto margin on the inline-start (right) pushes the
-       English name to the leading edge, balancing the Arabic name at right. */
-    margin-right: auto;
+    /* No auto margin: the name, revelation mark, and transliteration stay a
+       tight inline group instead of being pulled apart across the row. */
     direction: ltr;
     color: var(--color-ink-muted);
     font-size: 13px;
