@@ -90,26 +90,16 @@ let { index, title, hero, revelation, side, preview, active = false, onClick }: 
     background: color-mix(in srgb, var(--color-accent-soft) 80%, transparent);
   }
 
-  /* The number carries the active state: a soft chip on the left, sized the
-     same whether active or not so rows never shift when selection changes. */
+  /* The number stays plain in every state; the row background and the names
+     carry the active state instead. */
   .nav-item__index {
     flex-shrink: 0;
     min-width: 24px;
-    padding: 2px 6px;
-    border-radius: 8px;
-    background: transparent;
     color: var(--color-ink-muted);
     font-size: 13px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     text-align: center;
-    transition: background-color 140ms ease, color 140ms ease;
-  }
-
-  .nav-item.active .nav-item__index {
-    background: var(--color-accent-soft);
-    color: var(--color-accent);
-    font-weight: 700;
   }
 
   .nav-item__body {

@@ -57,10 +57,11 @@ test("shows the revelation mark beside surah names in navigation", async ({ page
     }
     return { index: style(".nav-item__index"), hero: style(".nav-item__hero") }
   })
-  // The Arabic name stays plain; the active number carries a soft accent fill.
-  expect(marks.hero).toEqual({ background: "rgba(0, 0, 0, 0)", border: "0px" })
-  expect(marks.index?.border).toBe("0px")
-  expect(marks.index?.background).not.toBe("rgba(0, 0, 0, 0)")
+  // Neither the number nor the Arabic name carries a marker; the row does.
+  expect(marks).toEqual({
+    index: { background: "rgba(0, 0, 0, 0)", border: "0px" },
+    hero: { background: "rgba(0, 0, 0, 0)", border: "0px" },
+  })
   await expect(firstRow.locator(".nav-item__body > div, .nav-item__body > span")).toHaveCount(2)
   await expect(firstRow.locator(".nav-item__preview")).toBeVisible()
   await expect(firstRow.locator(".nav-item__hero")).toBeVisible()
