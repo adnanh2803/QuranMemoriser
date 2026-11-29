@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
+import { inkEdgeGaps } from "./helpers"
 
 test.use({ serviceWorkers: "block" })
 
@@ -85,3 +86,16 @@ for (const viewport of viewports) {
     await context.close()
   })
 }
+
+test("keeps mobile glyphs clear of the screen edges", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => localStorage.setItem("qm.page", "554"))
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="554"] .mushaf.ready')
+  // Let the overlay controls idle away so only the mushaf ink is measured.
+  await page.waitForTimeout(2800)
+
+  const gaps = await inkEdgeGaps(page, '.sheet[data-page="554"] .mushaf')
+  expect(gaps.left, "left glyph clearance").toBeGreaterThanOrEqual(2)
+  expect(gaps.right, "right glyph clearance").toBeGreaterThanOrEqual(2)
+})

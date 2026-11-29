@@ -159,11 +159,12 @@
   white-space: nowrap;
 }
 
-/* Arabic glyphs overhang their advance boxes; a small gutter keeps the first
-   and last words of a flush line clear of the page edge. The settle pass reads
-   this same padding so the measure it justifies against stays true. */
+/* Arabic glyphs overhang their advance boxes; the gutter keeps the first and
+   last words of a flush line off the screen edge. The settle pass reads this
+   same padding so the measure it justifies against stays true. A 0.1em gutter
+   let thick glyphs touch the edge, so the safe minimum on a phone is 0.15em. */
 .m-line.m-ayah {
-  padding-inline: 0.05em;
+  padding-inline: 0.15em;
 }
 
 /* A line that stops short of the margin is centred rather than pulled apart —
