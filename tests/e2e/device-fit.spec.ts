@@ -98,4 +98,16 @@ test("keeps mobile glyphs clear of the screen edges", async ({ page }) => {
   const gaps = await inkEdgeGaps(page, '.sheet[data-page="554"] .mushaf')
   expect(gaps.left, "left glyph clearance").toBeGreaterThanOrEqual(2)
   expect(gaps.right, "right glyph clearance").toBeGreaterThanOrEqual(2)
+
+  const starts = await page.locator('.sheet[data-page="554"]').evaluate((sheet) => {
+    const stage = document.querySelector<HTMLElement>(".page-stage")
+    if (!stage) return []
+    const stageLeft = stage.getBoundingClientRect().left
+    return [...sheet.querySelectorAll<HTMLElement>(".m-ayah")]
+      .map((line) => line.querySelector<HTMLElement>(".m-word"))
+      .filter((word): word is HTMLElement => word !== null)
+      .map((word) => word.getBoundingClientRect().right - stageLeft)
+  })
+  expect(starts.length, "ayah lines measured").toBeGreaterThan(0)
+  expect(Math.max(...starts) - Math.min(...starts), "right-edge alignment").toBeLessThanOrEqual(1)
 })
