@@ -31,8 +31,9 @@
   --m-line-ratio: 1.6;
   --m-grid: 15;
   --m-line-h: calc(var(--m-line-ratio) * 1em);
-  /* The frame is one printed line high, even where openings tighten the grid. */
-  --m-decal-h: calc(var(--m-line-ratio) * 1em);
+  /* The frame is one printed line high, even where openings tighten the grid.
+     The reader scales it back up when an opening's height reserve shrinks type. */
+  --m-decal-h: calc(var(--m-line-ratio) * var(--m-decal-scale, 1) * 1em);
   /* The selection wash's horizontal cushion: how far the highlighter bar
      leans past the run's first and last words. */
   --m-wash-pad-x: 0.28em;
@@ -167,16 +168,10 @@
   padding-inline: 0.15em;
 }
 
-/* A line that stops short of the margin is centred rather than pulled apart —
-   the odd short line elsewhere, and a surah's closing line. */
+/* Only the first two folios centre short lines. Their word spacing is carried
+   in the QCF glyphs, so centring adds no CSS gap. */
 .m-line.m-short {
   justify-content: center;
-  gap: 0.24em;
-}
-
-/* The first two folios carry their word spacing in the QCF glyphs; adding a
-   CSS gap makes their centred lines noticeably wider than the printed page. */
-.mushaf.opening-folio .m-line.m-short {
   gap: 0;
 }
 

@@ -38,6 +38,8 @@ interface Props {
   lineRatio: number
   /** Measured page size in px; null until the stage has been measured. */
   fontSize: number | null
+  /** Keeps a stacked opening's decal at the standard page's physical size. */
+  decalScale: number
   fonts: PageFontRegistry
   selection: SelectionEngine
   /** Slot indexes within verses, for word-granular selection. */
@@ -54,6 +56,7 @@ let {
   centreBelow,
   lineRatio,
   fontSize,
+  decalScale,
   fonts,
   selection,
   ledger,
@@ -64,7 +67,7 @@ let {
 const bookmarkedSet = $derived(new Set(bookmarkedKeys))
 const hasOpening = $derived(chunk?.lines.some((line) => line.kind === "opening") ?? false)
 const sheetStyle = $derived(
-  `--m-fit-body:${fitBody};--m-line-ratio:${lineRatio};${
+  `--m-fit-body:${fitBody};--m-line-ratio:${lineRatio};--m-decal-scale:${decalScale};${
     fontSize !== null ? ` --m-size:${fontSize}px;` : ""
   }`,
 )

@@ -46,12 +46,12 @@ export class SheetRenderSession {
         this.settle(16, true, generation)
       },
       () => {
-        // A missing font shows glyph codes rather than a blank page. Overlays
-        // still need painting, so this counts as font-settled.
+        // A missing font shows glyph codes rather than a blank page. The line
+        // settles still need running so those fallback glyphs are justified and
+        // the overlay geometry is initialised.
         if (!this.active(generation)) return
         this.deps.onFontSettled()
-        this.deps.onReady()
-        this.refreshOverlays()
+        this.settle(8, true, generation, true)
       },
     )
   }
@@ -93,13 +93,19 @@ export class SheetRenderSession {
     return generation === this.generation
   }
 
-  private settle(attempts: number, fresh: boolean, generation: number): void {
+  private settle(
+    attempts: number,
+    fresh: boolean,
+    generation: number,
+    allowFallback = false,
+  ): void {
     const el = this.deps.box()
     if (!el || !this.active(generation)) return
 
     // Measuring before the face is usable caches fallback-glyph widths for
-    // good, so reschedule instead of settling against tofu.
-    if (!this.deps.fonts.isReady(this.deps.page)) {
+    // good, so reschedule instead of settling against tofu. A font that has
+    // actually failed is different: those fallback glyphs are all we have.
+    if (!allowFallback && !this.deps.fonts.isReady(this.deps.page)) {
       if (attempts <= 0) {
         this.deps.onReady()
         return
@@ -116,7 +122,7 @@ export class SheetRenderSession {
       return
     }
     // A just-mounted sheet has no layout on its first frame: try again.
-    this.retry(() => this.settle(attempts - 1, fresh, generation), generation)
+    this.retry(() => this.settle(attempts - 1, fresh, generation, allowFallback), generation)
   }
 
   private retry(run: () => void, generation: number): void {
@@ -137,15 +143,6 @@ export class SheetRenderSession {
     this.overlayFrame = requestAnimationFrame(() => {
       this.overlayFrame = null
       if (this.active(generation)) run()
-    })
-  }
-
-  private refreshOverlays(): void {
-    this.scheduleOverlay(() => {
-      const el = this.deps.box()
-      if (!el) return
-      updateSelectionRunWidths(el, this.deps.continuedAfter)
-      updateBookmarkLayer(el, this.deps.bookmarkLayer())
     })
   }
 

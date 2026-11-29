@@ -111,3 +111,34 @@ test("keeps mobile glyphs clear of the screen edges", async ({ page }) => {
   expect(starts.length, "ayah lines measured").toBeGreaterThan(0)
   expect(Math.max(...starts) - Math.min(...starts), "right-edge alignment").toBeLessThanOrEqual(1)
 })
+
+test("keeps the folio visible on a height-bound stacked-opening page", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 600 })
+  await page.addInitScript(() => localStorage.setItem("qm.page", "77"))
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="77"] .mushaf.ready')
+
+  const result = await page.evaluate(() => {
+    const sheet = document.querySelector<HTMLElement>('.sheet[data-page="77"]')
+    const stage = document.querySelector<HTMLElement>(".page-stage")
+    const folio = sheet?.querySelector<HTMLElement>(".folio")
+    const mushaf = sheet?.querySelector<HTMLElement>(".mushaf")
+    if (!sheet || !stage || !folio || !mushaf) return null
+    const stageBox = stage.getBoundingClientRect()
+    const folioBox = folio.getBoundingClientRect()
+    const words = [...mushaf.querySelectorAll<HTMLElement>(".m-word")]
+    return {
+      folioOverhang: +(folioBox.bottom - stageBox.bottom).toFixed(1),
+      sheetOverhang: sheet.scrollHeight - stage.clientHeight,
+      clipped: words.filter((word) => {
+        const box = word.getBoundingClientRect()
+        return box.top < stageBox.top - 1 || box.bottom > stageBox.bottom + 1
+      }).length,
+    }
+  })
+
+  expect(result).not.toBeNull()
+  expect(result?.folioOverhang, "folio below the stage").toBeLessThanOrEqual(1)
+  expect(result?.sheetOverhang, "sheet taller than the stage").toBeLessThanOrEqual(1)
+  expect(result?.clipped, "clipped words").toBe(0)
+})

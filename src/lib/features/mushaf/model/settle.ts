@@ -10,9 +10,6 @@
  *
  * Adapted from the proven layout logic of Quran-On-Web (MIT licence).
  */
-/** The gap a centred line opens between its words — must match `.m-short`. */
-const CENTRE_GAP_EM = 0.24
-
 /** The inline font-size written to a line drawn wider than the measure. */
 export function shrinkPercent(width: number, avail: number): string {
   return `${((avail / width) * 99.5).toFixed(3)}%`
@@ -22,14 +19,10 @@ export function shrinkPercent(width: number, avail: number): string {
 export function shouldCentreLine(input: {
   width: number
   avail: number
-  em: number
-  words: number
   centreBelow: number
-  gapEm?: number
 }): boolean {
-  const { width, avail, em, words, centreBelow, gapEm = CENTRE_GAP_EM } = input
-  if (width >= avail * centreBelow) return false
-  return width + Math.max(0, words - 1) * gapEm * em <= avail
+  const { width, avail, centreBelow } = input
+  return width < avail * centreBelow
 }
 
 /** Clear measurements from an earlier font pass before measuring a fresh face. */
@@ -93,10 +86,6 @@ export function settleLines(box: HTMLElement, centreBelow: number): boolean {
   const lineHeight = firstLine.getBoundingClientRect().height / scale
   if (lineHeight <= 0) return false
 
-  // The type size is only needed to size a centred line's gaps, and barely
-  // any line is centred — it is read on demand, not per sheet.
-  let em = -1
-
   const widths: number[] = []
   for (const line of lines) {
     const width = naturalWidth(line, avail, scale)
@@ -128,16 +117,9 @@ export function settleLines(box: HTMLElement, centreBelow: number): boolean {
 
     line.style.fontSize = ""
 
-    // Centre only the opening folios, and only while their centring gaps fit.
-    // A zero threshold makes every later folio justify to both margins.
-    if (em < 0) em = Number.parseFloat(getComputedStyle(box).fontSize) || 0
-    const centre = shouldCentreLine({
-      width,
-      avail,
-      em,
-      words: line.children.length,
-      centreBelow,
-    })
+    // Centre only the opening folios. A zero threshold makes every later
+    // folio justify to both margins.
+    const centre = shouldCentreLine({ width, avail, centreBelow })
     line.classList.toggle("m-short", centre)
   })
 

@@ -44,6 +44,13 @@ export const SHEET_OVERHEAD_PX = 56
 /** Breathing room below a basmalah before the first ayah line. */
 const BREATHING_EM = 0.3
 
+/**
+ * A stacked opening puts the framed surah name above its basmalah, so it is
+ * taller than the line it replaces. Reserving that height keeps the folio on
+ * short pages; the decal is scaled back up so it still matches a standard one.
+ */
+export const STACKED_OPENING_EXTRA_EM = 0.95
+
 /** Tighter mobile measures need a lower em budget, so the glyphs read larger. */
 const DESKTOP_BASE_FACTOR = 0.82
 const MOBILE_BASE_FACTOR = 0.72
@@ -108,17 +115,44 @@ export function isHeightBound(input: PageFitInput): boolean {
   return limits !== null && limits.heightSize < limits.widthSize
 }
 
+/** Keep a stacked opening's decal at the size it would have without the reserve. */
+export function decalScale(baseSize: number | null, reservedSize: number | null): number {
+  return baseSize !== null && reservedSize !== null && reservedSize > 0
+    ? baseSize / reservedSize
+    : 1
+}
+
+/** One pass derives every size a sheet needs from the measured stage. */
+export function fitStateFor(
+  input: PageFitInput,
+  lines: readonly MushafLine[],
+): { lineRatio: number; fontSize: number | null; decalScale: number } {
+  const lineRatio = isHeightBound({ ...input, lineRatio: DEFAULT_LINE_RATIO })
+    ? COMPACT_LINE_RATIO
+    : DEFAULT_LINE_RATIO
+  const extraEm = gridExtrasEm(lines)
+  const fontSize = pageFitFontSize({ ...input, lineRatio, extraEm })
+  return {
+    lineRatio,
+    fontSize,
+    decalScale: decalScale(pageFitFontSize({ ...input, lineRatio }), fontSize),
+  }
+}
+
 /**
  * CSS puts 0.3em between a standalone basmalah and the first printed ayah
- * line. A shared opening keeps its decal full size by tightening its own line
- * spacing, so it needs no type-size reservation. Pages such as 604 open four
- * surahs.
+ * line, and a stacked opening occupies more than the one line it replaces.
+ * Both must be reserved in the height budget. Pages such as 604 open four
+ * surahs; the caller scales shared decals back up so they stay full size.
  */
 export function gridExtrasEm(lines: readonly MushafLine[]): number {
   let em = 0
   for (let index = 0; index < lines.length; index++) {
     if (lines[index]?.kind === "basmalah" && lines[index + 1]?.kind === "words") {
       em += BREATHING_EM
+    }
+    if (lines[index]?.kind === "opening") {
+      em += STACKED_OPENING_EXTRA_EM
     }
   }
   return em

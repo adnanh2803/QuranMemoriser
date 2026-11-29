@@ -4,10 +4,13 @@ import {
   COMPACT_LINE_RATIO,
   centreBelowForPage,
   DEFAULT_LINE_RATIO,
+  decalScale,
+  fitStateFor,
   gridExtrasEm,
   isHeightBound,
   pageFitFontSize,
   SHEET_OVERHEAD_PX,
+  STACKED_OPENING_EXTRA_EM,
 } from "../../src/lib/features/mushaf/model/page-fit"
 
 const FIT_BODY = 19.76
@@ -117,7 +120,48 @@ describe("gridExtrasEm", () => {
     expect(gridExtrasEm([words(1), basmalah(2)])).toBe(0)
   })
 
-  it("leaves a shared opening at the standard type size", () => {
-    expect(gridExtrasEm([opening(1), words(2)])).toBe(0)
+  it("reserves the height a stacked opening adds to the line grid", () => {
+    expect(gridExtrasEm([opening(1), words(2)])).toBe(STACKED_OPENING_EXTRA_EM)
+  })
+})
+
+describe("decalScale", () => {
+  it("restores the decal size lost to an opening's height reserve", () => {
+    expect(decalScale(25, 20)).toBeCloseTo(1.25)
+  })
+
+  it("leaves ordinary pages untouched", () => {
+    expect(decalScale(25, 25)).toBe(1)
+    expect(decalScale(null, 25)).toBe(1)
+    expect(decalScale(25, null)).toBe(1)
+  })
+})
+
+describe("fitStateFor", () => {
+  const words = (line: number) => ({ kind: "words" as const, line, words: [] })
+  const opening = (line: number) => ({
+    kind: "opening" as const,
+    line,
+    surah: 2,
+    glyphs: " glyphs ",
+  })
+
+  it("uses the roomy grid and full decals on a tall phone", () => {
+    const state = fitStateFor({ width: 390, height: 844, fitBody: FIT_BODY }, [words(1)])
+    expect(state.lineRatio).toBe(DEFAULT_LINE_RATIO)
+    expect(state.decalScale).toBe(1)
+    expect(state.fontSize).toBeGreaterThan(26)
+  })
+
+  it("reserves a stacked opening's height and restores its decal size", () => {
+    const input = { width: 375, height: 600, fitBody: FIT_BODY }
+    const state = fitStateFor(input, [opening(1), words(2)])
+    expect(state.lineRatio).toBe(COMPACT_LINE_RATIO)
+    expect(state.fontSize).toBeLessThan(pageFitFontSize({ ...input, lineRatio: state.lineRatio }))
+    expect(state.decalScale).toBeGreaterThan(1)
+    expect((state.fontSize ?? 0) * state.decalScale).toBeCloseTo(
+      pageFitFontSize({ ...input, lineRatio: state.lineRatio }),
+      5,
+    )
   })
 })

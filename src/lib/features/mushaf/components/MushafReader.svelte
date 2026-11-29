@@ -17,14 +17,7 @@ import { AudioPlayer } from "../../audio/model/player.svelte"
 import type { BookmarkRepository } from "../data/bookmark-repository"
 import type { CommandContext, MushafRepository } from "../data/mushaf-repository"
 import type { PageFontRegistry } from "../data/page-fonts"
-import {
-  COMPACT_LINE_RATIO,
-  centreBelowForPage,
-  DEFAULT_LINE_RATIO,
-  gridExtrasEm,
-  isHeightBound,
-  pageFitFontSize,
-} from "../model/page-fit"
+import { centreBelowForPage, DEFAULT_LINE_RATIO, fitStateFor } from "../model/page-fit"
 import { ReaderBookmarks } from "../model/reader-bookmarks.svelte"
 import { createReaderControls } from "../model/reader-controls.svelte"
 import { ReaderData } from "../model/reader-data.svelte"
@@ -111,21 +104,12 @@ const centreBelow = $derived(centreBelowForPage(current, meta?.fit.centreBelow ?
 const fitInput = $derived(
   stageWidth > 0 && stageHeight > 0 ? { width: stageWidth, height: stageHeight, fitBody } : null,
 )
-/** Tighten the line grid only when height, not the measure, limits the type. */
-const lineRatio = $derived(
-  fitInput !== null && isHeightBound({ ...fitInput, lineRatio: DEFAULT_LINE_RATIO })
-    ? COMPACT_LINE_RATIO
-    : DEFAULT_LINE_RATIO,
+const fitState = $derived(
+  fitInput !== null ? fitStateFor(fitInput, data.chunks.get(current)?.lines ?? []) : null,
 )
-const pageSize = $derived(
-  fitInput !== null
-    ? pageFitFontSize({
-        ...fitInput,
-        lineRatio,
-        extraEm: gridExtrasEm(data.chunks.get(current)?.lines ?? []),
-      })
-    : null,
-)
+const lineRatio = $derived(fitState?.lineRatio ?? DEFAULT_LINE_RATIO)
+const pageSize = $derived(fitState?.fontSize ?? null)
+const decalScale = $derived(fitState?.decalScale ?? 1)
 
 // Observe the stage, not the sheet: the sheet's height depends on the size we
 // set, while the stage is bounded by the viewport.
@@ -348,6 +332,7 @@ function changeTheme(): void {
               {centreBelow}
               {lineRatio}
               fontSize={pageSize}
+              {decalScale}
               {fonts}
               {selection}
               {ledger}

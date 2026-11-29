@@ -8,9 +8,9 @@ describe("shrinkPercent", () => {
 })
 
 describe("shouldCentreLine", () => {
-  const base = { avail: 100, em: 20, words: 5, centreBelow: 0.55 }
+  const base = { avail: 100, centreBelow: 0.55 }
 
-  it("centres a short line whose gaps still fit", () => {
+  it("centres a short opening-folio line", () => {
     expect(shouldCentreLine({ ...base, width: 50 })).toBe(true)
   })
 
@@ -18,15 +18,11 @@ describe("shouldCentreLine", () => {
     expect(shouldCentreLine({ ...base, width: 60 })).toBe(false)
   })
 
-  it("justifies when the centred gaps would overflow", () => {
-    expect(shouldCentreLine({ ...base, width: 50, em: 60 })).toBe(false)
+  it("justifies a line just above the threshold", () => {
+    expect(shouldCentreLine({ ...base, width: 56 })).toBe(false)
   })
 
   it("never centres when the threshold is disabled", () => {
-    expect(shouldCentreLine({ ...base, width: 10, words: 1, em: 60, centreBelow: 0 })).toBe(false)
-  })
-
-  it("always centres a single-word short opening line", () => {
-    expect(shouldCentreLine({ ...base, width: 10, words: 1, em: 60 })).toBe(true)
+    expect(shouldCentreLine({ ...base, width: 10, centreBelow: 0 })).toBe(false)
   })
 })

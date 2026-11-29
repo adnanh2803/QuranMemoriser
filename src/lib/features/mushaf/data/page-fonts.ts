@@ -62,7 +62,13 @@ export class PageFontRegistry {
     const entry = this.register(page)
     if (!entry.started) {
       entry.started = true
-      entry.promise = this.limit(() => entry.face.load()).then(() => family)
+      entry.promise = this.limit(() => entry.face.load())
+        .then(() => family)
+        .catch((error: unknown) => {
+          // A transient offline failure must not poison every later page turn.
+          this.discard(family)
+          throw error
+        })
     }
     this.touch(family)
     this.evict()
@@ -99,13 +105,29 @@ export class PageFontRegistry {
   private drop(family: string): void {
     const entry = this.faces.get(family)
     if (!entry) return
-    this.order.splice(this.order.indexOf(family), 1)
+    const at = this.order.indexOf(family)
+    if (at >= 0) this.order.splice(at, 1)
     this.faces.delete(family)
     document.fonts.delete(entry.face)
   }
 
+  /** Forget a failed face so the next request registers and loads it again. */
+  private discard(family: string): void {
+    const entry = this.faces.get(family)
+    if (!entry) return
+    const at = this.order.indexOf(family)
+    if (at >= 0) this.order.splice(at, 1)
+    this.faces.delete(family)
+    if (entry.face.status !== "loaded") document.fonts.delete(entry.face)
+  }
+
   private evict(): void {
-    const spare = this.order.filter((family) => !this.pinned.has(family))
+    // A face still loading is in use by a sheet; evicting it strands that
+    // sheet with a removed FontFace and no usable fallback.
+    const spare = this.order.filter((family) => {
+      const entry = this.faces.get(family)
+      return entry !== undefined && !this.pinned.has(family) && entry.face.status === "loaded"
+    })
     while (spare.length > MAX_FACES) {
       const family = spare.shift()
       if (family === undefined) break
