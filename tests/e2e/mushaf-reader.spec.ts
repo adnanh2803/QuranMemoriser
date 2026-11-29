@@ -81,6 +81,59 @@ test("frames the surah header with the traced decal", async ({ page }) => {
   expect(name.x + name.width).toBeLessThanOrEqual(decal.x + decal.width * 0.85)
 })
 
+test("frames a full-page surah opening without stretching its ornaments", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+
+  const header = page.locator('.sheet[data-page="1"] .m-surah')
+  await expect(header.locator(".surah-decal__standard")).toBeVisible()
+  await expect(header.locator(".surah-decal__wide")).toBeHidden()
+  const svg = header.locator(".surah-decal__standard")
+  await expect(svg).toHaveAttribute("preserveAspectRatio", "xMidYMid meet")
+  const decal = await header.locator(".surah-decal").boundingBox()
+  expect(decal).not.toBeNull()
+  if (!decal) throw new Error("Surah decal was not laid out")
+  // The traced source is 742 × 223; neither axis may be stretched.
+  expect(decal.width / decal.height).toBeCloseTo(742 / 223, 2)
+})
+
+test("frames surahs whose name shares the first line with a basmalah", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("qm.page", "77"))
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="77"] .mushaf.ready')
+
+  const opening = page.locator('.sheet[data-page="77"] .m-opening')
+  await expect(opening.locator(".surah-decal")).toBeVisible()
+  await expect(opening.locator(".surah-decal__standard path")).toHaveAttribute("d", /^M/)
+  await expect(opening.locator(".surah-decal svg text")).toHaveCount(0)
+  await expect(opening.locator(".ph-surah")).not.toBeEmpty()
+  await expect(opening.locator(".m-basmalah-run")).toBeVisible()
+
+  // The compact frame keeps the traced ratio on phones, and both halves of
+  // the shared line stay inside the measure.
+  await expect(opening.locator(".surah-decal__standard")).toBeVisible()
+  await expect(opening.locator(".surah-decal__wide")).toBeHidden()
+  const line = await opening.boundingBox()
+  const decal = await opening.locator(".surah-decal").boundingBox()
+  const name = await opening.locator(".ph-surah").boundingBox()
+  const basmalah = await opening.locator(".m-basmalah-run").boundingBox()
+  expect(line).not.toBeNull()
+  expect(decal).not.toBeNull()
+  expect(name).not.toBeNull()
+  expect(basmalah).not.toBeNull()
+  if (!line || !decal || !name || !basmalah) {
+    throw new Error("Surah opening was not laid out")
+  }
+  expect(decal.width / decal.height).toBeCloseTo(742 / 223, 2)
+  for (const box of [decal, basmalah]) {
+    expect(box.x).toBeGreaterThanOrEqual(line.x - 1)
+    expect(box.x + box.width).toBeLessThanOrEqual(line.x + line.width + 1)
+  }
+  expect(name.x).toBeGreaterThan(decal.x)
+  expect(name.x + name.width).toBeLessThan(decal.x + decal.width)
+})
+
 test("shows the revelation mark beside surah names in navigation", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" })
   await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')

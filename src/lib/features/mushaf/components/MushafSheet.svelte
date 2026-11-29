@@ -262,10 +262,11 @@ const arabicNumber = new Intl.NumberFormat("ar-EG")
               <SurahDecal><SurahTitle surah={line.surah} /></SurahDecal>
             </div>
           {:else if line.kind === "opening"}
-            <!-- A surah whose basmalah fills the page's first line: its name
-                 sits on the page where it begins, above the basmalah. -->
+            <!-- A surah whose basmalah fills the page's first line: the name
+                 keeps its own framed band beside the basmalah, so every surah
+                 gets the same traced decal without adding a printed line. -->
             <div class="m-line m-opening">
-              <SurahTitle surah={line.surah} compact />
+              <SurahDecal compact><SurahTitle surah={line.surah} compact /></SurahDecal>
               <span class="m-basmalah-run">{line.glyphs.split("|").join(" ")}</span>
             </div>
           {:else if line.kind === "basmalah"}
