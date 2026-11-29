@@ -48,18 +48,19 @@ test("shows the revelation mark beside surah names in navigation", async ({ page
 
   const firstRow = dialog.locator(".nav-item").first()
   await expect(firstRow.locator(".nav-item__index")).toHaveText("1")
-  const plainMarks = await firstRow.evaluate((row) => {
-    const elements = [row.querySelector(".nav-item__index"), row.querySelector(".nav-item__hero")]
-    return elements.map((element) => {
+  const marks = await firstRow.evaluate((row) => {
+    const style = (selector: string) => {
+      const element = row.querySelector<HTMLElement>(selector)
       if (!element) return null
-      const style = getComputedStyle(element)
-      return { background: style.backgroundColor, border: style.borderTopWidth }
-    })
+      const computed = getComputedStyle(element)
+      return { background: computed.backgroundColor, border: computed.borderTopWidth }
+    }
+    return { index: style(".nav-item__index"), hero: style(".nav-item__hero") }
   })
-  expect(plainMarks).toEqual([
-    { background: "rgba(0, 0, 0, 0)", border: "0px" },
-    { background: "rgba(0, 0, 0, 0)", border: "0px" },
-  ])
+  // The Arabic name stays plain; the active number carries a soft accent fill.
+  expect(marks.hero).toEqual({ background: "rgba(0, 0, 0, 0)", border: "0px" })
+  expect(marks.index?.border).toBe("0px")
+  expect(marks.index?.background).not.toBe("rgba(0, 0, 0, 0)")
   await expect(firstRow.locator(".nav-item__body > div, .nav-item__body > span")).toHaveCount(2)
   await expect(firstRow.locator(".nav-item__preview")).toBeVisible()
   await expect(firstRow.locator(".nav-item__hero")).toBeVisible()

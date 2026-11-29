@@ -66,7 +66,6 @@ let { index, title, hero, revelation, side, preview, active = false, onClick }: 
 
 <style>
   .nav-item {
-    position: relative;
     width: 100%;
     display: flex;
     align-items: flex-start;
@@ -91,30 +90,24 @@ let { index, title, hero, revelation, side, preview, active = false, onClick }: 
     background: color-mix(in srgb, var(--color-accent-soft) 80%, transparent);
   }
 
-  /* A slim rail marks the current row without boxing the text in a badge. */
-  .nav-item.active::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 9px;
-    bottom: 9px;
-    width: 3px;
-    border-radius: 999px;
-    background: var(--color-accent);
-  }
-
-  /* Leading number: plain, no background, no border. */
+  /* The number carries the active state: a soft chip on the left, sized the
+     same whether active or not so rows never shift when selection changes. */
   .nav-item__index {
     flex-shrink: 0;
+    min-width: 24px;
+    padding: 2px 6px;
+    border-radius: 8px;
+    background: transparent;
     color: var(--color-ink-muted);
     font-size: 13px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     text-align: center;
-    padding-top: 3px;
+    transition: background-color 140ms ease, color 140ms ease;
   }
 
   .nav-item.active .nav-item__index {
+    background: var(--color-accent-soft);
     color: var(--color-accent);
     font-weight: 700;
   }
@@ -196,6 +189,13 @@ let { index, title, hero, revelation, side, preview, active = false, onClick }: 
     line-height: 1.7;
     max-height: 3.4em;
     white-space: normal;
+  }
+
+  /* On surah rows the preview sits at the right edge, under the Arabic name. */
+  .nav-item.hero .nav-item__preview {
+    align-self: flex-end;
+    max-width: 100%;
+    text-align: right;
   }
 
   .ar {

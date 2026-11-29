@@ -47,7 +47,7 @@ When a component approaches 300 lines, extract presentational children into `com
 - The mushaf area uses `direction: rtl`
 - Arabic preview text uses `dir="rtl"` and the calligraphic font stack (Amiri, Noto Naskh Arabic, Scheherazade New)
 - Arabic glyphs have tall ascenders and descenders — never clip vertically with `overflow: hidden` + small `line-height`; use `max-height` with `line-height: 1.6+` or let text wrap
-- Surah numbers and Arabic names in navigation rows are plain text: no badge, pill, background, or border
+- Surah Arabic names stay plain text: no badge, pill, background, or border. Only the active number gets a soft accent chip.
 
 ### Colors
 
@@ -66,7 +66,7 @@ When a component approaches 300 lines, extract presentational children into `com
 ## Prohibited patterns
 
 - No `overflow: hidden` + `white-space: nowrap` + small `line-height` on Arabic text (clips ascenders)
-- No background/border on surah number or Arabic name in nav rows (plain text only)
+- No background/border on the Arabic name in nav rows; reserve the accent chip for the active number
 - No hard-coded inline styles; use CSS classes and tokens. Inline styles are acceptable only for runtime values (e.g. computed sheet size, virtual-list transforms)
 - No `!important` in feature CSS
 - No importing from `prototypes/` into `src/`
