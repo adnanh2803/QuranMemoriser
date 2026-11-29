@@ -1,6 +1,8 @@
 <script lang="ts">
+import { tick } from "svelte"
 import type { AyahMeta, MushafMeta, SurahSummary } from "../../../domain/schemas"
 import { PAGE_COUNT } from "../model/reader-page"
+import { surahNameGlyph } from "../model/surah-names"
 import NavItem from "./NavItem.svelte"
 
 type NavTab = "surah" | "page" | "juz" | "hizb"
@@ -22,6 +24,8 @@ let { open, surahs, ayahs, meta, current, onClose, onGoSurah, onGoJuz, onGoPage 
 let tab = $state<NavTab>("surah")
 let query = $state("")
 let searchInput = $state<HTMLInputElement | null>(null)
+let list = $state<HTMLElement | null>(null)
+let wasOpen = false
 
 const surahNameById = $derived(new Map(surahs.map((s) => [s.surah, s.name])))
 const ayahTextByKey = $derived(new Map(ayahs.map((a) => [`${a.surah}:${a.ayah}`, a.text])))
@@ -121,7 +125,25 @@ function selectTab(next: NavTab): void {
   tab = next
   query = ""
   searchInput?.focus()
+  void scrollToActive()
 }
+
+/** Centre the current surah/page/juz/hizb so it is visible when the list opens. */
+async function scrollToActive(): Promise<void> {
+  await tick()
+  list?.querySelector<HTMLElement>('[aria-current="true"]')?.scrollIntoView({ block: "center" })
+}
+
+$effect(() => {
+  if (!open) {
+    wasOpen = false
+    return
+  }
+  if (wasOpen) return
+  wasOpen = true
+  query = ""
+  void scrollToActive()
+})
 
 function goSurah(surah: number): void {
   onGoSurah(surah)
@@ -220,7 +242,10 @@ const statusText = $derived.by(() => {
         </div>
       </div>
 
-      <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-3">
+      <div
+        class="min-h-0 flex-1 overflow-y-auto px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-3"
+        bind:this={list}
+      >
         {#if tab === "surah"}
           <div class="nav-list">
             {#each filteredSurahs as surah (surah.surah)}
@@ -228,8 +253,8 @@ const statusText = $derived.by(() => {
               <NavItem
                 index={surah.surah}
                 title={surah.name}
+                hero={surahNameGlyph(surah.surah)}
                 revelation={surah.revelation}
-                side={surah.arabicName}
                 preview={ayahPreview(surah.surah, 1, 55)}
                 {active}
                 onClick={() => goSurah(surah.surah)}

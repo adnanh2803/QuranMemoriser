@@ -6,9 +6,11 @@ interface Props {
   index: string | number
   /** Primary title: surah name, "Page N", "Juz N", or "Hizb N". */
   title: string
+  /** Ornamental surah-name glyph. Present only on surah rows; switches to the Arabic-first hero layout. */
+  hero?: string
   /** Revelation place for surah rows (makkah | madinah). */
   revelation?: "makkah" | "madinah"
-  /** Arabic side label: surah Arabic name or page reference. */
+  /** Arabic side label for non-surah rows: a page or verse reference. */
   side?: string
   /** Secondary preview line, typically the first ayah in Arabic. */
   preview?: string
@@ -17,11 +19,12 @@ interface Props {
   onClick: () => void
 }
 
-let { index, title, revelation, side, preview, active = false, onClick }: Props = $props()
+let { index, title, hero, revelation, side, preview, active = false, onClick }: Props = $props()
 </script>
 
 <button
   class="nav-item"
+  class:hero={Boolean(hero)}
   class:active
   aria-current={active ? "true" : undefined}
   onclick={onClick}
@@ -30,13 +33,25 @@ let { index, title, revelation, side, preview, active = false, onClick }: Props 
 
   <div class="nav-item__body">
     <div class="nav-item__title-row">
-      <span class="nav-item__title">{title}</span>
-      {#if revelation}
-        <RevelationMark
-          revelation={revelation}
-          label={revelation === "makkah" ? "Makkah" : "Madinah"}
-          class="h-4 w-4 shrink-0 text-ink-muted"
-        />
+      {#if hero}
+        <span class="nav-item__hero" aria-hidden="true">{hero}</span>
+        {#if revelation}
+          <RevelationMark
+            revelation={revelation}
+            label={revelation === "makkah" ? "Makkah" : "Madinah"}
+            class="h-4 w-4 shrink-0 text-ink-muted"
+          />
+        {/if}
+        <span class="nav-item__title">{title}</span>
+      {:else}
+        <span class="nav-item__title">{title}</span>
+        {#if revelation}
+          <RevelationMark
+            revelation={revelation}
+            label={revelation === "makkah" ? "Makkah" : "Madinah"}
+            class="h-4 w-4 shrink-0 text-ink-muted"
+          />
+        {/if}
       {/if}
     </div>
     {#if preview}
@@ -51,11 +66,12 @@ let { index, title, revelation, side, preview, active = false, onClick }: Props 
 
 <style>
   .nav-item {
+    position: relative;
     width: 100%;
     display: flex;
     align-items: flex-start;
     gap: 12px;
-    padding: 11px 10px;
+    padding: 12px 10px;
     border: 0;
     border-radius: 12px;
     background: transparent;
@@ -72,7 +88,19 @@ let { index, title, revelation, side, preview, active = false, onClick }: Props 
   }
 
   .nav-item.active {
-    background: color-mix(in srgb, var(--color-accent-soft) 65%, transparent);
+    background: color-mix(in srgb, var(--color-accent-soft) 80%, transparent);
+  }
+
+  /* A slim rail marks the current row without boxing the text in a badge. */
+  .nav-item.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 9px;
+    bottom: 9px;
+    width: 3px;
+    border-radius: 999px;
+    background: var(--color-accent);
   }
 
   /* Leading number: plain, no background, no border. */
@@ -83,19 +111,20 @@ let { index, title, revelation, side, preview, active = false, onClick }: Props 
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     text-align: center;
-    padding-top: 2px;
+    padding-top: 3px;
   }
 
   .nav-item.active .nav-item__index {
     color: var(--color-accent);
-    font-weight: 600;
+    font-weight: 700;
   }
 
   .nav-item__body {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    gap: 4px;
+    flex: 1;
+    gap: 5px;
   }
 
   .nav-item__title-row {
@@ -103,6 +132,32 @@ let { index, title, revelation, side, preview, active = false, onClick }: Props 
     align-items: center;
     gap: 8px;
     min-width: 0;
+  }
+
+  /* The surah row reads right-to-left: calligraphic name, revelation mark,
+     then the transliteration pushed to the far leading edge. */
+  .nav-item.hero {
+    gap: 14px;
+    padding: 14px 12px 13px;
+  }
+
+  .nav-item.hero .nav-item__title-row {
+    direction: rtl;
+    gap: 10px;
+  }
+
+  .nav-item__hero {
+    flex-shrink: 0;
+    color: var(--color-ink);
+    font-family: "SuraNames", "Amiri", serif;
+    font-size: 34px;
+    line-height: 1.2;
+    direction: rtl;
+    unicode-bidi: isolate;
+  }
+
+  .nav-item.active .nav-item__hero {
+    color: var(--color-accent);
   }
 
   .nav-item__title {
@@ -116,15 +171,30 @@ let { index, title, revelation, side, preview, active = false, onClick }: Props 
     white-space: nowrap;
   }
 
-  /* Preview line: Arabic calligraphy needs room for ascenders and descenders.
-     max-height clips from the bottom only — the top of the first line is never cut. */
+  .nav-item.hero .nav-item__title {
+    /* In an RTL row the auto margin on the inline-start (right) pushes the
+       English name to the leading edge, balancing the Arabic name at right. */
+    margin-right: auto;
+    direction: ltr;
+    color: var(--color-ink-muted);
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+  }
+
+  .nav-item.active .nav-item__title {
+    color: var(--color-accent);
+  }
+
+  /* Preview: Arabic needs room for ascenders and descenders. max-height clips
+     from the bottom only, so the top of the first line is never cut. */
   .nav-item__preview {
     min-width: 0;
     overflow: hidden;
-    color: color-mix(in srgb, var(--color-ink-muted) 85%, transparent);
-    font-size: 13px;
-    line-height: 1.6;
-    max-height: 3.2em; /* two lines at 1.6 line-height */
+    color: color-mix(in srgb, var(--color-ink-muted) 90%, transparent);
+    font-size: 14px;
+    line-height: 1.7;
+    max-height: 3.4em;
     white-space: normal;
   }
 
@@ -149,15 +219,19 @@ let { index, title, revelation, side, preview, active = false, onClick }: Props 
 
   @media (min-width: 640px) {
     .nav-item {
-      padding: 13px 12px;
+      padding: 14px 12px;
     }
 
-    .nav-item__title {
+    .nav-item.hero {
+      padding: 17px 14px 16px;
+    }
+
+    .nav-item__hero {
+      font-size: 40px;
+    }
+
+    .nav-item:not(.hero) .nav-item__title {
       font-size: 16px;
-    }
-
-    .nav-item__preview {
-      font-size: 14px;
     }
 
     .nav-item__side {
