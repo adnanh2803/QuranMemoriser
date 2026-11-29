@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
-import { inkEdgeGaps } from "./helpers"
+import { inkEdgeGaps, inkPixelCount } from "./helpers"
 
 test.use({ serviceWorkers: "block" })
 
@@ -29,6 +29,13 @@ async function goTo(page: Page, target: number): Promise<void> {
         .querySelector<HTMLElement>(`.sheet[data-page="${pageNumber}"]`)
         ?.style.getPropertyValue("--m-size") !== "",
     target,
+  )
+  // A fly transition leaves the sheet translated for ~240ms. Measuring inside
+  // that window reports a false edge gap on every line.
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll<HTMLElement>(".page-slide")].every(
+      (slide) => slide.getAnimations().length === 0,
+    ),
   )
 }
 
@@ -110,6 +117,21 @@ test("keeps mobile glyphs clear of the screen edges", async ({ page }) => {
   })
   expect(starts.length, "ayah lines measured").toBeGreaterThan(0)
   expect(Math.max(...starts) - Math.min(...starts), "right-edge alignment").toBeLessThanOrEqual(1)
+})
+
+test("paints the first word of Surah 62:10's second line", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => localStorage.setItem("qm.page", "554"))
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="554"] .mushaf.ready')
+  // Let the overlay controls idle away before sampling the word's ink.
+  await page.waitForTimeout(2800)
+
+  const word = page
+    .locator('.sheet[data-page="554"] .m-word[data-s="62"][data-a="10"][data-g=">"]')
+    .first()
+  await expect(word).toHaveCount(1)
+  expect(await inkPixelCount(page, word), "first word ink").toBeGreaterThan(20)
 })
 
 test("keeps the folio visible on a height-bound stacked-opening page", async ({ page }) => {

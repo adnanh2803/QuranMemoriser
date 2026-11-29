@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test"
+import type { Locator, Page } from "@playwright/test"
 
 /** The reader's overlay controls idle out; moving to the top brings them back. */
 export async function revealControls(page: Page): Promise<void> {
@@ -49,4 +49,32 @@ export async function inkEdgeGaps(
     },
     { data: shot.toString("base64"), selector },
   )
+}
+
+/** Dark pixels inside one element, to catch a glyph that painted blank. */
+export async function inkPixelCount(page: Page, locator: Locator): Promise<number> {
+  const shot = await locator.screenshot()
+  return page.evaluate(async (data) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${data}`
+    await image.decode()
+    const canvas = document.createElement("canvas")
+    canvas.width = image.width
+    canvas.height = image.height
+    const ctx = canvas.getContext("2d")
+    if (!ctx) throw new Error("Canvas context unavailable")
+    ctx.drawImage(image, 0, 0)
+    const { data: px } = ctx.getImageData(0, 0, canvas.width, canvas.height)
+    const luminance = (x: number, y: number): number => {
+      const at = (y * canvas.width + x) * 4
+      return ((px[at] ?? 0) + (px[at + 1] ?? 0) + (px[at + 2] ?? 0)) / 3
+    }
+    const background = luminance(1, 1)
+    let count = 0
+    for (let i = 0; i < px.length; i += 4) {
+      const light = ((px[i] ?? 0) + (px[i + 1] ?? 0) + (px[i + 2] ?? 0)) / 3
+      if (light < background - 45) count++
+    }
+    return count
+  }, shot.toString("base64"))
 }

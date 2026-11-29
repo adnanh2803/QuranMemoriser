@@ -32,6 +32,7 @@ import type {
 import { parseVerseKey } from "../../src/lib/domain/schemas.ts"
 
 import { PAGE_COUNT, SHORT_LINES_PAGES } from "./layout.ts"
+import { renderGlyph } from "./render-glyphs.ts"
 
 export interface PageLayoutSources {
   chapters: ApiChapter[]
@@ -63,6 +64,7 @@ export function buildPageLayout(
   sources: PageLayoutSources,
   basmalahGlyphs: string,
 ): PageLayoutResult {
+  const renderedBasmalah = renderGlyph(basmalahGlyphs)
   const chapters = new Map(sources.chapters.map((chapter) => [chapter.id, chapter]))
   const versesByPage = new Map<number, ApiVerse[]>()
   for (const verse of sources.verses) {
@@ -125,7 +127,7 @@ export function buildPageLayout(
           )
         }
         addWord(page, word.line_number, {
-          g: word.code_v1,
+          g: renderGlyph(word.code_v1),
           s: surah,
           a: ayah,
           ...(word.char_type_name === "end" ? { e: true } : {}),
@@ -159,7 +161,7 @@ export function buildPageLayout(
         addExtra(page, firstLine - 1, {
           kind: "basmalah",
           line: firstLine - 1,
-          glyphs: basmalahGlyphs,
+          glyphs: renderedBasmalah,
         })
       } else if (firstLine === 2) {
         // The print puts the name band at the foot of the previous page and
@@ -176,7 +178,7 @@ export function buildPageLayout(
           kind: "opening",
           line: 1,
           surah,
-          glyphs: basmalahGlyphs,
+          glyphs: renderedBasmalah,
         })
         openings.push({ page, surah })
       } else {
@@ -275,7 +277,7 @@ export function checkPageLayout(chunks: PageChunk[], sources: PageLayoutSources)
       const [surah, ayah] = parsed
       for (const word of verse.words) {
         apiWords.push({
-          g: word.code_v1,
+          g: renderGlyph(word.code_v1),
           s: surah,
           a: ayah,
           ...(word.char_type_name === "end" ? { e: true } : {}),
