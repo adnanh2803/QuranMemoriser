@@ -37,8 +37,8 @@
   --sheet-pad-x: clamp(2px, calc(2px + (100vw - 640px) * 0.015), 10px);
   --sheet-pad-t: 8px;
   --sheet-pad-b: 8px;
-  /* Running head and sheet padding outside the 15-line grid. */
-  --sheet-overhead: 28px;
+  /* Running head, folio, and sheet padding outside the 15-line grid. */
+  --sheet-overhead: 56px;
 
   /* Fallback type size before the reader measures the stage. The runtime
      value is set inline from model/page-fit.ts and wins over this formula. */
@@ -189,4 +189,22 @@
   display: inline-block;
   width: 0.04em;
   height: 1px;
+}
+
+/* --- folio ---------------------------------------------------------------- */
+
+.sheet-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 8px;
+  flex: 0 0 auto;
+}
+
+.folio {
+  font-family: var(--font-sans);
+  font-size: clamp(0.7rem, calc(100cqw * 0.018), 0.82rem);
+  font-weight: 600;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
 }

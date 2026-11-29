@@ -1,8 +1,13 @@
+<script lang="ts" module>
+/** Arabic-Indic numerals for the folio, as the print. */
+const arabicNumber = new Intl.NumberFormat("ar-EG")
+</script>
+
 <!--
-  One mushaf sheet: the paper, its running head and the printed lines. The
-  shell reserves the sheet's height (its line count on the 15-line grid); the
-  lines are drawn once the page's chunk and its own QCF font are in, and
-  settled against the measure before they are shown.
+  One mushaf sheet: the paper, its running head, the printed lines and the
+  folio. The shell reserves the sheet's height (its line count on the 15-line
+  grid); the lines are drawn once the page's chunk and its own QCF font are
+  in, and settled against the measure before they are shown.
 -->
 <script lang="ts">
 import type { MushafWord, PageChunk, VerseKey } from "../../../domain/schemas"
@@ -334,4 +339,8 @@ const refOf = (el: HTMLElement): WordRef | null => {
       </div>
     {/if}
   </div>
+
+  <footer class="sheet-foot">
+    <span class="folio">{arabicNumber.format(page)}</span>
+  </footer>
 </section>

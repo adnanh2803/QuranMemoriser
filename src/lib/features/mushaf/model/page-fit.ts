@@ -34,8 +34,8 @@ const MIN_SCALE = 0.85
 const MAX_SCALE = 1.7
 const MOBILE_BREAKPOINT = 640
 
-/** Matches --sheet-overhead in styles/layout.css; the folio is no longer drawn. */
-export const SHEET_OVERHEAD_PX = 28
+/** Matches --sheet-overhead in styles/layout.css, including the folio. */
+export const SHEET_OVERHEAD_PX = 56
 
 /** Breathing room below a basmalah before the first ayah line. */
 const BREATHING_EM = 0.3

@@ -164,10 +164,10 @@ test("sizes a shared opening frame like a standard surah frame", async ({ page }
   expect(name.x).toBeGreaterThan(shared.x + shared.width * 0.15)
   expect(name.x + name.width).toBeLessThan(shared.x + shared.width * 0.85)
 
-  // The folio gives its space to the opening stack; the printed lines sit at
-  // the foot of the stage and nothing is clipped.
-  await expect(page.locator(".sheet-foot")).toHaveCount(0)
-  await expect(page.locator(".folio")).toHaveCount(0)
+  // The folio stays on the page; the opening stack fits above it and nothing
+  // is clipped.
+  await expect(page.locator(".sheet-foot")).toHaveCount(1)
+  await expect(page.locator(".folio")).toBeVisible()
   const fit = await page.locator('.sheet[data-page="77"]').evaluate((sheet) => {
     const mushaf = sheet.querySelector<HTMLElement>(".mushaf")
     const stage = document.querySelector<HTMLElement>(".page-stage")
