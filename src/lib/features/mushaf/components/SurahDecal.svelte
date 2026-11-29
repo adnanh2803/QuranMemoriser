@@ -1,6 +1,11 @@
 <script lang="ts">
 import type { Snippet } from "svelte"
-import { SURAH_DECAL_PATH, SURAH_DECAL_RULES_PATH, SURAH_DECAL_VIEWBOX } from "../data/surah-decal"
+import {
+  SURAH_DECAL_PATH,
+  SURAH_DECAL_VIEWBOX,
+  SURAH_DECAL_WIDE_PATH,
+  SURAH_DECAL_WIDE_VIEWBOX,
+} from "../data/surah-decal"
 
 interface Props {
   children: Snippet
@@ -10,22 +15,12 @@ let { children }: Props = $props()
 </script>
 
 <!-- The traced frame sits behind the live surah name. It is decorative only:
-     the name stays real text in the calligraphic face. On phones the ruled
-     bands extend to the margins on their own, so the ornaments keep their
-     proportions instead of being stretched. -->
+     the name stays real text in the calligraphic face. On phones a pre-widened
+     path lengthens only the straight ruled bands; the ornaments are untouched. -->
 <span class="surah-decal">
-  <svg
-    class="surah-decal__rules"
-    viewBox={SURAH_DECAL_VIEWBOX}
-    preserveAspectRatio="none"
-    fill="currentColor"
-    aria-hidden="true"
-    focusable="false"
-  >
-    <path d={SURAH_DECAL_RULES_PATH} />
-  </svg>
   <span class="surah-decal__frame">
     <svg
+      class="surah-decal__standard"
       viewBox={SURAH_DECAL_VIEWBOX}
       preserveAspectRatio="none"
       fill="currentColor"
@@ -34,6 +29,17 @@ let { children }: Props = $props()
       focusable="false"
     >
       <path d={SURAH_DECAL_PATH} />
+    </svg>
+    <svg
+      class="surah-decal__wide"
+      viewBox={SURAH_DECAL_WIDE_VIEWBOX}
+      preserveAspectRatio="xMidYMid meet"
+      fill="currentColor"
+      fill-rule="evenodd"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d={SURAH_DECAL_WIDE_PATH} />
     </svg>
     <span class="surah-decal__body">{@render children()}</span>
   </span>
@@ -48,11 +54,6 @@ let { children }: Props = $props()
     align-items: center;
     justify-content: center;
     color: var(--mushaf-ink);
-  }
-
-  /* The extended rules are a phone-only treatment. */
-  .surah-decal__rules {
-    display: none;
   }
 
   .surah-decal__frame {
@@ -72,6 +73,10 @@ let { children }: Props = $props()
     overflow: visible;
   }
 
+  .surah-decal__wide {
+    display: none;
+  }
+
   .surah-decal__body {
     position: relative;
     display: flex;
@@ -87,19 +92,12 @@ let { children }: Props = $props()
       aspect-ratio: auto;
     }
 
-    .surah-decal__rules {
-      display: block;
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
+    .surah-decal__standard {
+      display: none;
     }
 
-    /* The frame keeps its natural size; only the rules run to the margins. */
-    .surah-decal__frame {
-      width: auto;
-      aspect-ratio: 3.8;
-      flex: 0 0 auto;
+    .surah-decal__wide {
+      display: block;
     }
   }
 </style>
