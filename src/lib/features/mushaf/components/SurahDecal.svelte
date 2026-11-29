@@ -52,4 +52,12 @@ let { children }: Props = $props()
     align-items: center;
     justify-content: center;
   }
+
+  /* On phones the frame spans the full measure, from margin to margin. */
+  @media (max-width: 640px) {
+    .surah-decal {
+      width: 100%;
+      aspect-ratio: auto;
+    }
+  }
 </style>
