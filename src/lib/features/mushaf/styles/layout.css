@@ -31,6 +31,8 @@
   --m-line-ratio: 1.6;
   --m-grid: 15;
   --m-line-h: calc(var(--m-line-ratio) * 1em);
+  /* The frame is one printed line high, even where openings tighten the grid. */
+  --m-decal-h: calc(var(--m-line-ratio) * 1em);
   /* The selection wash's horizontal cushion: how far the highlighter bar
      leans past the run's first and last words. */
   --m-wash-pad-x: 0.28em;
@@ -161,7 +163,7 @@
    and last words of a flush line clear of the page edge. The settle pass reads
    this same padding so the measure it justifies against stays true. */
 .m-line.m-ayah {
-  padding-inline: 0.15em;
+  padding-inline: 0.05em;
 }
 
 /* A line that stops short of the margin is centred rather than pulled apart —

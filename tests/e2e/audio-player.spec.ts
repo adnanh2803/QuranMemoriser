@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
+import { revealControls } from "./helpers"
 
 test.use({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" })
 
@@ -31,6 +32,7 @@ const dock = (page: Page) => page.getByRole("region", { name: "Recitation player
 
 /** Open the download dialog and drill into the default reciter's detail view. */
 async function openDownloadDetail(page: Page) {
+  await revealControls(page)
   await page.getByRole("button", { name: "Show controls" }).click()
   await page.getByRole("button", { name: "Open download recitations" }).click()
   const dialog = page.getByRole("dialog", { name: "Download recitations" })

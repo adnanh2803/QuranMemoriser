@@ -1,12 +1,13 @@
 <script lang="ts">
 interface Props {
   open: boolean
+  visible: boolean
   onClose: () => void
   onOpen: () => void
   onOpenOfflineAudio: () => void
 }
 
-let { open, onClose, onOpen, onOpenOfflineAudio }: Props = $props()
+let { open, visible, onClose, onOpen, onOpenOfflineAudio }: Props = $props()
 </script>
 
 <header
@@ -60,7 +61,7 @@ let { open, onClose, onOpen, onOpenOfflineAudio }: Props = $props()
   {/if}
 </header>
 
-{#if !open}
+{#if !open && visible}
   <button
     class="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-20 flex h-10 w-10 items-center justify-center rounded-full text-ink-muted transition hover:bg-accent-soft hover:text-accent"
     onclick={onOpen}

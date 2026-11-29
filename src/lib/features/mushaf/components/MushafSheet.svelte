@@ -34,6 +34,8 @@ interface Props {
   chunk: PageChunk | null
   fitBody: number
   centreBelow: number
+  /** Line-grid ratio chosen from the stage's width/height limits. */
+  lineRatio: number
   /** Measured page size in px; null until the stage has been measured. */
   fontSize: number | null
   fonts: PageFontRegistry
@@ -50,6 +52,7 @@ let {
   chunk,
   fitBody,
   centreBelow,
+  lineRatio,
   fontSize,
   fonts,
   selection,
@@ -61,7 +64,9 @@ let {
 const bookmarkedSet = $derived(new Set(bookmarkedKeys))
 const hasOpening = $derived(chunk?.lines.some((line) => line.kind === "opening") ?? false)
 const sheetStyle = $derived(
-  `--m-fit-body:${fitBody};${fontSize !== null ? ` --m-size:${fontSize}px;` : ""}`,
+  `--m-fit-body:${fitBody};--m-line-ratio:${lineRatio};${
+    fontSize !== null ? ` --m-size:${fontSize}px;` : ""
+  }`,
 )
 
 let box = $state<HTMLDivElement | null>(null)

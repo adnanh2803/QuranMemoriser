@@ -34,6 +34,10 @@ const MIN_SCALE = 0.85
 const MAX_SCALE = 1.7
 const MOBILE_BREAKPOINT = 640
 
+/** The print's 15 × 1.6em line grid, tightened only when height is the limit. */
+export const DEFAULT_LINE_RATIO = 1.6
+export const COMPACT_LINE_RATIO = 1.5
+
 /** Matches --sheet-overhead in styles/layout.css, including the folio. */
 export const SHEET_OVERHEAD_PX = 56
 
@@ -60,29 +64,47 @@ export function centreBelowForPage(page: number, configured: number): number {
 }
 
 /** The type size in px, or 0 when the measurements are not usable yet. */
-export function pageFitFontSize(input: PageFitInput): number {
+interface FitLimits {
+  widthSize: number
+  heightSize: number
+}
+
+function fitLimits(input: PageFitInput): FitLimits | null {
   const {
     width,
     height,
     fitBody,
     grid = 15,
-    lineRatio = 1.6,
+    lineRatio = DEFAULT_LINE_RATIO,
     referenceWidth = 640,
     scale = 1.7,
     overhead = SHEET_OVERHEAD_PX,
     extraEm = 0,
   } = input
-  if (!(width > 0) || !(height > 0) || !(fitBody > 0)) return 0
+  if (!(width > 0) || !(height > 0) || !(fitBody > 0)) return null
 
   const base = fitBody * baseFactorForWidth(width)
   const lines = grid * lineRatio
-  if (!(base > 0) || !(lines > 0)) return 0
+  if (!(base > 0) || !(lines > 0)) return null
 
   const boundedScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale))
   const measure = Math.min(referenceWidth, width)
-  const widthSize = Math.min((measure / base) * boundedScale, width / base)
-  const heightSize = Math.max(0, (height - overhead) / (lines + Math.max(0, extraEm)))
-  return Math.max(0, Math.min(widthSize, heightSize))
+  return {
+    widthSize: Math.min((measure / base) * boundedScale, width / base),
+    heightSize: Math.max(0, (height - overhead) / (lines + Math.max(0, extraEm))),
+  }
+}
+
+export function pageFitFontSize(input: PageFitInput): number {
+  const limits = fitLimits(input)
+  if (!limits) return 0
+  return Math.max(0, Math.min(limits.widthSize, limits.heightSize))
+}
+
+/** Whether the stage, not the measure, is keeping the type small. */
+export function isHeightBound(input: PageFitInput): boolean {
+  const limits = fitLimits(input)
+  return limits !== null && limits.heightSize < limits.widthSize
 }
 
 /**

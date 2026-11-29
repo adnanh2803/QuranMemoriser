@@ -7,7 +7,8 @@
  *
  * Sizing follows the layout's own scale (public/data/meta.json): the sheet is
  * set so the widest printed line (fit.body = 19.76 ems in v1) just fills it,
- * at one type size for the whole mushaf. The line grid is 15 × 1.6 em.
+ * at one type size for the whole mushaf. The 15-line grid is tightened to
+ * 1.5 em only when height would otherwise shrink the type.
  */
 
 /* Cascade order matters: sheet sizing defines the custom properties that the

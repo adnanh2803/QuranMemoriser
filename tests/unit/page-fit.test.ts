@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest"
 import {
   baseFactorForWidth,
+  COMPACT_LINE_RATIO,
   centreBelowForPage,
+  DEFAULT_LINE_RATIO,
   gridExtrasEm,
+  isHeightBound,
   pageFitFontSize,
   SHEET_OVERHEAD_PX,
 } from "../../src/lib/features/mushaf/model/page-fit"
@@ -55,6 +58,25 @@ describe("pageFitFontSize", () => {
     expect(pageFitFontSize({ width: 0, height: 800, fitBody: FIT_BODY })).toBe(0)
     expect(pageFitFontSize({ width: 400, height: -1, fitBody: FIT_BODY })).toBe(0)
     expect(pageFitFontSize({ width: 400, height: 800, fitBody: 0 })).toBe(0)
+  })
+})
+
+describe("isHeightBound", () => {
+  it("leaves tall phones on the print's line grid", () => {
+    expect(isHeightBound({ width: 390, height: 844, fitBody: FIT_BODY })).toBe(false)
+  })
+
+  it("spots short phones where height, not the measure, limits the type", () => {
+    expect(isHeightBound({ width: 375, height: 667, fitBody: FIT_BODY })).toBe(true)
+    expect(isHeightBound({ width: 360, height: 640, fitBody: FIT_BODY })).toBe(true)
+  })
+
+  it("uses the tighter grid to reclaim height on a short phone", () => {
+    const input = { width: 375, height: 667, fitBody: FIT_BODY }
+    const standard = pageFitFontSize({ ...input, lineRatio: DEFAULT_LINE_RATIO })
+    const compact = pageFitFontSize({ ...input, lineRatio: COMPACT_LINE_RATIO })
+    expect(compact).toBeCloseTo(375 / (FIT_BODY * 0.72), 1)
+    expect(compact).toBeGreaterThan(standard)
   })
 })
 

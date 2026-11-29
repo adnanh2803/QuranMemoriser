@@ -36,7 +36,7 @@
   -webkit-text-stroke: 0.018em currentColor;
 }
 
-/* A shared opening keeps the normal 1.6em frame by tightening its own line
+/* A shared opening keeps one full frame high by tightening its own line
    spacing; the printed lines sit at the foot, above the folio. */
 .mushaf.has-opening {
   --m-line-ratio: 1.5;
@@ -59,7 +59,7 @@
 
 .m-line.m-opening .surah-decal {
   flex: 0 0 auto;
-  height: 1.6em;
+  height: var(--m-decal-h);
 }
 
 .m-line.m-basmalah {

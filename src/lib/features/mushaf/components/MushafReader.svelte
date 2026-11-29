@@ -17,8 +17,16 @@ import { AudioPlayer } from "../../audio/model/player.svelte"
 import type { BookmarkRepository } from "../data/bookmark-repository"
 import type { CommandContext, MushafRepository } from "../data/mushaf-repository"
 import type { PageFontRegistry } from "../data/page-fonts"
-import { centreBelowForPage, gridExtrasEm, pageFitFontSize } from "../model/page-fit"
+import {
+  COMPACT_LINE_RATIO,
+  centreBelowForPage,
+  DEFAULT_LINE_RATIO,
+  gridExtrasEm,
+  isHeightBound,
+  pageFitFontSize,
+} from "../model/page-fit"
 import { ReaderBookmarks } from "../model/reader-bookmarks.svelte"
+import { createReaderControls } from "../model/reader-controls.svelte"
 import { ReaderData } from "../model/reader-data.svelte"
 import { surahOfPage } from "../model/reader-helpers"
 import { keyTurn, ReaderNavigation, swipeTurn } from "../model/reader-navigation.svelte"
@@ -61,6 +69,9 @@ let loadError = $state<string | null>(null)
 let swipeOrigin: { x: number; y: number } | null = null
 let suppressTapUntil = 0
 
+// svelte-ignore state_referenced_locally - the dialog flags are reactive getters
+const controls = createReaderControls(() => menuOpen || navOpen || offlineAudioOpen)
+
 function setError(message: string): void {
   loadError = message
 }
@@ -97,12 +108,20 @@ const currentSurah = $derived(surahOfPage(surahs, current))
 const fitBody = $derived(meta?.fit.body ?? 19.76)
 const centreBelow = $derived(centreBelowForPage(current, meta?.fit.centreBelow ?? 0.55))
 /** Null until the stage has been measured; the sheet then uses its CSS fallback. */
+const fitInput = $derived(
+  stageWidth > 0 && stageHeight > 0 ? { width: stageWidth, height: stageHeight, fitBody } : null,
+)
+/** Tighten the line grid only when height, not the measure, limits the type. */
+const lineRatio = $derived(
+  fitInput !== null && isHeightBound({ ...fitInput, lineRatio: DEFAULT_LINE_RATIO })
+    ? COMPACT_LINE_RATIO
+    : DEFAULT_LINE_RATIO,
+)
 const pageSize = $derived(
-  stageWidth > 0 && stageHeight > 0
+  fitInput !== null
     ? pageFitFontSize({
-        width: stageWidth,
-        height: stageHeight,
-        fitBody,
+        ...fitInput,
+        lineRatio,
         extraEm: gridExtrasEm(data.chunks.get(current)?.lines ?? []),
       })
     : null,
@@ -120,6 +139,12 @@ $effect(() => {
   })
   observer.observe(el)
   return () => observer.disconnect()
+})
+
+// Dialogs keep the controls up; closing one starts the idle countdown again.
+$effect(() => {
+  controls.syncBlocked(menuOpen || navOpen || offlineAudioOpen)
+  return controls.stop
 })
 
 $effect(() => {
@@ -168,7 +193,17 @@ function turn(by: number): void {
 
 function onPagePointerDown(event: PointerEvent): void {
   if (listView || (event.pointerType === "mouse" && event.button !== 0)) return
+  if (!controls.visible && event.clientY <= controls.revealZone) {
+    controls.reveal()
+    swipeOrigin = null
+    return
+  }
+  controls.touch()
   swipeOrigin = { x: event.clientX, y: event.clientY }
+}
+
+function onPagePointerMove(event: PointerEvent): void {
+  if (!controls.visible && event.clientY <= controls.revealZone) controls.reveal()
 }
 
 function onPagePointerUp(event: PointerEvent): void {
@@ -190,6 +225,7 @@ function onKeydown(event: KeyboardEvent): void {
   ) {
     return
   }
+  controls.reveal()
   // The mushaf turns like the print: forward is to the left. Long jumps are
   // instant — animating across hundreds of sheets is a slow blur.
   const action = keyTurn(event)
@@ -215,11 +251,13 @@ function tapAyah(key: VerseKey, extend: boolean): void {
 }
 
 function openOfflineAudio(): void {
+  controls.reveal()
   menuOpen = false
   offlineAudioOpen = true
 }
 
 function openNav(): void {
+  controls.reveal()
   menuOpen = false
   navOpen = true
 }
@@ -240,12 +278,16 @@ function changeTheme(): void {
 >
   <ReaderMenu
     open={menuOpen}
+    visible={controls.visible}
     onClose={() => (menuOpen = false)}
-    onOpen={() => (menuOpen = true)}
+    onOpen={() => {
+      controls.reveal()
+      menuOpen = true
+    }}
     onOpenOfflineAudio={openOfflineAudio}
   />
 
-  {#if !menuOpen && !navOpen && !offlineAudioOpen}
+  {#if !menuOpen && !navOpen && !offlineAudioOpen && controls.visible}
     <button
       class="absolute top-[max(0.5rem,env(safe-area-inset-top))] left-[max(0.75rem,env(safe-area-inset-left))] z-20 flex h-10 w-10 items-center justify-center rounded-full text-ink-muted transition hover:bg-accent-soft hover:text-accent"
       onclick={changeTheme}
@@ -267,7 +309,7 @@ function changeTheme(): void {
     </button>
   {/if}
 
-  {#if !menuOpen && !navOpen && !offlineAudioOpen && currentSurah}
+  {#if !menuOpen && !navOpen && !offlineAudioOpen && controls.visible && currentSurah}
     <button
       class="absolute top-[max(0.5rem,env(safe-area-inset-top))] left-1/2 z-20 grid w-[min(28rem,calc(100%-7rem))] -translate-x-1/2 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 overflow-hidden rounded-full border border-hairline bg-surface/95 px-4 py-1.5 text-sm font-medium text-ink shadow-md backdrop-blur-md hover:transition-colors hover:duration-150 hover:bg-accent-soft hover:text-accent"
       onclick={openNav}
@@ -283,7 +325,8 @@ function changeTheme(): void {
   <main
     bind:this={viewport}
     onpointerdown={onPagePointerDown}
-    class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none bg-page pt-14"
+    onpointermove={onPagePointerMove}
+    class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none bg-page"
   >
     {#if loadError}
       <p class="mx-auto mt-6 max-w-xl rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800" role="alert">{loadError}</p>
@@ -303,6 +346,7 @@ function changeTheme(): void {
               chunk={data.chunks.get(current) ?? null}
               {fitBody}
               {centreBelow}
+              {lineRatio}
               fontSize={pageSize}
               {fonts}
               {selection}

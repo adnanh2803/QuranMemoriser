@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { revealControls } from "./helpers"
 
 test.use({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" })
 
@@ -7,10 +8,12 @@ test("shows one Mushaf page and slides between pages with a swipe", async ({ pag
   const pageOne = page.locator('.sheet[data-page="1"]')
   await expect(pageOne).toBeVisible()
   await expect(page.locator(".sheet")).toHaveCount(1)
+  await revealControls(page)
   await expect(page.getByRole("button", { name: "Show controls" })).toBeVisible()
   await page.getByRole("button", { name: "Show controls" }).click()
   await expect(page.getByRole("button", { name: "Close menu" })).toBeVisible()
   await page.getByRole("button", { name: "Close menu" }).click()
+  await revealControls(page)
   await expect(page.getByRole("button", { name: "Show controls" })).toBeVisible()
 
   const main = await page.locator("main").boundingBox()
@@ -192,6 +195,7 @@ test("shows the revelation mark beside surah names in navigation", async ({ page
   await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
   await expect(page.locator(".sheet .revelation-mark")).toHaveCount(0)
 
+  await revealControls(page)
   await page.getByRole("button", { name: /Current surah:/ }).click()
   const dialog = page.getByRole("dialog", { name: "Navigate" })
   await expect(dialog).toBeVisible()
@@ -231,6 +235,7 @@ test("scrolls the surah list to the current surah", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" })
   await page.waitForSelector('.sheet[data-page="100"] .mushaf.ready')
 
+  await revealControls(page)
   await page.getByRole("button", { name: /Current surah:/ }).click()
   const dialog = page.getByRole("dialog", { name: "Navigate" })
   await expect(dialog).toBeVisible()
@@ -293,4 +298,59 @@ test("keeps the selection dock at the bottom of a short window", async ({ page }
   if (!box) throw new Error("Selection dock was not laid out")
   expect(box.y).toBeGreaterThan(height / 2)
   expect(box.y + box.height).toBeLessThanOrEqual(height)
+})
+
+test("hides the overlay controls after reading starts and reveals them from the top", async ({
+  page,
+}) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+
+  const theme = page.getByRole("button", { name: "Change theme" })
+  const surah = page.getByRole("button", { name: /Current surah:/ })
+  const menu = page.getByRole("button", { name: "Show controls" })
+  await expect(theme).toBeVisible()
+  await expect(surah).toBeVisible()
+  await expect(menu).toBeVisible()
+
+  await expect(theme).toBeHidden({ timeout: 5000 })
+  await expect(surah).toBeHidden()
+  await expect(menu).toBeHidden()
+
+  await revealControls(page)
+  await expect(theme).toBeVisible()
+  await expect(surah).toBeVisible()
+  await expect(menu).toBeVisible()
+})
+
+test("tightens the line grid on a short phone without clipping", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.addInitScript(() => localStorage.setItem("qm.page", "100"))
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="100"] .mushaf.ready')
+
+  const result = await page.locator('.sheet[data-page="100"]').evaluate((sheet) => {
+    const mushaf = sheet.querySelector<HTMLElement>(".mushaf")
+    const stage = document.querySelector<HTMLElement>(".page-stage")
+    const main = document.querySelector<HTMLElement>("main")
+    if (!mushaf || !stage || !main) return null
+    const box = stage.getBoundingClientRect()
+    const words = [...mushaf.querySelectorAll<HTMLElement>(".m-word")]
+    return {
+      ratio: sheet.style.getPropertyValue("--m-line-ratio").trim(),
+      padTop: getComputedStyle(main).paddingTop,
+      stageHeight: box.height,
+      fontSize: Number.parseFloat(getComputedStyle(mushaf).fontSize),
+      clipped: words.filter((word) => {
+        const rect = word.getBoundingClientRect()
+        return rect.top < box.top - 1 || rect.bottom > box.bottom + 1
+      }).length,
+    }
+  })
+  expect(result).not.toBeNull()
+  expect(result?.ratio).toBe("1.5")
+  expect(result?.padTop).toBe("0px")
+  expect(result?.stageHeight).toBeCloseTo(667, 0)
+  expect(result?.fontSize).toBeGreaterThan(26)
+  expect(result?.clipped).toBe(0)
 })
