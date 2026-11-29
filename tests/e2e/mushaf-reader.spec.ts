@@ -37,6 +37,28 @@ test("shows one Mushaf page and slides between pages with a swipe", async ({ pag
   await expect(page.locator(".sheet")).toHaveCount(1)
 })
 
+test("frames the surah header with the traced decal", async ({ page }) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+
+  const header = page.locator('.sheet[data-page="1"] .m-surah')
+  await expect(header.locator(".surah-decal svg path")).toHaveAttribute("d", /^M/)
+  await expect(header.locator(".surah-decal svg text")).toHaveCount(0)
+  await expect(header.locator(".surah-title .ph-surah")).toBeVisible()
+
+  const line = await header.boundingBox()
+  const decal = await header.locator(".surah-decal").boundingBox()
+  const name = await header.locator(".ph-surah").boundingBox()
+  expect(line).not.toBeNull()
+  expect(decal).not.toBeNull()
+  expect(name).not.toBeNull()
+  if (!line || !decal || !name) throw new Error("Surah header was not laid out")
+  expect(decal.height).toBeLessThanOrEqual(line.height + 1)
+  // The name must sit inside the frame, not over the ruled border.
+  expect(name.x).toBeGreaterThanOrEqual(decal.x + decal.width * 0.15)
+  expect(name.x + name.width).toBeLessThanOrEqual(decal.x + decal.width * 0.85)
+})
+
 test("shows the revelation mark beside surah names in navigation", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" })
   await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')

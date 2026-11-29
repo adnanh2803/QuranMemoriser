@@ -26,6 +26,7 @@ const arabicNumber = new Intl.NumberFormat("ar-EG")
     strokeContinuedBefore,
   } from "../model/word-decorations"
   import type { WordLedger } from "../data/word-ledger"
+  import SurahDecal from "./SurahDecal.svelte"
   import SurahTitle from "./SurahTitle.svelte"
 
   interface Props {
@@ -258,7 +259,7 @@ const arabicNumber = new Intl.NumberFormat("ar-EG")
             <!-- Every surah the page opens gets its name; a mid-page opening is
                  marked only here, since the running head carries no surah. -->
             <div class="m-line m-surah">
-              <SurahTitle surah={line.surah} />
+              <SurahDecal><SurahTitle surah={line.surah} /></SurahDecal>
             </div>
           {:else if line.kind === "opening"}
             <!-- A surah whose basmalah fills the page's first line: its name

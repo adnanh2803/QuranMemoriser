@@ -48,6 +48,7 @@ When a component approaches 300 lines, extract presentational children into `com
 - Arabic preview text uses `dir="rtl"` and the calligraphic font stack (Amiri, Noto Naskh Arabic, Scheherazade New)
 - Arabic glyphs have tall ascenders and descenders — never clip vertically with `overflow: hidden` + small `line-height`; use `max-height` with `line-height: 1.6+` or let text wrap
 - Surah numbers and Arabic names in navigation rows stay plain text: no badge, pill, background, or border. The active row is marked by its background and accented names.
+- Surah headers on the Mushaf page use the traced ornamental frame; the surah name stays live text, never baked into the SVG.
 
 ### Colors
 
