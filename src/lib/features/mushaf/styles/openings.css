@@ -36,21 +36,22 @@
   -webkit-text-stroke: 0.018em currentColor;
 }
 
-/* A surah that begins at the top of a page: the name keeps its framed band
-   on the right and the basmalah sits beside it on the same printed line. */
+/* A surah that begins at the top of a page: the framed name sits above the
+   basmalah, as in the print, with both on the page's first line. */
 .m-line.m-opening {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  flex-direction: column;
   align-items: center;
-  column-gap: 0.2em;
-  padding-inline: 0.15em;
+  justify-content: center;
+  gap: 0.05em;
+  height: auto;
+  min-height: var(--m-line-h);
   line-height: 1;
+  padding-block: 0.02em;
 }
 
-/* In RTL the first column is the right-hand one: name frame first, then the
-   basmalah centred in the space that remains up to the margin. */
 .m-line.m-opening .surah-decal {
-  grid-column: 1;
+  flex: 0 0 auto;
+  height: 1.05em;
 }
 
 .surah-title--compact {
@@ -59,7 +60,7 @@
 }
 
 .m-line.m-opening .ph-surah {
-  font-size: clamp(1.5rem, calc(100cqw * 0.0225), 2rem);
+  font-size: 0.7em;
   line-height: 1;
   transform: scaleX(1.12);
 }
@@ -94,16 +95,11 @@
   transform: translateX(0.75em);
 }
 
-/* The opening basmalah shares its line with a framed name, so it is set a
-   little smaller to keep its wide QCF advance inside the margin. */
+/* The framed name and basmalah share one printed line, so the basmalah is set
+   a little smaller to leave room for both. */
 .m-line.m-opening .m-basmalah-run {
-  grid-column: 2;
-  justify-self: center;
-  font-size: 0.6em;
+  font-size: 0.8em;
   line-height: 1;
-  /* The QCF run's opening flourish hangs left of its advance box; this keeps
-     its ink clear of the margin without crowding the framed name. */
-  transform: translateX(0.5em);
 }
 
 /* Give the first ayah a little breathing room below the bismillah. */

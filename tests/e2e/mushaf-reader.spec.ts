@@ -98,7 +98,7 @@ test("frames a full-page surah opening without stretching its ornaments", async 
   expect(decal.width / decal.height).toBeCloseTo(742 / 223, 2)
 })
 
-test("frames surahs whose name shares the first line with a basmalah", async ({ page }) => {
+test("stacks the framed surah name above its basmalah", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("qm.page", "77"))
   await page.goto("/", { waitUntil: "domcontentloaded" })
   await page.waitForSelector('.sheet[data-page="77"] .mushaf.ready')
@@ -110,8 +110,8 @@ test("frames surahs whose name shares the first line with a basmalah", async ({ 
   await expect(opening.locator(".ph-surah")).not.toBeEmpty()
   await expect(opening.locator(".m-basmalah-run")).toBeVisible()
 
-  // The compact frame keeps the traced ratio on phones, and both halves of
-  // the shared line stay inside the measure.
+  // The compact frame keeps the traced ratio on phones; it sits above the
+  // basmalah and the whole stack stays inside the measure.
   await expect(opening.locator(".surah-decal__standard")).toBeVisible()
   await expect(opening.locator(".surah-decal__wide")).toBeHidden()
   const line = await opening.boundingBox()
@@ -132,6 +132,7 @@ test("frames surahs whose name shares the first line with a basmalah", async ({ 
   }
   expect(name.x).toBeGreaterThan(decal.x)
   expect(name.x + name.width).toBeLessThan(decal.x + decal.width)
+  expect(decal.y + decal.height).toBeLessThanOrEqual(basmalah.y + 1)
 })
 
 test("shows the revelation mark beside surah names in navigation", async ({ page }) => {
