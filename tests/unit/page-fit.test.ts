@@ -95,9 +95,9 @@ describe("centreBelowForPage", () => {
     expect(centreBelowForPage(2, 0.55)).toBe(0.75)
   })
 
-  it("keeps the configured threshold elsewhere", () => {
-    expect(centreBelowForPage(3, 0.55)).toBe(0.55)
-    expect(centreBelowForPage(604, 0.55)).toBe(0.55)
+  it("justifies every line after the opening folios", () => {
+    expect(centreBelowForPage(3, 0.55)).toBe(0)
+    expect(centreBelowForPage(604, 0.55)).toBe(0)
   })
 })
 

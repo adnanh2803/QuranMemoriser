@@ -56,11 +56,12 @@ export function baseFactorForWidth(width: number): number {
 /**
  * The opening folios are printed with every ayah line centred. Their longest
  * line is about 9.4 ems; the threshold is high enough to keep the middle lines
- * centred under either the roomy or the tighter mobile measure. The generic
- * 0.55 threshold would pull them out to both margins.
+ * centred under either the roomy or the tighter mobile measure. Every later
+ * folio is justified, so its words are spread across the full measure with no
+ * blank gap at the start of a row. Zero disables centring in `settleLines`.
  */
 export function centreBelowForPage(page: number, configured: number): number {
-  return page <= 2 ? 0.75 : configured
+  return page <= 2 ? Math.max(configured, 0.75) : 0
 }
 
 /** The type size in px, or 0 when the measurements are not usable yet. */

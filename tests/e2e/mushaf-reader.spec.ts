@@ -285,6 +285,37 @@ test("centres every ayah line on the opening folios", async ({ page }) => {
   }
 })
 
+test("justifies every ayah line after the opening folios", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.keyboard.press("End")
+  await page.waitForSelector('.sheet[data-page="604"] .mushaf.ready')
+
+  const lines = await page.locator('.sheet[data-page="604"]').evaluate((sheet) => {
+    return [...sheet.querySelectorAll<HTMLElement>(".m-line.m-ayah")].map((line, index) => {
+      const words = [...line.querySelectorAll<HTMLElement>(".m-word")]
+      const first = words[0]?.getBoundingClientRect()
+      const last = words[words.length - 1]?.getBoundingClientRect()
+      if (!first || !last) return { index: index + 1, short: true, rightGap: 0, leftGap: 0 }
+      const box = line.getBoundingClientRect()
+      const style = getComputedStyle(line)
+      return {
+        index: index + 1,
+        short: line.classList.contains("m-short"),
+        rightGap: box.right - Number.parseFloat(style.paddingRight) - first.right,
+        leftGap: last.left - box.left - Number.parseFloat(style.paddingLeft),
+      }
+    })
+  })
+
+  expect(lines.length).toBeGreaterThan(0)
+  for (const line of lines) {
+    expect(line.short, `line ${line.index} centred`).toBe(false)
+    expect(Math.abs(line.rightGap), `line ${line.index} right gap`).toBeLessThan(1.5)
+    expect(Math.abs(line.leftGap), `line ${line.index} left gap`).toBeLessThan(1.5)
+  }
+})
+
 test("keeps the selection dock at the bottom of a short window", async ({ page }) => {
   const height = 600
   await page.setViewportSize({ width: 900, height })

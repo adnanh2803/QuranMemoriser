@@ -22,7 +22,11 @@ describe("shouldCentreLine", () => {
     expect(shouldCentreLine({ ...base, width: 50, em: 60 })).toBe(false)
   })
 
-  it("always centres a single-word short line", () => {
+  it("never centres when the threshold is disabled", () => {
+    expect(shouldCentreLine({ ...base, width: 10, words: 1, em: 60, centreBelow: 0 })).toBe(false)
+  })
+
+  it("always centres a single-word short opening line", () => {
     expect(shouldCentreLine({ ...base, width: 10, words: 1, em: 60 })).toBe(true)
   })
 })

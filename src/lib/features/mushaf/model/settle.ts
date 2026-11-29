@@ -2,11 +2,11 @@
  * Settling a sheet's lines against the measure.
  *
  * The QCF v1 type scale (fit.body = 19.76 ems) sizes the sheet so the widest
- * printed line just fills it; most lines then justify by spreading the
- * leftover space between the words, exactly as the mushaf is set. Two ends are
- * settled at runtime: a handful of lines drawn wider than the rest shrink a
- * hair, and a line well short of the measure is centred rather than pulled
- * out to both margins.
+ * printed line just fills it; every line outside the opening folios then
+ * justifies by spreading the leftover space between the words, exactly as the
+ * user reads the mushaf. Two ends are settled at runtime: a handful of lines
+ * drawn wider than the rest shrink a hair, and the opening folios keep their
+ * printed centred setting.
  *
  * Adapted from the proven layout logic of Quran-On-Web (MIT licence).
  */
@@ -18,7 +18,7 @@ export function shrinkPercent(width: number, avail: number): string {
   return `${((avail / width) * 99.5).toFixed(3)}%`
 }
 
-/** Whether a short line can be centred without pushing its gaps past the measure. */
+/** Whether a short opening-folio line can be centred without overflowing. */
 export function shouldCentreLine(input: {
   width: number
   avail: number
@@ -128,8 +128,8 @@ export function settleLines(box: HTMLElement, centreBelow: number): boolean {
 
     line.style.fontSize = ""
 
-    // Centre a line short of the measure — but only while the gaps centring
-    // opens still fit; otherwise it is justified like every other line.
+    // Centre only the opening folios, and only while their centring gaps fit.
+    // A zero threshold makes every later folio justify to both margins.
     if (em < 0) em = Number.parseFloat(getComputedStyle(box).fontSize) || 0
     const centre = shouldCentreLine({
       width,
