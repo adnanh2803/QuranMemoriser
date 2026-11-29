@@ -29,8 +29,6 @@ let { index, title, hero, revelation, side, preview, active = false, onClick }: 
   aria-current={active ? "true" : undefined}
   onclick={onClick}
 >
-  <span class="nav-item__index">{index}</span>
-
   <div class="nav-item__body">
     <div class="nav-item__title-row">
       {#if hero}
@@ -43,7 +41,9 @@ let { index, title, hero, revelation, side, preview, active = false, onClick }: 
           />
         {/if}
         <span class="nav-item__title">{title}</span>
+        <span class="nav-item__index">{index}</span>
       {:else}
+        <span class="nav-item__index">{index}</span>
         <span class="nav-item__title">{title}</span>
         {#if revelation}
           <RevelationMark
