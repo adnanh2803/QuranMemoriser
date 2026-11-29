@@ -1,236 +1,247 @@
-<script lang="ts" module>
-/** Arabic-Indic numerals for the folio, as the print. */
-const arabicNumber = new Intl.NumberFormat("ar-EG")
-</script>
-
 <!--
-  One mushaf sheet: the paper, its running head, the printed lines and the
-  folio. The shell reserves the sheet's height (its line count on the 15-line
-  grid); the lines are drawn once the page's chunk and its own QCF font are
-  in, and settled against the measure before they are shown.
+  One mushaf sheet: the paper, its running head and the printed lines. The
+  shell reserves the sheet's height (its line count on the 15-line grid); the
+  lines are drawn once the page's chunk and its own QCF font are in, and
+  settled against the measure before they are shown.
 -->
 <script lang="ts">
-  import type { MushafWord, PageChunk, VerseKey } from "../../../domain/schemas"
-  import type { WordRangeBookmark } from "../data/bookmark-repository"
-  import type { PageFontRegistry } from "../data/page-fonts"
-  import type { WordIdentity } from "../data/mushaf-repository"
-  import type { RunCandidate, SelectionEngine, WordRef } from "../model/selection.svelte"
-  import { SheetRenderSession } from "../model/sheet-render"
-  import {
-    endsRun,
-    isAyahEnd,
-    isPendingRef,
-    refInRanges,
-    startsRun,
-    strokeContinuedAfter,
-    strokeContinuedBefore,
-  } from "../model/word-decorations"
-  import type { WordLedger } from "../data/word-ledger"
-  import SurahDecal from "./SurahDecal.svelte"
-  import SurahTitle from "./SurahTitle.svelte"
+import type { MushafWord, PageChunk, VerseKey } from "../../../domain/schemas"
+import type { WordRangeBookmark } from "../data/bookmark-repository"
+import type { WordIdentity } from "../data/mushaf-repository"
+import type { PageFontRegistry } from "../data/page-fonts"
+import type { WordLedger } from "../data/word-ledger"
+import type { RunCandidate, SelectionEngine, WordRef } from "../model/selection.svelte"
+import { SheetRenderSession } from "../model/sheet-render"
+import {
+  endsRun,
+  isAyahEnd,
+  isPendingRef,
+  refInRanges,
+  startsRun,
+  strokeContinuedAfter,
+  strokeContinuedBefore,
+} from "../model/word-decorations"
+import SurahDecal from "./SurahDecal.svelte"
+import SurahTitle from "./SurahTitle.svelte"
 
-  interface Props {
-    page: number
-    chunk: PageChunk | null
-    fitBody: number
-    centreBelow: number
-    /** Measured page size in px; null until the stage has been measured. */
-    fontSize: number | null
-    fonts: PageFontRegistry
-    selection: SelectionEngine
-    /** Slot indexes within verses, for word-granular selection. */
-    ledger: WordLedger | null
-    bookmarkedKeys: VerseKey[]
-    bookmarkedWordRanges: WordRangeBookmark[]
-    onSelect: (candidate: RunCandidate, extend: boolean) => void
-  }
+interface Props {
+  page: number
+  chunk: PageChunk | null
+  fitBody: number
+  centreBelow: number
+  /** Measured page size in px; null until the stage has been measured. */
+  fontSize: number | null
+  fonts: PageFontRegistry
+  selection: SelectionEngine
+  /** Slot indexes within verses, for word-granular selection. */
+  ledger: WordLedger | null
+  bookmarkedKeys: VerseKey[]
+  bookmarkedWordRanges: WordRangeBookmark[]
+  onSelect: (candidate: RunCandidate, extend: boolean) => void
+}
 
-  let { page, chunk, fitBody, centreBelow, fontSize, fonts, selection, ledger, bookmarkedKeys, bookmarkedWordRanges, onSelect }: Props = $props()
-  const bookmarkedSet = $derived(new Set(bookmarkedKeys))
-  const sheetStyle = $derived(
-    `--m-fit-body:${fitBody};${fontSize !== null ? ` --m-size:${fontSize}px;` : ""}`,
-  )
+let {
+  page,
+  chunk,
+  fitBody,
+  centreBelow,
+  fontSize,
+  fonts,
+  selection,
+  ledger,
+  bookmarkedKeys,
+  bookmarkedWordRanges,
+  onSelect,
+}: Props = $props()
+const bookmarkedSet = $derived(new Set(bookmarkedKeys))
+const hasOpening = $derived(chunk?.lines.some((line) => line.kind === "opening") ?? false)
+const sheetStyle = $derived(
+  `--m-fit-body:${fitBody};${fontSize !== null ? ` --m-size:${fontSize}px;` : ""}`,
+)
 
-  let box = $state<HTMLDivElement | null>(null)
-  let bookmarkLayer = $state<HTMLDivElement | null>(null)
-  let ready = $state(false)
-  /** Overlays may paint once the face is usable, or has definitely failed. */
-  let overlayReady = $state(false)
-  let session: SheetRenderSession | null = null
-  let longPressTimer: ReturnType<typeof setTimeout> | null = null
-  let longPressOrigin: { x: number; y: number } | null = null
-  let longPressFired = false
+let box = $state<HTMLDivElement | null>(null)
+let bookmarkLayer = $state<HTMLDivElement | null>(null)
+let ready = $state(false)
+/** Overlays may paint once the face is usable, or has definitely failed. */
+let overlayReady = $state(false)
+let session: SheetRenderSession | null = null
+let longPressTimer: ReturnType<typeof setTimeout> | null = null
+let longPressOrigin: { x: number; y: number } | null = null
+let longPressFired = false
 
-  $effect(() => {
-    if (!chunk) {
-      session?.stop()
-      session = null
-      ready = false
-      overlayReady = false
-      return
-    }
+$effect(() => {
+  if (!chunk) {
     session?.stop()
+    session = null
     ready = false
     overlayReady = false
-    const controller = new SheetRenderSession({
-      box: () => box,
-      bookmarkLayer: () => bookmarkLayer,
-      page,
-      fonts,
-      centreBelow,
-      onBusy: () => {
-        ready = false
-      },
-      onFontSettled: () => {
-        overlayReady = true
-      },
-      onReady: () => {
-        ready = true
-        overlayReady = true
-      },
-      continuedAfter: (el) => strokeContinuedAfter(refOf(el), selection.run),
-    })
-    session = controller
-    controller.start()
-    return () => {
-      controller.stop()
-      if (session === controller) session = null
-    }
-  })
-
-  // The settle ratio (line width over measure) survives a resize; re-run to
-  // re-derive the shrunk percentages and the short-line threshold. Ignore the
-  // observer's first delivery, which only reports the initial observation.
-  $effect(() => {
-    const el = box
-    if (!el || !chunk) return
-    let first = true
-    const observer = new ResizeObserver(() => {
-      if (first) {
-        first = false
-        return
-      }
-      session?.resettle()
-    })
-    observer.observe(el)
-    return () => observer.disconnect()
-  })
-
-  $effect(() => {
-    void selection.run
-    void selection.size
-    void selection.pending
-    if (!overlayReady) return
-    session?.refreshSelection()
-  })
-
-  $effect(() => {
-    void bookmarkedKeys
-    void bookmarkedWordRanges
-    void bookmarkLayer
-    if (!overlayReady) return
-    session?.refreshBookmarks()
-  })
-
-  const wordIdentity = (word: MushafWord): WordIdentity => ({
-    surah: word.s,
-    ayah: word.a,
+    return
+  }
+  session?.stop()
+  ready = false
+  overlayReady = false
+  const controller = new SheetRenderSession({
+    box: () => box,
+    bookmarkLayer: () => bookmarkLayer,
     page,
-    glyph: word.g,
+    fonts,
+    centreBelow,
+    onBusy: () => {
+      ready = false
+    },
+    onFontSettled: () => {
+      overlayReady = true
+    },
+    onReady: () => {
+      ready = true
+      overlayReady = true
+    },
+    continuedAfter: (el) => strokeContinuedAfter(refOf(el), selection.run),
   })
+  session = controller
+  controller.start()
+  return () => {
+    controller.stop()
+    if (session === controller) session = null
+  }
+})
 
-  const tapWord = (word: MushafWord) => (event: MouseEvent) => {
-    if (longPressFired) {
-      longPressFired = false
+// The settle ratio (line width over measure) survives a resize; re-run to
+// re-derive the shrunk percentages and the short-line threshold. Ignore the
+// observer's first delivery, which only reports the initial observation.
+$effect(() => {
+  const el = box
+  if (!el || !chunk) return
+  let first = true
+  const observer = new ResizeObserver(() => {
+    if (first) {
+      first = false
       return
     }
-    event.stopPropagation()
-    // Tapping a word selects its verse from the first word through it; the
-    // verse-end medallion is the last slot, so it selects the whole verse.
-    // Shift-tap, Ctrl/Cmd+click or a long press extends the run instead.
-    onSelect({ kind: "word", word: wordIdentity(word) }, event.shiftKey || event.ctrlKey || event.metaKey)
-  }
+    session?.resettle()
+  })
+  observer.observe(el)
+  return () => observer.disconnect()
+})
 
-  function beginLongPress(word: MushafWord, event: PointerEvent): void {
-    if (event.pointerType === "mouse") return
-    stopLongPress()
+$effect(() => {
+  void selection.run
+  void selection.size
+  void selection.pending
+  if (!overlayReady) return
+  session?.refreshSelection()
+})
+
+$effect(() => {
+  void bookmarkedKeys
+  void bookmarkedWordRanges
+  void bookmarkLayer
+  if (!overlayReady) return
+  session?.refreshBookmarks()
+})
+
+const wordIdentity = (word: MushafWord): WordIdentity => ({
+  surah: word.s,
+  ayah: word.a,
+  page,
+  glyph: word.g,
+})
+
+const tapWord = (word: MushafWord) => (event: MouseEvent) => {
+  if (longPressFired) {
     longPressFired = false
-    longPressOrigin = { x: event.clientX, y: event.clientY }
-    longPressTimer = setTimeout(() => {
-      longPressTimer = null
-      longPressOrigin = null
-      longPressFired = true
-      // The touch equivalent of shift-tap: extend the run through the word.
-      onSelect({ kind: "word", word: wordIdentity(word) }, true)
-    }, 450)
+    return
   }
+  event.stopPropagation()
+  // Tapping a word selects its verse from the first word through it; the
+  // verse-end medallion is the last slot, so it selects the whole verse.
+  // Shift-tap, Ctrl/Cmd+click or a long press extends the run instead.
+  onSelect(
+    { kind: "word", word: wordIdentity(word) },
+    event.shiftKey || event.ctrlKey || event.metaKey,
+  )
+}
 
-  function moveLongPress(event: PointerEvent): void {
-    const origin = longPressOrigin
-    if (!origin) return
-    if (Math.abs(event.clientX - origin.x) > 12 || Math.abs(event.clientY - origin.y) > 12) {
-      stopLongPress()
-    }
-  }
-
-  function endLongPress(): void {
-    stopLongPress()
-    if (longPressFired) setTimeout(() => (longPressFired = false), 0)
-  }
-
-  function stopLongPress(): void {
-    if (longPressTimer) clearTimeout(longPressTimer)
+function beginLongPress(word: MushafWord, event: PointerEvent): void {
+  if (event.pointerType === "mouse") return
+  stopLongPress()
+  longPressFired = false
+  longPressOrigin = { x: event.clientX, y: event.clientY }
+  longPressTimer = setTimeout(() => {
     longPressTimer = null
     longPressOrigin = null
-  }
+    longPressFired = true
+    // The touch equivalent of shift-tap: extend the run through the word.
+    onSelect({ kind: "word", word: wordIdentity(word) }, true)
+  }, 450)
+}
 
-  const isEnd = (word: MushafWord): boolean => isAyahEnd(word.e)
-  const wordRef = (word: MushafWord): WordRef | null => {
-    const index = ledger?.wordIndex(`${page}:${word.g}`)
-    return index === undefined ? null : { surah: word.s, ayah: word.a, word: index }
+function moveLongPress(event: PointerEvent): void {
+  const origin = longPressOrigin
+  if (!origin) return
+  if (Math.abs(event.clientX - origin.x) > 12 || Math.abs(event.clientY - origin.y) > 12) {
+    stopLongPress()
   }
-  const isSelected = (word: MushafWord): boolean => {
-    const ref = wordRef(word)
-    return ref !== null && selection.isWordSelected(ref)
-  }
-  const isBookmarked = (word: MushafWord): boolean =>
-    bookmarkedSet.has(`${word.s}:${word.a}` as VerseKey)
-  const isWordBookmarked = (word: MushafWord): boolean =>
-    refInRanges(wordRef(word), bookmarkedWordRanges)
+}
 
-  /** The first saved word of each printed line: where a strip segment begins. */
-  const isBookmarkStart = (words: MushafWord[], index: number): boolean =>
-    startsRun(words, index, (word) => isBookmarked(word) || isWordBookmarked(word))
+function endLongPress(): void {
+  stopLongPress()
+  if (longPressFired) setTimeout(() => (longPressFired = false), 0)
+}
 
-  /** The word a tap has marked as the selection's start, waiting for the end. */
-  const isPending = (word: MushafWord): boolean => isPendingRef(wordRef(word), selection.pending)
-  const isSelectedStart = (words: MushafWord[], index: number): boolean =>
-    startsRun(words, index, isSelected)
-  const isSelectedEnd = (words: MushafWord[], index: number): boolean =>
-    endsRun(words, index, isSelected)
-  const isPageFirstWord = (word: MushafWord): boolean => {
-    const firstLine = chunk?.lines.find((line) => line.kind === "words")
-    return firstLine?.kind === "words" && firstLine.words[0] === word
-  }
-  const isPageLastWord = (word: MushafWord): boolean => {
-    const lastLine = [...(chunk?.lines ?? [])].reverse().find((line) => line.kind === "words")
-    return lastLine?.kind === "words" && lastLine.words.at(-1) === word
-  }
-  /** The stroke reaches back past this page: the run began on an earlier
-   * one, so the page's first bar lands square on the line's start edge. A
-   * selection that merely begins at the page's first word stays a pill. */
-  const isStrokeContinuedBefore = (ref: WordRef | null): boolean =>
-    strokeContinuedBefore(ref, selection.run)
-  /** The stroke runs on past this page: the run ends on a later one, so the
-   * page's last bar reaches square to the line's end edge. */
-  const isStrokeContinuedAfter = (ref: WordRef | null): boolean =>
-    strokeContinuedAfter(ref, selection.run)
-  /** A word's ref from its painted element, for the geometry passes. */
-  const refOf = (el: HTMLElement): WordRef | null => {
-    const g = el.dataset.g
-    if (g === undefined) return null
-    return wordRef({ g, s: Number(el.dataset.s), a: Number(el.dataset.a) })
-  }
+function stopLongPress(): void {
+  if (longPressTimer) clearTimeout(longPressTimer)
+  longPressTimer = null
+  longPressOrigin = null
+}
+
+const isEnd = (word: MushafWord): boolean => isAyahEnd(word.e)
+const wordRef = (word: MushafWord): WordRef | null => {
+  const index = ledger?.wordIndex(`${page}:${word.g}`)
+  return index === undefined ? null : { surah: word.s, ayah: word.a, word: index }
+}
+const isSelected = (word: MushafWord): boolean => {
+  const ref = wordRef(word)
+  return ref !== null && selection.isWordSelected(ref)
+}
+const isBookmarked = (word: MushafWord): boolean =>
+  bookmarkedSet.has(`${word.s}:${word.a}` as VerseKey)
+const isWordBookmarked = (word: MushafWord): boolean =>
+  refInRanges(wordRef(word), bookmarkedWordRanges)
+
+/** The first saved word of each printed line: where a strip segment begins. */
+const isBookmarkStart = (words: MushafWord[], index: number): boolean =>
+  startsRun(words, index, (word) => isBookmarked(word) || isWordBookmarked(word))
+
+/** The word a tap has marked as the selection's start, waiting for the end. */
+const isPending = (word: MushafWord): boolean => isPendingRef(wordRef(word), selection.pending)
+const isSelectedStart = (words: MushafWord[], index: number): boolean =>
+  startsRun(words, index, isSelected)
+const isSelectedEnd = (words: MushafWord[], index: number): boolean =>
+  endsRun(words, index, isSelected)
+const isPageFirstWord = (word: MushafWord): boolean => {
+  const firstLine = chunk?.lines.find((line) => line.kind === "words")
+  return firstLine?.kind === "words" && firstLine.words[0] === word
+}
+const isPageLastWord = (word: MushafWord): boolean => {
+  const lastLine = [...(chunk?.lines ?? [])].reverse().find((line) => line.kind === "words")
+  return lastLine?.kind === "words" && lastLine.words.at(-1) === word
+}
+/** The stroke reaches back past this page: the run began on an earlier
+ * one, so the page's first bar lands square on the line's start edge. A
+ * selection that merely begins at the page's first word stays a pill. */
+const isStrokeContinuedBefore = (ref: WordRef | null): boolean =>
+  strokeContinuedBefore(ref, selection.run)
+/** The stroke runs on past this page: the run ends on a later one, so the
+ * page's last bar reaches square to the line's end edge. */
+const isStrokeContinuedAfter = (ref: WordRef | null): boolean =>
+  strokeContinuedAfter(ref, selection.run)
+/** A word's ref from its painted element, for the geometry passes. */
+const refOf = (el: HTMLElement): WordRef | null => {
+  const g = el.dataset.g
+  if (g === undefined) return null
+  return wordRef({ g, s: Number(el.dataset.s), a: Number(el.dataset.a) })
+}
 </script>
 
 <section
@@ -248,6 +259,7 @@ const arabicNumber = new Intl.NumberFormat("ar-EG")
       class="mushaf"
       class:ready
       class:opening-folio={page <= 2}
+      class:has-opening={hasOpening}
       bind:this={box}
       style="font-family:'{fonts.familyFor(page)}';"
       aria-hidden="true"
@@ -262,11 +274,11 @@ const arabicNumber = new Intl.NumberFormat("ar-EG")
               <SurahDecal><SurahTitle surah={line.surah} /></SurahDecal>
             </div>
           {:else if line.kind === "opening"}
-            <!-- A surah whose basmalah fills the page's first line: the framed
-                 name sits above it, so every surah gets the traced decal
-                 without adding a printed line to the 15-line grid. -->
+            <!-- A surah whose basmalah fills the page's first line: the same
+                 traced frame as a standard surah, with the name stacked above
+                 the basmalah so no printed line is added to the 15-line grid. -->
             <div class="m-line m-opening">
-              <SurahDecal compact><SurahTitle surah={line.surah} compact /></SurahDecal>
+              <SurahDecal><SurahTitle surah={line.surah} /></SurahDecal>
               <span class="m-basmalah-run">{line.glyphs.split("|").join(" ")}</span>
             </div>
           {:else if line.kind === "basmalah"}
@@ -322,8 +334,4 @@ const arabicNumber = new Intl.NumberFormat("ar-EG")
       </div>
     {/if}
   </div>
-
-  <footer class="sheet-foot">
-    <span class="folio">{arabicNumber.format(page)}</span>
-  </footer>
 </section>

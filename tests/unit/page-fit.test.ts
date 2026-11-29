@@ -4,29 +4,31 @@ import {
   centreBelowForPage,
   gridExtrasEm,
   pageFitFontSize,
+  SHEET_OVERHEAD_PX,
 } from "../../src/lib/features/mushaf/model/page-fit"
 
 const FIT_BODY = 19.76
 const GRID_HEIGHT = 15 * 1.6
+const OVERHEAD = SHEET_OVERHEAD_PX
 
 describe("pageFitFontSize", () => {
   it("uses a tighter measure and larger glyphs on a phone", () => {
     const size = pageFitFontSize({ width: 390, height: 788, fitBody: FIT_BODY })
     expect(size).toBeCloseTo(390 / (FIT_BODY * 0.72), 1)
     expect(size).toBeGreaterThan(390 / (FIT_BODY * 0.82))
-    expect(size * GRID_HEIGHT).toBeLessThan(788 - 56)
+    expect(size * GRID_HEIGHT).toBeLessThan(788 - OVERHEAD)
   })
 
   it("caps the size by stage height on a tablet", () => {
     const size = pageFitFontSize({ width: 768, height: 968, fitBody: FIT_BODY })
-    expect(size).toBeCloseTo((968 - 56) / GRID_HEIGHT, 1)
-    expect(size * GRID_HEIGHT + 56).toBeLessThanOrEqual(968)
+    expect(size).toBeCloseTo((968 - OVERHEAD) / GRID_HEIGHT, 1)
+    expect(size * GRID_HEIGHT + OVERHEAD).toBeLessThanOrEqual(968)
   })
 
   it("caps the size by stage height on a desktop window", () => {
     const size = pageFitFontSize({ width: 1440, height: 844, fitBody: FIT_BODY })
-    expect(size).toBeCloseTo((844 - 56) / GRID_HEIGHT, 1)
-    expect(size * GRID_HEIGHT + 56).toBeLessThanOrEqual(844)
+    expect(size).toBeCloseTo((844 - OVERHEAD) / GRID_HEIGHT, 1)
+    expect(size * GRID_HEIGHT + OVERHEAD).toBeLessThanOrEqual(844)
   })
 
   it("never lets the scale push a line past the measure", () => {
@@ -46,7 +48,7 @@ describe("pageFitFontSize", () => {
       fitBody: FIT_BODY,
       extraEm: 1.2,
     })
-    expect(size).toBeCloseTo((844 - 56) / (GRID_HEIGHT + 1.2), 1)
+    expect(size).toBeCloseTo((844 - OVERHEAD) / (GRID_HEIGHT + 1.2), 1)
   })
 
   it("returns zero until the measurements are usable", () => {
@@ -80,10 +82,20 @@ describe("centreBelowForPage", () => {
 describe("gridExtrasEm", () => {
   const words = (line: number) => ({ kind: "words" as const, line, words: [] })
   const basmalah = (line: number) => ({ kind: "basmalah" as const, line, glyphs: " glyphs " })
+  const opening = (line: number) => ({
+    kind: "opening" as const,
+    line,
+    surah: 2,
+    glyphs: " glyphs ",
+  })
 
   it("counts only basmalahs followed by an ayah line", () => {
     const lines = [basmalah(1), words(2), basmalah(3), words(4), basmalah(5)]
     expect(gridExtrasEm(lines)).toBeCloseTo(0.6, 5)
     expect(gridExtrasEm([words(1), basmalah(2)])).toBe(0)
+  })
+
+  it("leaves a shared opening at the standard type size", () => {
+    expect(gridExtrasEm([opening(1), words(2)])).toBe(0)
   })
 })

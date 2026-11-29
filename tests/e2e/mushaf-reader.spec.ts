@@ -106,26 +106,31 @@ test("stacks the framed surah name above its basmalah", async ({ page }) => {
   const opening = page.locator('.sheet[data-page="77"] .m-opening')
   await expect(opening.locator(".surah-decal")).toBeVisible()
   await expect(opening.locator(".surah-decal__standard path")).toHaveAttribute("d", /^M/)
+  await expect(opening.locator(".surah-decal__wide path")).toHaveAttribute("d", /^M/)
   await expect(opening.locator(".surah-decal svg text")).toHaveCount(0)
   await expect(opening.locator(".ph-surah")).not.toBeEmpty()
   await expect(opening.locator(".m-basmalah-run")).toBeVisible()
 
-  // The compact frame keeps the traced ratio on phones; it sits above the
-  // basmalah and the whole stack stays inside the measure.
-  await expect(opening.locator(".surah-decal__standard")).toBeVisible()
-  await expect(opening.locator(".surah-decal__wide")).toBeHidden()
+  // The stacked opening uses the same pre-widened frame as a standard surah:
+  // its rules reach both margins on a phone, without stretching the ornaments.
+  await expect(opening.locator(".surah-decal__standard")).toBeHidden()
+  await expect(opening.locator(".surah-decal__wide")).toBeVisible()
   const line = await opening.boundingBox()
   const decal = await opening.locator(".surah-decal").boundingBox()
+  const wideBox = await opening.locator(".surah-decal__wide").boundingBox()
   const name = await opening.locator(".ph-surah").boundingBox()
   const basmalah = await opening.locator(".m-basmalah-run").boundingBox()
   expect(line).not.toBeNull()
   expect(decal).not.toBeNull()
+  expect(wideBox).not.toBeNull()
   expect(name).not.toBeNull()
   expect(basmalah).not.toBeNull()
-  if (!line || !decal || !name || !basmalah) {
+  if (!line || !decal || !wideBox || !name || !basmalah) {
     throw new Error("Surah opening was not laid out")
   }
-  expect(decal.width / decal.height).toBeCloseTo(742 / 223, 2)
+  expect(decal.width).toBeCloseTo(line.width, 0)
+  expect(wideBox.x).toBeCloseTo(line.x, 0)
+  expect(wideBox.width).toBeCloseTo(line.width, 0)
   for (const box of [decal, basmalah]) {
     expect(box.x).toBeGreaterThanOrEqual(line.x - 1)
     expect(box.x + box.width).toBeLessThanOrEqual(line.x + line.width + 1)
@@ -133,6 +138,53 @@ test("stacks the framed surah name above its basmalah", async ({ page }) => {
   expect(name.x).toBeGreaterThan(decal.x)
   expect(name.x + name.width).toBeLessThan(decal.x + decal.width)
   expect(decal.y + decal.height).toBeLessThanOrEqual(basmalah.y + 1)
+})
+
+test("sizes a shared opening frame like a standard surah frame", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+  const standard = await page.locator('.sheet[data-page="1"] .m-surah .surah-decal').boundingBox()
+
+  await page.addInitScript(() => localStorage.setItem("qm.page", "77"))
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="77"] .mushaf.ready')
+  const opening = page.locator('.sheet[data-page="77"] .m-opening')
+  await expect(opening.locator(".surah-decal__standard")).toBeVisible()
+  await expect(opening.locator(".surah-decal__wide")).toBeHidden()
+  const shared = await opening.locator(".surah-decal").boundingBox()
+  const name = await opening.locator(".ph-surah").boundingBox()
+  expect(standard).not.toBeNull()
+  expect(shared).not.toBeNull()
+  expect(name).not.toBeNull()
+  if (!standard || !shared || !name) throw new Error("Surah frames were not laid out")
+  expect(shared.width).toBeCloseTo(standard.width, 0)
+  expect(shared.height).toBeCloseTo(standard.height, 0)
+  expect(shared.width / shared.height).toBeCloseTo(742 / 223, 2)
+  expect(name.x).toBeGreaterThan(shared.x + shared.width * 0.15)
+  expect(name.x + name.width).toBeLessThan(shared.x + shared.width * 0.85)
+
+  // The folio gives its space to the opening stack; the printed lines sit at
+  // the foot of the stage and nothing is clipped.
+  await expect(page.locator(".sheet-foot")).toHaveCount(0)
+  await expect(page.locator(".folio")).toHaveCount(0)
+  const fit = await page.locator('.sheet[data-page="77"]').evaluate((sheet) => {
+    const mushaf = sheet.querySelector<HTMLElement>(".mushaf")
+    const stage = document.querySelector<HTMLElement>(".page-stage")
+    const lines = [...(mushaf?.querySelectorAll<HTMLElement>(".m-line") ?? [])]
+    const words = [...(mushaf?.querySelectorAll<HTMLElement>(".m-word") ?? [])]
+    if (!mushaf || !stage || lines.length === 0) return null
+    const last = lines.at(-1)?.getBoundingClientRect()
+    return {
+      footGap: last ? mushaf.getBoundingClientRect().bottom - last.bottom : -1,
+      clipped: words.filter(
+        (word) => word.getBoundingClientRect().bottom > stage.getBoundingClientRect().bottom + 1,
+      ).length,
+    }
+  })
+  expect(fit).not.toBeNull()
+  expect(fit?.footGap).toBeCloseTo(0, 0)
+  expect(fit?.clipped).toBe(0)
 })
 
 test("shows the revelation mark beside surah names in navigation", async ({ page }) => {

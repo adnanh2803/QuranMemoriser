@@ -36,6 +36,15 @@
   -webkit-text-stroke: 0.018em currentColor;
 }
 
+/* A shared opening uses the space where the folio sat: its lines sit at the
+   foot and tighten slightly, so the full-size frame keeps the normal 1.6em
+   height instead of shrinking the type on these pages. */
+.mushaf.has-opening {
+  --m-line-ratio: 1.5;
+  --m-line-h: calc(var(--m-line-ratio) * 1em);
+  justify-content: flex-end;
+}
+
 /* A surah that begins at the top of a page: the framed name sits above the
    basmalah, as in the print, with both on the page's first line. */
 .m-line.m-opening {
@@ -51,18 +60,7 @@
 
 .m-line.m-opening .surah-decal {
   flex: 0 0 auto;
-  height: 1.05em;
-}
-
-.surah-title--compact {
-  width: max-content;
-  max-width: 100%;
-}
-
-.m-line.m-opening .ph-surah {
-  font-size: 0.7em;
-  line-height: 1;
-  transform: scaleX(1.12);
+  height: 1.6em;
 }
 
 .m-line.m-basmalah {

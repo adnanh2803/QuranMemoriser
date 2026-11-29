@@ -24,7 +24,7 @@ export interface PageFitInput {
   referenceWidth?: number
   /** User type-scale preference. */
   scale?: number
-  /** Running head, folio, and sheet padding outside the grid, in px. */
+  /** Running head and sheet padding outside the grid, in px. */
   overhead?: number
   /** Extra vertical breathing room inside the grid, in ems (basmalah margins). */
   extraEm?: number
@@ -33,6 +33,12 @@ export interface PageFitInput {
 const MIN_SCALE = 0.85
 const MAX_SCALE = 1.7
 const MOBILE_BREAKPOINT = 640
+
+/** Matches --sheet-overhead in styles/layout.css; the folio is no longer drawn. */
+export const SHEET_OVERHEAD_PX = 28
+
+/** Breathing room below a basmalah before the first ayah line. */
+const BREATHING_EM = 0.3
 
 /** Tighter mobile measures need a lower em budget, so the glyphs read larger. */
 const DESKTOP_BASE_FACTOR = 0.82
@@ -63,7 +69,7 @@ export function pageFitFontSize(input: PageFitInput): number {
     lineRatio = 1.6,
     referenceWidth = 640,
     scale = 1.7,
-    overhead = 56,
+    overhead = SHEET_OVERHEAD_PX,
     extraEm = 0,
   } = input
   if (!(width > 0) || !(height > 0) || !(fitBody > 0)) return 0
@@ -80,16 +86,16 @@ export function pageFitFontSize(input: PageFitInput): number {
 }
 
 /**
- * CSS puts 0.3em between a basmalah (or a shared opening line) and the first
- * printed ayah line. Pages such as 604 open four surahs, so the extra height
- * must be reserved before the size is chosen.
+ * CSS puts 0.3em between a standalone basmalah and the first printed ayah
+ * line. A shared opening keeps its decal full size by tightening its own line
+ * spacing, so it needs no type-size reservation. Pages such as 604 open four
+ * surahs.
  */
 export function gridExtrasEm(lines: readonly MushafLine[]): number {
   let em = 0
-  for (let index = 0; index < lines.length - 1; index++) {
-    const kind = lines[index]?.kind
-    if ((kind === "basmalah" || kind === "opening") && lines[index + 1]?.kind === "words") {
-      em += 0.3
+  for (let index = 0; index < lines.length; index++) {
+    if (lines[index]?.kind === "basmalah" && lines[index + 1]?.kind === "words") {
+      em += BREATHING_EM
     }
   }
   return em

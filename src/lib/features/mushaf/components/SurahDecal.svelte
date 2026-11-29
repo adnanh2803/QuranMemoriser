@@ -9,21 +9,15 @@ import {
 
 interface Props {
   children: Snippet
-  /**
-   * Keep the frame at its traced proportions on every viewport. Used where
-   * the name shares its line with the basmalah, so the frame cannot take the
-   * whole measure.
-   */
-  compact?: boolean
 }
 
-let { children, compact = false }: Props = $props()
+let { children }: Props = $props()
 </script>
 
 <!-- The traced frame sits behind the live surah name. It is decorative only:
      the name stays real text in the calligraphic face. On phones a pre-widened
      path lengthens only the straight ruled bands; the ornaments are untouched. -->
-<span class="surah-decal" class:surah-decal--compact={compact}>
+<span class="surah-decal">
   <span class="surah-decal__frame">
     <svg
       class="surah-decal__standard"
@@ -95,16 +89,16 @@ let { children, compact = false }: Props = $props()
   }
 
   @media (max-width: 640px) {
-    .surah-decal:not(.surah-decal--compact) {
+    .surah-decal {
       width: 100%;
       aspect-ratio: auto;
     }
 
-    .surah-decal:not(.surah-decal--compact) .surah-decal__standard {
+    .surah-decal .surah-decal__standard {
       display: none;
     }
 
-    .surah-decal:not(.surah-decal--compact) .surah-decal__wide {
+    .surah-decal .surah-decal__wide {
       display: block;
     }
   }
