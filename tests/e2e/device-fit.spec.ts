@@ -119,6 +119,49 @@ test("keeps mobile glyphs clear of the screen edges", async ({ page }) => {
   expect(Math.max(...starts) - Math.min(...starts), "right-edge alignment").toBeLessThanOrEqual(1)
 })
 
+test("aligns page 554 line starts on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => localStorage.setItem("qm.page", "554"))
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="554"] .mushaf.ready')
+  // Let the overlay controls idle away before measuring line geometry.
+  await page.waitForTimeout(2800)
+
+  const result = await page.locator('.sheet[data-page="554"]').evaluate((sheet) => {
+    const stage = document.querySelector<HTMLElement>(".page-stage")
+    if (!stage) return null
+    const stageLeft = stage.getBoundingClientRect().left
+    const stageRight = stage.getBoundingClientRect().right
+    const lines = [...sheet.querySelectorAll<HTMLElement>(".m-ayah")]
+    const edges: Array<{ textStartRight: number; textEndLeft: number; width: number }> = []
+    for (const line of lines) {
+      const words = [...line.querySelectorAll<HTMLElement>(".m-word")]
+      if (words.length === 0) continue
+      const first = words[0]!
+      const last = words[words.length - 1]!
+      edges.push({
+        textStartRight: +first.getBoundingClientRect().right.toFixed(1) - stageLeft,
+        textEndLeft: +last.getBoundingClientRect().left.toFixed(1) - stageLeft,
+        width: +(first.getBoundingClientRect().right - last.getBoundingClientRect().left).toFixed(
+          1,
+        ),
+      })
+    }
+    return { stageRight, edges }
+  })
+
+  expect(result, "page 554 lines measured").not.toBeNull()
+  const edges = result!.edges
+  expect(edges.length, "ayah lines measured").toBeGreaterThan(0)
+
+  const startValues = edges.map((e) => e.textStartRight)
+  const endValues = edges.map((e) => e.textEndLeft)
+  const startSpread = Math.max(...startValues) - Math.min(...startValues)
+  const endSpread = Math.max(...endValues) - Math.min(...endValues)
+  expect(startSpread, "text-start (right edge) alignment across lines").toBeLessThanOrEqual(1)
+  expect(endSpread, "text-end (left edge) alignment across lines").toBeLessThanOrEqual(1)
+})
+
 test("paints the first word of Surah 62:10's second line", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.addInitScript(() => localStorage.setItem("qm.page", "554"))
