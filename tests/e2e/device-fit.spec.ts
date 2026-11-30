@@ -170,11 +170,28 @@ test("paints the first word of Surah 62:10's second line", async ({ page }) => {
   // Let the overlay controls idle away before sampling the word's ink.
   await page.waitForTimeout(2800)
 
-  const word = page
-    .locator('.sheet[data-page="554"] .m-word[data-s="62"][data-a="10"][data-g=">"]')
-    .first()
+  const word = page.locator('.sheet[data-page="554"] .m-word[data-s="62"][data-a="10"]').first()
   await expect(word).toHaveCount(1)
   expect(await inkPixelCount(page, word), "first word ink").toBeGreaterThan(20)
+
+  // A word must occupy the advance its own outline has in the page font. A
+  // shorter box means the browser shaped a different glyph for the codepoint,
+  // which leaves the printed line short at its start.
+  const advance = await word.evaluate((node) => {
+    const style = getComputedStyle(node)
+    const canvas = document.createElement("canvas")
+    const ctx = canvas.getContext("2d")
+    if (!ctx) throw new Error("Canvas context unavailable")
+    ctx.font = `${style.fontSize} ${style.fontFamily}`
+    return {
+      layout: +node.getBoundingClientRect().width.toFixed(2),
+      expected: +ctx.measureText(node.textContent ?? "").width.toFixed(2),
+    }
+  })
+  expect(
+    Math.abs(advance.layout - advance.expected),
+    `word advance (${advance.layout} vs ${advance.expected})`,
+  ).toBeLessThanOrEqual(1)
 })
 
 test("keeps the folio visible on a height-bound stacked-opening page", async ({ page }) => {
