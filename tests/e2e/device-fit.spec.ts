@@ -170,8 +170,16 @@ test("paints the first word of Surah 62:10's second line", async ({ page }) => {
   // Let the overlay controls idle away before sampling the word's ink.
   await page.waitForTimeout(2800)
 
-  const word = page.locator('.sheet[data-page="554"] .m-word[data-s="62"][data-a="10"]').first()
+  // The reported spot: the word that begins line 4, i.e. 62:10's next printed
+  // line. (62:10 itself starts near the end of line 3.)
+  const word = page
+    .locator('.sheet[data-page="554"] .m-line.m-ayah')
+    .nth(3)
+    .locator(".m-word")
+    .first()
   await expect(word).toHaveCount(1)
+  await expect(word).toHaveAttribute("data-s", "62")
+  await expect(word).toHaveAttribute("data-a", "10")
   expect(await inkPixelCount(page, word), "first word ink").toBeGreaterThan(20)
 
   // A word must occupy the advance its own outline has in the page font. A
