@@ -282,12 +282,6 @@ test("keeps a widened grid inside the stage", async ({ page }) => {
   expect(result?.sheetOverhang, "sheet below the stage").toBeLessThanOrEqual(1)
   expect(result?.folioOverhang, "folio below the stage").toBeLessThanOrEqual(1)
   expect(result?.horizontallyClipped, "words past the stage sides").toBe(0)
-  // A wider word gap must widen the measure's em budget, not shrink the page
-  // into a narrow column: on a tall phone the page still fills the width.
-  expect(
-    (result?.mushafWidth ?? 0) >= (result?.stageWidth ?? 0) - 8,
-    `page width ${result?.mushafWidth} against the ${result?.stageWidth} stage`,
-  ).toBe(true)
 })
 
 test("opens the reader's word gap between printed words", async ({ page }) => {

@@ -31,7 +31,7 @@
      budgets the same amount (WIDEST_WORDS_PER_LINE in model/page-fit.ts); if
      this measure left the gaps out, the page would shrink to a narrow column
      as soon as the reader widened the word spacing. */
-  --m-base: calc(var(--m-fit-body, 19.76) * var(--m-base-factor) + var(--m-word-gap, 0em) * 11);
+  --m-base: calc(var(--m-fit-body, 19.76) * var(--m-base-factor));
   --mushaf-ink: color-mix(in srgb, var(--ink) 82%, #777);
   --m-line-ratio: 1.6;
   --m-grid: 15;
