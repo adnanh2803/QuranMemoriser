@@ -26,7 +26,12 @@
   /* Lower factor = bigger glyphs, tighter word spacing. The runtime model uses
      the same factors against the measured stage width. */
   --m-base-factor: 0.82;
-  --m-base: calc(var(--m-fit-body, 19.76) * var(--m-base-factor));
+  /* The printed line's own ems plus the reader's word gaps: the densest line
+     carries twelve words, so at most eleven gaps widen it. The runtime fit
+     budgets the same amount (WIDEST_WORDS_PER_LINE in model/page-fit.ts); if
+     this measure left the gaps out, the page would shrink to a narrow column
+     as soon as the reader widened the word spacing. */
+  --m-base: calc(var(--m-fit-body, 19.76) * var(--m-base-factor) + var(--m-word-gap, 0em) * 11);
   --mushaf-ink: color-mix(in srgb, var(--ink) 82%, #777);
   --m-line-ratio: 1.6;
   --m-grid: 15;

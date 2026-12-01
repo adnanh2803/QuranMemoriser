@@ -257,12 +257,15 @@ test("keeps a widened grid inside the stage", async ({ page }) => {
     if (!stage) return null
     const stageBox = stage.getBoundingClientRect()
     const sheetBox = sheet.getBoundingClientRect()
+    const mushafBox = sheet.querySelector<HTMLElement>(".mushaf")?.getBoundingClientRect()
     const folio = sheet.querySelector<HTMLElement>(".folio")
     const words = [...sheet.querySelectorAll<HTMLElement>(".m-word")]
     return {
       lines: sheet.querySelectorAll(".m-line").length,
       ratio: getComputedStyle(sheet).getPropertyValue("--m-line-ratio").trim(),
       gap: getComputedStyle(sheet).getPropertyValue("--m-word-gap").trim(),
+      stageWidth: +stageBox.width.toFixed(1),
+      mushafWidth: +(mushafBox?.width ?? 0).toFixed(1),
       sheetOverhang: +(sheetBox.bottom - stageBox.bottom).toFixed(1),
       folioOverhang: +((folio?.getBoundingClientRect().bottom ?? 0) - stageBox.bottom).toFixed(1),
       horizontallyClipped: words.filter((word) => {
@@ -279,6 +282,12 @@ test("keeps a widened grid inside the stage", async ({ page }) => {
   expect(result?.sheetOverhang, "sheet below the stage").toBeLessThanOrEqual(1)
   expect(result?.folioOverhang, "folio below the stage").toBeLessThanOrEqual(1)
   expect(result?.horizontallyClipped, "words past the stage sides").toBe(0)
+  // A wider word gap must widen the measure's em budget, not shrink the page
+  // into a narrow column: on a tall phone the page still fills the width.
+  expect(
+    (result?.mushafWidth ?? 0) >= (result?.stageWidth ?? 0) - 8,
+    `page width ${result?.mushafWidth} against the ${result?.stageWidth} stage`,
+  ).toBe(true)
 })
 
 test("opens the reader's word gap between printed words", async ({ page }) => {

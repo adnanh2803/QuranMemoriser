@@ -33,6 +33,17 @@ The installed PWA precaches the Quran text, metadata, and all 604 page fonts.
 The first visit/install must be online so the app and its precache can be
 downloaded; subsequent reading and selection work offline.
 
+## Deployment
+
+The public build runs on Cloudflare Workers:
+
+- https://quranmemoriser.adnanhodzic9090.workers.dev
+
+`wrangler.jsonc` serves `dist/` as static assets, so a deploy is a production
+build followed by `wrangler deploy` (Cloudflare's Git integration builds on
+every push to `master`). GitHub Pages deploys separately on `v*` tags through
+`.github/workflows/deploy-pages.yml`.
+
 ## Checks
 
 ```sh
