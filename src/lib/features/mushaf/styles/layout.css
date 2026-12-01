@@ -153,8 +153,11 @@
   display: flex;
   align-items: baseline;
   /* A justified printed line meets both margins: the words share all the
-     slack between them, so their right and left edges line up down the page. */
-  justify-content: space-between;
+     slack between them, so their right and left edges line up down the page.
+     The reader may centre the measure instead; the gap is a minimum between
+     words, on top of the distributed slack. */
+  justify-content: var(--m-line-justify, space-between);
+  column-gap: var(--m-word-gap, 0em);
   height: var(--m-line-h);
   line-height: var(--m-line-h);
   white-space: nowrap;
@@ -169,10 +172,9 @@
 }
 
 /* Only the first two folios centre short lines. Their word spacing is carried
-   in the QCF glyphs, so centring adds no CSS gap. */
+   in the QCF glyphs; a reader-chosen gap still applies. */
 .m-line.m-short {
   justify-content: center;
-  gap: 0;
 }
 
 .m-word {

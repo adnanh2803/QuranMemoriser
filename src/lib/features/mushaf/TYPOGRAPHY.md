@@ -1,0 +1,225 @@
+# Sheet typography: adjustable spacing and alignment
+
+Status: implemented (page mode)
+Scope: `src/lib/features/mushaf/`
+
+## Context
+
+A mushaf page is drawn as a picture of the print. `public/data/pages/pNNN.json`
+gives a fixed 15-line grid (8 lines on the two front-matter pages); each word is
+one QCF v1 private-use codepoint rendered in that page's own font, so a word is
+an independent box and the browser does no Arabic shaping.
+
+The layout is driven by three things:
+
+- `model/page-fit.ts` picks one type size from the stage width and the 15-line
+  height budget (`fit.body`, `lineRatio` 1.6, or 1.5 when height-bound).
+- `model/settle.ts` measures each line's natural width, shrinks a line that
+  overflows, and lets CSS `justify-content: space-between` spread the rest.
+- `styles/layout.css` owns the line box (`--m-line-h`) and the word boxes.
+
+Reader controls for row spacing, word spacing and alignment are layered on top
+of that pipeline without changing the glyphs.
+
+## Goal
+
+Let the reader adjust **row spacing**, **word spacing** and **line alignment**
+deterministically while keeping:
+
+- the 15-line page inside the stage (folio visible, no clipping);
+- the page-fit and settle behaviour that already works;
+- the E2E invariant "word layout width == canvas-measured advance";
+- selection and bookmark geometry correct after a settings change.
+
+## Non-goals
+
+- No canvas/WebGL renderer. The DOM gives selection overlays, themes and tests
+  for free, and 15 lines x ~10 words is trivial for the browser.
+- No per-row spacing. The 15-line grid is the print's identity; per-row gaps
+  would break line-start alignment (see the page 554 line-4 fix).
+- No letter-level spacing. QCF v1 glyphs are whole words; letter spacing only
+  exists in the continuous `UthmanicHafs` list view.
+- No flow/reflow mode. A reader who wants rows to breathe without shrinking the
+  type needs a second renderer; page mode is deliberately fixed.
+
+## Design
+
+### Model
+
+`model/typography.ts`, following the `model/reader-theme.ts` pattern:
+
+```ts
+export interface SheetTypography {
+  /** null = automatic (1.6, or 1.5 when the stage is height-bound). */
+  lineRatio: number | null
+  /** Extra space between words, in em. 0 = the print's own spacing. */
+  wordGapEm: number
+  /** Page mode: justify the measure, or centre every line. */
+  align: "justify" | "center"
+}
+
+export const DEFAULT_TYPOGRAPHY: Readonly<SheetTypography>
+export function parseTypography(raw: string | null): SheetTypography // clamp + fall back
+export function normalizeTypography(value: SheetTypography): SheetTypography
+export function clampLineRatio(value: number): number
+export function clampWordGap(value: number): number
+export function loadTypography(): SheetTypography
+export function saveTypography(value: SheetTypography): void
+export function typographyStyle(value: SheetTypography): string
+```
+
+Persistence: one `qm.typography` JSON key, validated and clamped on load, the
+same way `qm.theme` is handled. Values are clamped at the boundary, so a
+hand-edited localStorage entry cannot break layout. `typographyStyle()` writes
+the two CSS variables the sheet reads.
+
+Ranges:
+
+| Setting      | Range            | Step   | Default          |
+| ------------ | ---------------- | ------ | ---------------- |
+| line spacing | 1.5 - 1.9        | 0.05   | auto (1.5 / 1.6) |
+| word spacing | 0 - 0.5em        | 0.05em | 0                |
+| alignment    | justify / centre | -      | justify          |
+
+### CSS contract
+
+Variables only; no behavioural CSS change:
+
+```css
+.m-line {
+  justify-content: var(--m-line-justify, space-between);
+  column-gap: var(--m-word-gap, 0em);
+}
+```
+
+- `justify`: `space-between` plus `column-gap: wordGapPx`. CSS still
+  distributes the remaining slack, so the current justification is preserved
+  and the gap is a minimum on top of it.
+- `center`: `justify-content: center` plus the same gap. This is the printed
+  setting for the opening folios; the preference simply applies it everywhere.
+- The 0.3em basmalah breathing margin and the 0.95em stacked-opening reserve
+  (`openings.css`, `page-fit.ts`) stay em-based and keep working.
+
+### Layout math
+
+Per line, in `model/settle.ts`:
+
+```text
+measure   = box.clientWidth - line padding            (existing)
+advance_i = word box width / line font-size           (cached in em)
+gapPx     = wordGapEm * line font-size
+natural   = sum(advance_i) * font-size + gapPx * (n - 1)
+```
+
+- `natural > measure` -> existing `shrinkPercent()` inline `font-size`, with
+  height and line-height locked in px to the current ratio.
+- otherwise -> no shrink; `column-gap` + `justify-content` do the rest.
+
+Two supporting changes ship with it:
+
+1. **Natural width is cached in em.** The old `data-nat` stored `width / avail`,
+   which went stale when the stage or the type size changed and could not
+   represent a gap. Each line now caches `data-nat-em` and `data-nat-gap`, so
+   `resettle()` can reuse it safely and a changed gap invalidates only the gap.
+2. **A settings change re-settles the painted sheet.** `MushafSheet` watches
+   the typography model and calls `session.relayout()`, which re-derives the
+   line geometry without hiding the sheet. Selection and bookmark overlays read
+   live rects, so they follow the new geometry.
+
+### Fit budget
+
+`model/page-fit.ts`:
+
+- `lineRatio = userRatio ?? autoRatio`, where `autoRatio` is today's 1.6/1.5
+  height-bound rule. "Auto" keeps the current behaviour.
+- The width budget includes word gaps, or dense lines overflow and shrink
+  unevenly:
+
+  ```text
+  base = fitBody * baseFactor + wordGapEm * (WIDEST_WORDS_PER_LINE - 1)
+  ```
+
+  `WIDEST_WORDS_PER_LINE` is 12, the densest printed line (page 554); a line
+  of twelve words has eleven gaps.
+- Height budget unchanged:
+  `(height - 56) / (15 * lineRatio + extraEm)`.
+
+Trade-off stated in the panel: in page mode the row gap _is_ the line box, so a
+larger ratio shrinks the type. At 393 x 659: ratio 1.5 gives ~26.4px, ratio 1.8
+gives ~22.3px. That is the honest limit of a fixed 15-line page.
+
+### Controls
+
+`components/TypographyPanel.svelte` renders inside `components/ReaderMenu.svelte`:
+
+- **Line spacing**: Auto, then 1.50 to 1.90 in 0.05 steps.
+- **Word spacing**: 0.0 to 0.5em in 0.05em steps.
+- **Alignment**: Justify / Centre.
+- **Reset**: back to the print defaults.
+
+`MushafReader` owns the `$state` model, applies every change with
+`saveTypography()`, and passes the value to the sheet.
+
+## Implementation phases
+
+All phases are landed.
+
+| #   | Change                                  | Files                                                                     | Tests                                                     |
+| --- | --------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------- |
+| 1   | Typography model, persistence, clamping | `model/typography.ts` (new)                                               | `tests/unit/typography.test.ts`                           |
+| 2   | Fit budget and reader wiring            | `model/page-fit.ts`, `components/MushafReader.svelte`                     | `tests/unit/page-fit.test.ts`                             |
+| 3   | Settle/layout: em cache, gap, alignment | `model/settle.ts`, `styles/layout.css`, `components/MushafSheet.svelte`   | `tests/unit/settle.test.ts`                               |
+| 4   | Controls UI                             | `components/TypographyPanel.svelte` (new), `components/ReaderMenu.svelte` | manual                                                    |
+| 5   | End-to-end guards                       | `tests/e2e/device-fit.spec.ts`                                            | widened grid, word gap, centre alignment, menu round-trip |
+| 6   | Docs                                    | `DESIGN_SYSTEM.md` (tokens), this file (status)                           | -                                                         |
+
+## Test plan
+
+Unit (`tests/unit/typography.test.ts`, `settle.test.ts`, `page-fit.test.ts`):
+
+- clamp and persistence round-trip; reset returns the defaults;
+- a hand-edited key cannot leave the range;
+- `fitStateFor` honours a user ratio and still fits 15 lines;
+- natural width in em adds the gap between each pair and is invariant across
+  font sizes;
+- the gap is included in the overflow test;
+- a one-word line adds no gap.
+
+E2E (`tests/e2e/device-fit.spec.ts`):
+
+- widened grid (1.9 ratio, 0.5em gap): 15 lines, folio visible, sheet bottom
+  inside the stage, no word past the sides;
+- word gap: every space between adjacent word boxes is at least
+  `wordGapEm x line font-size`;
+- centre alignment: every line's outer insets match within 1px;
+- menu round-trip: choosing 1.80 / 0.4 / Centre persists `qm.typography` and
+  applies the variables to the sheet.
+
+Manual:
+
+- iPhone 15, 375 x 560, 320 x 480, Chromium and WebKit;
+- pages 1-2 (centred openings), 554 (basmalah + mid-page surah), 556/604
+  (stacked openings), 604 (four openings).
+
+## Risks and mitigations
+
+| Risk                                          | Mitigation                                                                            |
+| --------------------------------------------- | ------------------------------------------------------------------------------------- |
+| A larger row gap shrinks type below comfort   | Clamp 1.5-1.9; the panel states the trade-off; "Auto" default                         |
+| Word gap overflows dense pages unevenly       | Include the gap in the width budget with the densest line's gap count                 |
+| Opening folios and stacked openings regress   | Keep `centreBelow` and `STACKED_OPENING_EXTRA_EM`; E2E covers pages 1-2 and 556/604   |
+| Selection wash drifts after a settings change | `relayout()` re-settles; overlays read live rects; the menu round-trip test covers it |
+| Stale `data-nat` after a type-size change     | Replaced by the em cache (`data-nat-em` / `data-nat-gap`)                             |
+
+## Rollout
+
+Defaults are the current print behaviour, so a reader who never opens the panel
+sees no change. `npm run check`, `npm run lint`, `npm test -- --run` and
+`npm run test:e2e` cover the change.
+
+## Decisions taken
+
+1. **Scope** - page mode only. Flow mode is a second renderer and is deferred.
+2. **Controls** - line spacing + word spacing + justify/centre + reset.
+3. **Alignment** - justify and centre only, keeping the mushaf look.
+4. **UI home** - a section inside `ReaderMenu`, next to Download recitations.

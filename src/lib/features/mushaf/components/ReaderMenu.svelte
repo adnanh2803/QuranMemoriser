@@ -1,13 +1,28 @@
 <script lang="ts">
+import type { SheetTypography } from "../model/typography"
+import TypographyPanel from "./TypographyPanel.svelte"
+
 interface Props {
   open: boolean
   visible: boolean
   onClose: () => void
   onOpen: () => void
   onOpenOfflineAudio: () => void
+  typography: SheetTypography
+  onTypographyChange: (value: SheetTypography) => void
+  onResetTypography: () => void
 }
 
-let { open, visible, onClose, onOpen, onOpenOfflineAudio }: Props = $props()
+let {
+  open,
+  visible,
+  onClose,
+  onOpen,
+  onOpenOfflineAudio,
+  typography,
+  onTypographyChange,
+  onResetTypography,
+}: Props = $props()
 </script>
 
 <header
@@ -57,6 +72,8 @@ let { open, visible, onClose, onOpen, onOpenOfflineAudio }: Props = $props()
           <path d="m9 6 6 6-6 6"></path>
         </svg>
       </button>
+
+      <TypographyPanel {typography} onChange={onTypographyChange} onReset={onResetTypography} />
     </div>
   {/if}
 </header>

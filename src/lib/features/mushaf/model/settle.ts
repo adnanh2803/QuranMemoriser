@@ -8,6 +8,9 @@
  * drawn wider than the rest shrink a hair, and the opening folios keep their
  * printed centred setting.
  *
+ * Widths are measured in ems, so a re-settle survives a type-size change and
+ * a reader-chosen word gap can be added without re-reading the DOM.
+ *
  * Adapted from the proven layout logic of Quran-On-Web (MIT licence).
  */
 /** The inline font-size written to a line drawn wider than the measure. */
@@ -28,7 +31,8 @@ export function shouldCentreLine(input: {
 /** Clear measurements from an earlier font pass before measuring a fresh face. */
 export function resetSettledLines(box: HTMLElement): void {
   for (const line of box.querySelectorAll<HTMLElement>(".m-line")) {
-    delete line.dataset.nat
+    delete line.dataset.natEm
+    delete line.dataset.natGap
     line.classList.remove("m-short")
     line.style.fontSize = ""
     line.style.height = ""
@@ -36,22 +40,68 @@ export function resetSettledLines(box: HTMLElement): void {
   }
 }
 
-/** Width a line wants, as a fraction of the measure. */
-function naturalWidth(line: HTMLElement, avail: number, magnify: number): number {
-  const kept = Number.parseFloat(line.dataset.nat ?? "")
-  if (kept > 0 && avail > 0) return kept * avail
+/**
+ * A line's natural width in ems: the printed words plus the reader's gap
+ * between each pair. One-word lines have no gap.
+ */
+export function naturalWidthEm(advancesEm: readonly number[], gapEm: number): number {
+  if (advancesEm.length === 0) return 0
+  const words = advancesEm.reduce((sum, advance) => sum + advance, 0)
+  return words + Math.max(0, gapEm) * (advancesEm.length - 1)
+}
 
-  let width = 0
-  for (const word of line.children) {
-    width += word.getBoundingClientRect().width
+export interface LineMetricsInput {
+  /** The line's unshrunk width, in ems. */
+  naturalEm: number
+  /** The measure, in ems. */
+  availEm: number
+  centreBelow: number
+}
+
+export interface LineMetrics {
+  /** Inline font-size percentage when the line overflows, else null. */
+  shrink: string | null
+  /** Whether a short opening-folio line should centre. */
+  centre: boolean
+}
+
+/** One line's decision: shrink to the measure, centre, or justify. */
+export function lineMetrics(input: LineMetricsInput): LineMetrics {
+  const { naturalEm, availEm, centreBelow } = input
+  if (naturalEm > availEm) {
+    return { shrink: shrinkPercent(naturalEm, availEm), centre: false }
   }
-  width /= magnify
+  return {
+    shrink: null,
+    centre: shouldCentreLine({ width: naturalEm, avail: availEm, centreBelow }),
+  }
+}
 
-  // An inline font-size is only ever a percentage written by a previous
-  // settle, so undoing it gives the width the line would have had unshrunk.
-  const shrunk = Number.parseFloat(line.style.fontSize)
-  if (shrunk > 0) width *= 100 / shrunk
-  return width
+/** Read one line's natural width in ems, cached per word gap. */
+function naturalWidthEmOf(line: HTMLElement, scale: number, gapEm: number): number {
+  const kept = Number.parseFloat(line.dataset.natEm ?? "")
+  if (kept > 0 && line.dataset.natGap === String(gapEm)) return kept
+
+  // Measure against the line's own size: a line already shrunk by an earlier
+  // pass reports smaller boxes, and dividing by that size recovers the ems.
+  const lineSize = Number.parseFloat(getComputedStyle(line).fontSize)
+  if (!(lineSize > 0)) return 0
+  const advances: number[] = []
+  for (const word of line.children) {
+    advances.push(word.getBoundingClientRect().width / scale / lineSize)
+  }
+  const natural = naturalWidthEm(advances, gapEm)
+  if (natural > 0) {
+    line.dataset.natEm = String(natural)
+    line.dataset.natGap = String(gapEm)
+  }
+  return natural
+}
+
+export interface SettleOptions {
+  centreBelow: number
+  /** Extra space between words, in em; part of each line's natural width. */
+  wordGapEm?: number
 }
 
 /**
@@ -59,7 +109,7 @@ function naturalWidth(line: HTMLElement, avail: number, magnify: number): number
  * when the page's font has not painted yet (a line measures as nothing), so
  * the caller retries instead of locking in a bogus layout.
  */
-export function settleLines(box: HTMLElement, centreBelow: number): boolean {
+export function settleLines(box: HTMLElement, options: SettleOptions): boolean {
   const lines = box.querySelectorAll<HTMLElement>(".m-ayah")
   if (lines.length === 0) return true
 
@@ -72,43 +122,46 @@ export function settleLines(box: HTMLElement, centreBelow: number): boolean {
   const avail = box.clientWidth - linePadX
   if (avail < 10) return false
 
+  // The sheet's own size and line box, not a line's: a shrunk line carries an
+  // inline height from the previous pass, which would otherwise lock the whole
+  // grid to the old ratio after a typography change.
+  const baseSize = Number.parseFloat(getComputedStyle(box).fontSize)
+  const lineHeight = Number.parseFloat(getComputedStyle(box).lineHeight)
+  if (!(baseSize > 0) || !(lineHeight > 0)) return false
+  const availEm = avail / baseSize
+
+  // getBoundingClientRect reports visual pixels; undo any page scale so the
+  // ems are the ones the type scale is written in.
+  const magnify = box.offsetWidth > 0 ? box.getBoundingClientRect().width / box.offsetWidth : 1
+  const scale = magnify > 0 ? magnify : 1
+
   // Vertical settings move nothing sideways and can be cleared up front.
   for (const line of lines) {
     line.style.height = ""
     line.style.lineHeight = ""
   }
 
-  // The height every line must keep is read once, before anything is shrunk:
-  // line heights are set in ems, so shrinking a line would otherwise shorten
-  // it and pull the sheet off its fixed line grid.
-  const magnify = box.offsetWidth > 0 ? box.getBoundingClientRect().width / box.offsetWidth : 1
-  const scale = magnify > 0 ? magnify : 1
-  const lineHeight = firstLine.getBoundingClientRect().height / scale
-  if (lineHeight <= 0) return false
+  const gapEm = Math.max(0, options.wordGapEm ?? 0)
 
-  const widths: number[] = []
+  const naturals: number[] = []
   for (const line of lines) {
-    const width = naturalWidth(line, avail, scale)
-    if (width <= 0) return false
-    widths.push(width)
+    const natural = naturalWidthEmOf(line, scale, gapEm)
+    if (natural <= 0) return false
+    naturals.push(natural)
   }
 
-  // Keep what each line measured, so re-settles never read back their own
-  // writes. One write between every pair of reads is a reflow a line.
   lines.forEach((line, index) => {
-    const width = widths[index]
-    if (width !== undefined && width > 0 && avail > 0 && !line.dataset.nat) {
-      line.dataset.nat = String(width / avail)
-    }
-  })
+    const natural = naturals[index]
+    if (natural === undefined) return
+    const metrics = lineMetrics({
+      naturalEm: natural,
+      availEm,
+      centreBelow: options.centreBelow,
+    })
 
-  lines.forEach((line, index) => {
-    const width = widths[index]
-    if (width === undefined) return
-
-    if (width > avail) {
+    if (metrics.shrink !== null) {
       // A hair under, so rounding cannot put it back over the edge.
-      line.style.fontSize = shrinkPercent(width, avail)
+      line.style.fontSize = metrics.shrink
       line.style.height = `${lineHeight}px`
       line.style.lineHeight = `${lineHeight}px`
       line.classList.remove("m-short")
@@ -116,11 +169,7 @@ export function settleLines(box: HTMLElement, centreBelow: number): boolean {
     }
 
     line.style.fontSize = ""
-
-    // Centre only the opening folios. A zero threshold makes every later
-    // folio justify to both margins.
-    const centre = shouldCentreLine({ width, avail, centreBelow })
-    line.classList.toggle("m-short", centre)
+    line.classList.toggle("m-short", metrics.centre)
   })
 
   return true

@@ -20,6 +20,28 @@ All feature-scoped CSS should reuse tokens from `src/app.css` before adding new 
 
 Define new tokens in `src/app.css` under the appropriate theme block (light/dark/sepia), not inline in feature CSS.
 
+### Mushaf sheet tokens
+
+The sheet's geometry is runtime data, so `MushafSheet.svelte` writes these
+variables as an inline style on `.sheet`. Reader-facing typography comes from
+`model/typography.ts` (persisted as `qm.typography`); the rest is measured from
+the stage.
+
+| Variable           | Meaning                                                         |
+| ------------------ | --------------------------------------------------------------- |
+| `--m-size`         | Measured type size in px (absent until the stage is measured)   |
+| `--m-line-ratio`   | Line box as a multiple of the type size (1.5-1.9, auto 1.5/1.6) |
+| `--m-line-justify` | `space-between` (justify) or `center`                           |
+| `--m-word-gap`     | Extra gap between printed words, in em                          |
+| `--m-fit-body`     | The page's printed em budget from `meta.json`                   |
+| `--m-line-h`       | Derived line height: `calc(var(--m-line-ratio) * 1em)`          |
+| `--m-decal-scale`  | Keeps a stacked opening's decal at the standard physical size   |
+
+Keep these variables as the only coupling between `model/page-fit.ts`,
+`model/settle.ts` and the feature CSS. The printed opening folios still centre
+short lines through `.m-line.m-short`; a reader's centre preference applies the
+same alignment to every line.
+
 ## Component standards
 
 ### File size

@@ -26,6 +26,7 @@ import { keyTurn, ReaderNavigation, swipeTurn } from "../model/reader-navigation
 import { PAGE_COUNT } from "../model/reader-page"
 import { ReaderPlayback } from "../model/reader-playback.svelte"
 import { cycleTheme } from "../model/reader-theme"
+import { ReaderTypography } from "../model/reader-typography.svelte"
 import {
   dispatchSelection,
   ExtendRun,
@@ -61,6 +62,7 @@ let offlineAudioOpen = $state(false)
 let loadError = $state<string | null>(null)
 let swipeOrigin: { x: number; y: number } | null = null
 let suppressTapUntil = 0
+const typography = new ReaderTypography()
 
 // svelte-ignore state_referenced_locally - the dialog flags are reactive getters
 const controls = createReaderControls(() => menuOpen || navOpen || offlineAudioOpen)
@@ -105,7 +107,16 @@ const fitInput = $derived(
   stageWidth > 0 && stageHeight > 0 ? { width: stageWidth, height: stageHeight, fitBody } : null,
 )
 const fitState = $derived(
-  fitInput !== null ? fitStateFor(fitInput, data.chunks.get(current)?.lines ?? []) : null,
+  fitInput !== null
+    ? fitStateFor(
+        {
+          ...fitInput,
+          lineRatioPreference: typography.value.lineRatio,
+          wordGapEm: typography.value.wordGapEm,
+        },
+        data.chunks.get(current)?.lines ?? [],
+      )
+    : null,
 )
 const lineRatio = $derived(fitState?.lineRatio ?? DEFAULT_LINE_RATIO)
 const pageSize = $derived(fitState?.fontSize ?? null)
@@ -269,6 +280,9 @@ function changeTheme(): void {
       menuOpen = true
     }}
     onOpenOfflineAudio={openOfflineAudio}
+    typography={typography.value}
+    onTypographyChange={(next) => typography.apply(next)}
+    onResetTypography={() => typography.reset()}
   />
 
   {#if !menuOpen && !navOpen && !offlineAudioOpen && controls.visible}
@@ -333,6 +347,7 @@ function changeTheme(): void {
               {lineRatio}
               fontSize={pageSize}
               {decalScale}
+              typography={typography.value}
               {fonts}
               {selection}
               {ledger}

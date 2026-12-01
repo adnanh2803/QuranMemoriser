@@ -19,6 +19,8 @@ export interface SheetRenderDeps {
   page: number
   fonts: Pick<PageFontRegistry, "ensure" | "isReady">
   centreBelow: number
+  /** The reader's current inter-word gap, read at settle time. */
+  wordGapEm: () => number
   onBusy: () => void
   /** The face is usable, or has failed and fallback glyphs are being shown. */
   onFontSettled: () => void
@@ -62,6 +64,16 @@ export class SheetRenderSession {
     if (!this.active(generation)) return
     this.deps.onBusy()
     this.settle(6, false, generation)
+  }
+
+  /**
+   * Re-derive the line geometry after a typography change. The sheet is
+   * already painted, so it stays visible while the lines are re-settled.
+   */
+  relayout(): void {
+    const generation = this.generation
+    if (!this.active(generation)) return
+    this.settle(4, false, generation)
   }
 
   refreshSelection(): void {
@@ -115,7 +127,10 @@ export class SheetRenderSession {
     }
 
     if (fresh) resetSettledLines(el)
-    const settled = settleLines(el, this.deps.centreBelow)
+    const settled = settleLines(el, {
+      centreBelow: this.deps.centreBelow,
+      wordGapEm: this.deps.wordGapEm(),
+    })
     if (settled || attempts <= 0) {
       updateSheetOverlays(el, this.deps.bookmarkLayer(), this.deps.continuedAfter)
       this.deps.onReady()

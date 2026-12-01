@@ -232,3 +232,210 @@ test("keeps the folio visible on a height-bound stacked-opening page", async ({ 
   expect(result?.sheetOverhang, "sheet taller than the stage").toBeLessThanOrEqual(1)
   expect(result?.clipped, "clipped words").toBe(0)
 })
+
+/** Open page 554 with a reader typography setting already stored. */
+async function openWithTypography(
+  page: Page,
+  typography: { lineRatio: number | null; wordGapEm: number; align: "justify" | "center" },
+): Promise<void> {
+  await page.addInitScript((value) => {
+    localStorage.setItem("qm.page", "554")
+    localStorage.setItem("qm.typography", JSON.stringify(value))
+  }, typography)
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="554"] .mushaf.ready')
+  // Let the overlay controls idle away so only the mushaf ink is measured.
+  await page.waitForTimeout(2800)
+}
+
+test("keeps a widened grid inside the stage", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openWithTypography(page, { lineRatio: 1.9, wordGapEm: 0.5, align: "justify" })
+
+  const result = await page.locator('.sheet[data-page="554"]').evaluate((sheet) => {
+    const stage = document.querySelector<HTMLElement>(".page-stage")
+    if (!stage) return null
+    const stageBox = stage.getBoundingClientRect()
+    const sheetBox = sheet.getBoundingClientRect()
+    const folio = sheet.querySelector<HTMLElement>(".folio")
+    const words = [...sheet.querySelectorAll<HTMLElement>(".m-word")]
+    return {
+      lines: sheet.querySelectorAll(".m-line").length,
+      ratio: getComputedStyle(sheet).getPropertyValue("--m-line-ratio").trim(),
+      gap: getComputedStyle(sheet).getPropertyValue("--m-word-gap").trim(),
+      sheetOverhang: +(sheetBox.bottom - stageBox.bottom).toFixed(1),
+      folioOverhang: +((folio?.getBoundingClientRect().bottom ?? 0) - stageBox.bottom).toFixed(1),
+      horizontallyClipped: words.filter((word) => {
+        const box = word.getBoundingClientRect()
+        return box.left < stageBox.left - 1 || box.right > stageBox.right + 1
+      }).length,
+    }
+  })
+
+  expect(result, "widened sheet measured").not.toBeNull()
+  expect(result?.lines, "printed lines").toBe(15)
+  expect(result?.ratio).toBe("1.9")
+  expect(result?.gap).toBe("0.5em")
+  expect(result?.sheetOverhang, "sheet below the stage").toBeLessThanOrEqual(1)
+  expect(result?.folioOverhang, "folio below the stage").toBeLessThanOrEqual(1)
+  expect(result?.horizontallyClipped, "words past the stage sides").toBe(0)
+})
+
+test("opens the reader's word gap between printed words", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await openWithTypography(page, { lineRatio: null, wordGapEm: 0.4, align: "justify" })
+
+  const result = await page.locator('.sheet[data-page="554"]').evaluate((sheet) => {
+    const line = [...sheet.querySelectorAll<HTMLElement>(".m-ayah")].find(
+      (candidate) => candidate.querySelectorAll(".m-word").length > 1,
+    )
+    if (!line) return null
+    const words = [...line.querySelectorAll<HTMLElement>(".m-word")]
+    const boxes = words.map((word) => word.getBoundingClientRect())
+    const gaps: number[] = []
+    for (let index = 1; index < boxes.length; index++) {
+      const previous = boxes[index - 1]!
+      const current = boxes[index]!
+      gaps.push(
+        +Math.max(
+          0,
+          Math.max(previous.left, current.left) - Math.min(previous.right, current.right),
+        ).toFixed(2),
+      )
+    }
+    return {
+      expected: +(0.4 * Number.parseFloat(getComputedStyle(line).fontSize)).toFixed(2),
+      gaps,
+    }
+  })
+
+  expect(result, "gapped line measured").not.toBeNull()
+  expect(result!.gaps.length, "gaps between words").toBeGreaterThan(1)
+  for (const gap of result!.gaps) {
+    expect(
+      gap,
+      `gap (${gap}px) at least the reader's ${result!.expected}px`,
+    ).toBeGreaterThanOrEqual(result!.expected - 0.5)
+  }
+})
+
+test("centres every line when the reader asks for centre alignment", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await openWithTypography(page, { lineRatio: null, wordGapEm: 0, align: "center" })
+
+  const insets = await page.locator('.sheet[data-page="554"]').evaluate((sheet) => {
+    return [...sheet.querySelectorAll<HTMLElement>(".m-ayah")].map((line) => {
+      const boxes = [...line.querySelectorAll<HTMLElement>(".m-word")].map((word) =>
+        word.getBoundingClientRect(),
+      )
+      if (boxes.length === 0) return null
+      const style = getComputedStyle(line)
+      const box = line.getBoundingClientRect()
+      const left = box.left + (Number.parseFloat(style.paddingLeft) || 0)
+      const right = box.right - (Number.parseFloat(style.paddingRight) || 0)
+      // The sheet is RTL, so compare the outermost edges rather than the
+      // first and last boxes in DOM order.
+      return {
+        start: +(Math.min(...boxes.map((word) => word.left)) - left).toFixed(1),
+        end: +(right - Math.max(...boxes.map((word) => word.right))).toFixed(1),
+      }
+    })
+  })
+
+  const measured = insets.filter((inset): inset is { start: number; end: number } => inset !== null)
+  expect(measured.length, "centred lines measured").toBeGreaterThan(0)
+  for (const inset of measured) {
+    expect(
+      Math.abs(inset.start - inset.end),
+      `line centred (${inset.start}px vs ${inset.end}px)`,
+    ).toBeLessThanOrEqual(1)
+  }
+})
+
+test("keeps the opening folios centred with a reader word gap", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => {
+    localStorage.setItem("qm.page", "1")
+    localStorage.setItem(
+      "qm.typography",
+      JSON.stringify({ lineRatio: null, wordGapEm: 0.5, align: "justify" }),
+    )
+  })
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+  await page.waitForTimeout(2800)
+
+  const lines = await page.locator('.sheet[data-page="1"]').evaluate((sheet) => {
+    return [...sheet.querySelectorAll<HTMLElement>(".m-line.m-ayah")].map((line) => {
+      const boxes = [...line.querySelectorAll<HTMLElement>(".m-word")].map((word) =>
+        word.getBoundingClientRect(),
+      )
+      if (boxes.length === 0) return null
+      const style = getComputedStyle(line)
+      const box = line.getBoundingClientRect()
+      const left = box.left + (Number.parseFloat(style.paddingLeft) || 0)
+      const right = box.right - (Number.parseFloat(style.paddingRight) || 0)
+      return {
+        short: line.classList.contains("m-short"),
+        start: Math.min(...boxes.map((word) => word.left)) - left,
+        end: right - Math.max(...boxes.map((word) => word.right)),
+      }
+    })
+  })
+
+  const measured = lines.filter(
+    (line): line is { short: boolean; start: number; end: number } => line !== null,
+  )
+  expect(measured.length, "opening lines measured").toBeGreaterThan(0)
+  for (const line of measured) {
+    expect(line.short, "opening line keeps its printed centring").toBe(true)
+    expect(Math.abs(line.start - line.end), "opening line centred").toBeLessThanOrEqual(1)
+  }
+})
+
+test("applies and remembers a typography change from the menu", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => localStorage.setItem("qm.page", "554"))
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="554"] .mushaf.ready')
+
+  await page.getByRole("button", { name: "Show controls" }).click()
+  const panel = page.getByRole("region", { name: "Page typography" })
+  await expect(panel).toBeVisible()
+  // Change the ratio twice: a shrunk line must not keep the previous line box.
+  await panel.getByRole("button", { name: "1.80", exact: true }).click()
+  await panel.getByRole("button", { name: "1.60", exact: true }).click()
+  await panel.getByRole("button", { name: "1.80", exact: true }).click()
+  await panel.getByRole("button", { name: "0.4", exact: true }).click()
+  await panel.getByRole("button", { name: "Centre", exact: true }).click()
+
+  const stored = await page.evaluate(() => localStorage.getItem("qm.typography"))
+  expect(JSON.parse(stored ?? "null")).toEqual({ lineRatio: 1.8, wordGapEm: 0.4, align: "center" })
+
+  await page.getByRole("button", { name: "Close menu" }).click()
+  await page.waitForSelector('.sheet[data-page="554"] .mushaf.ready')
+  const applied = await page.locator('.sheet[data-page="554"]').evaluate((sheet) => {
+    const style = getComputedStyle(sheet)
+    const mushaf = sheet.querySelector<HTMLElement>(".mushaf")
+    if (!mushaf) return null
+    const heights = [...sheet.querySelectorAll<HTMLElement>(".m-line")].map(
+      (line) => line.getBoundingClientRect().height,
+    )
+    return {
+      ratio: style.getPropertyValue("--m-line-ratio").trim(),
+      gap: style.getPropertyValue("--m-word-gap").trim(),
+      justify: style.getPropertyValue("--m-line-justify").trim(),
+      baseSize: Number.parseFloat(getComputedStyle(mushaf).fontSize),
+      minHeight: Math.min(...heights),
+      maxHeight: Math.max(...heights),
+    }
+  })
+  expect(applied).not.toBeNull()
+  expect(applied).toMatchObject({ ratio: "1.8", gap: "0.4em", justify: "center" })
+  // Every line box follows the new ratio, including lines shrunk to fit.
+  expect(applied!.maxHeight - applied!.minHeight, "uniform line boxes").toBeLessThanOrEqual(1)
+  expect(
+    Math.abs(applied!.minHeight - applied!.baseSize * 1.8),
+    "line box at the chosen ratio",
+  ).toBeLessThanOrEqual(1)
+})

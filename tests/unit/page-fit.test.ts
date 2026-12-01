@@ -93,9 +93,9 @@ describe("baseFactorForWidth", () => {
 })
 
 describe("centreBelowForPage", () => {
-  it("centres the half-width opening lines that a generic threshold would justify", () => {
-    expect(centreBelowForPage(1, 0.55)).toBe(0.75)
-    expect(centreBelowForPage(2, 0.55)).toBe(0.75)
+  it("centres every opening line, even when a reader word gap widens it", () => {
+    expect(centreBelowForPage(1, 0.55)).toBe(1)
+    expect(centreBelowForPage(2, 0.55)).toBe(1)
   })
 
   it("justifies every line after the opening folios", () => {
@@ -163,5 +163,30 @@ describe("fitStateFor", () => {
       pageFitFontSize({ ...input, lineRatio: state.lineRatio }),
       5,
     )
+  })
+
+  it("honours a reader-chosen line ratio instead of the automatic one", () => {
+    const input = { width: 375, height: 667, fitBody: FIT_BODY }
+    expect(fitStateFor(input, [words(1)]).lineRatio).toBe(COMPACT_LINE_RATIO)
+    const chosen = fitStateFor({ ...input, lineRatioPreference: 1.8 }, [words(1)])
+    expect(chosen.lineRatio).toBe(1.8)
+    expect(chosen.fontSize).toBeCloseTo(pageFitFontSize({ ...input, lineRatio: 1.8 }), 5)
+  })
+})
+
+describe("reader word spacing", () => {
+  it("widens the line budget so the words still fit the measure", () => {
+    const input = { width: 768, height: 2000, fitBody: FIT_BODY }
+    const plain = pageFitFontSize(input)
+    const gapped = pageFitFontSize({ ...input, wordGapEm: 0.5 })
+    expect(gapped).toBeLessThan(plain)
+    expect(gapped).toBeCloseTo(768 / (FIT_BODY * 0.82 + 0.5 * 11), 1)
+  })
+
+  it("keeps a phone page inside its stage after the gap shrinks the type", () => {
+    const input = { width: 390, height: 844, fitBody: FIT_BODY }
+    const gapped = pageFitFontSize({ ...input, wordGapEm: 0.5 })
+    expect(gapped).toBeLessThan(pageFitFontSize(input))
+    expect(gapped * 15 * 1.6 + OVERHEAD).toBeLessThanOrEqual(844)
   })
 })

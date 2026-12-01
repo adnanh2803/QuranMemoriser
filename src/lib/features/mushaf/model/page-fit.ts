@@ -28,6 +28,10 @@ export interface PageFitInput {
   overhead?: number
   /** Extra vertical breathing room inside the grid, in ems (basmalah margins). */
   extraEm?: number
+  /** Extra space between words, in em; it widens the line's em budget. */
+  wordGapEm?: number
+  /** Reader-chosen line ratio; null/undefined keeps the automatic choice. */
+  lineRatioPreference?: number | null
 }
 
 const MIN_SCALE = 0.85
@@ -43,6 +47,13 @@ export const SHEET_OVERHEAD_PX = 56
 
 /** Breathing room below a basmalah before the first ayah line. */
 const BREATHING_EM = 0.3
+
+/**
+ * The densest printed line (page 554 carries twelve words). A reader-chosen
+ * word gap adds one gap between each pair, so the widest line's em budget
+ * grows by eleven gaps at most.
+ */
+export const WIDEST_WORDS_PER_LINE = 12
 
 /**
  * A stacked opening puts the framed surah name above its basmalah, so it is
@@ -61,14 +72,14 @@ export function baseFactorForWidth(width: number): number {
 }
 
 /**
- * The opening folios are printed with every ayah line centred. Their longest
- * line is about 9.4 ems; the threshold is high enough to keep the middle lines
- * centred under either the roomy or the tighter mobile measure. Every later
- * folio is justified, so its words are spread across the full measure with no
+ * The opening folios are printed with every ayah line centred, so the
+ * threshold is 1: every line narrower than the measure centres. A reader gap
+ * widens the words but must not flip those lines to justified. Every later
+ * folio is justified, so its words spread across the full measure with no
  * blank gap at the start of a row. Zero disables centring in `settleLines`.
  */
 export function centreBelowForPage(page: number, configured: number): number {
-  return page <= 2 ? Math.max(configured, 0.75) : 0
+  return page <= 2 ? Math.max(configured, 1) : 0
 }
 
 /** The type size in px, or 0 when the measurements are not usable yet. */
@@ -88,10 +99,12 @@ function fitLimits(input: PageFitInput): FitLimits | null {
     scale = 1.7,
     overhead = SHEET_OVERHEAD_PX,
     extraEm = 0,
+    wordGapEm = 0,
   } = input
   if (!(width > 0) || !(height > 0) || !(fitBody > 0)) return null
 
-  const base = fitBody * baseFactorForWidth(width)
+  const lineEm = fitBody * baseFactorForWidth(width)
+  const base = lineEm + Math.max(0, wordGapEm) * (WIDEST_WORDS_PER_LINE - 1)
   const lines = grid * lineRatio
   if (!(base > 0) || !(lines > 0)) return null
 
@@ -127,9 +140,13 @@ export function fitStateFor(
   input: PageFitInput,
   lines: readonly MushafLine[],
 ): { lineRatio: number; fontSize: number | null; decalScale: number } {
-  const lineRatio = isHeightBound({ ...input, lineRatio: DEFAULT_LINE_RATIO })
-    ? COMPACT_LINE_RATIO
-    : DEFAULT_LINE_RATIO
+  const preferred = input.lineRatioPreference
+  const lineRatio =
+    typeof preferred === "number" && Number.isFinite(preferred) && preferred > 0
+      ? preferred
+      : isHeightBound({ ...input, lineRatio: DEFAULT_LINE_RATIO })
+        ? COMPACT_LINE_RATIO
+        : DEFAULT_LINE_RATIO
   const extraEm = gridExtrasEm(lines)
   const fontSize = pageFitFontSize({ ...input, lineRatio, extraEm })
   return {

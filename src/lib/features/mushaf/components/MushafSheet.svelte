@@ -17,6 +17,7 @@ import type { PageFontRegistry } from "../data/page-fonts"
 import type { WordLedger } from "../data/word-ledger"
 import type { RunCandidate, SelectionEngine, WordRef } from "../model/selection.svelte"
 import { SheetRenderSession } from "../model/sheet-render"
+import { type SheetTypography, typographyStyle } from "../model/typography"
 import {
   endsRun,
   isAyahEnd,
@@ -40,6 +41,8 @@ interface Props {
   fontSize: number | null
   /** Keeps a stacked opening's decal at the standard page's physical size. */
   decalScale: number
+  /** The reader's spacing and alignment choices. */
+  typography: SheetTypography
   fonts: PageFontRegistry
   selection: SelectionEngine
   /** Slot indexes within verses, for word-granular selection. */
@@ -57,6 +60,7 @@ let {
   lineRatio,
   fontSize,
   decalScale,
+  typography,
   fonts,
   selection,
   ledger,
@@ -67,7 +71,7 @@ let {
 const bookmarkedSet = $derived(new Set(bookmarkedKeys))
 const hasOpening = $derived(chunk?.lines.some((line) => line.kind === "opening") ?? false)
 const sheetStyle = $derived(
-  `--m-fit-body:${fitBody};--m-line-ratio:${lineRatio};--m-decal-scale:${decalScale};${
+  `--m-fit-body:${fitBody};--m-line-ratio:${lineRatio};--m-decal-scale:${decalScale};${typographyStyle(typography)}${
     fontSize !== null ? ` --m-size:${fontSize}px;` : ""
   }`,
 )
@@ -99,6 +103,7 @@ $effect(() => {
     page,
     fonts,
     centreBelow,
+    wordGapEm: () => typography.wordGapEm,
     onBusy: () => {
       ready = false
     },
@@ -151,6 +156,20 @@ $effect(() => {
   void bookmarkLayer
   if (!overlayReady) return
   session?.refreshBookmarks()
+})
+
+// A spacing or alignment change re-settles the lines without hiding the
+// painted sheet. The first run only records the setting the page opened with.
+let typographyKey = ""
+$effect(() => {
+  const key = `${typography.lineRatio}:${typography.wordGapEm}:${typography.align}`
+  if (typographyKey === "") {
+    typographyKey = key
+    return
+  }
+  if (typographyKey === key) return
+  typographyKey = key
+  session?.relayout()
 })
 
 const wordIdentity = (word: MushafWord): WordIdentity => ({
