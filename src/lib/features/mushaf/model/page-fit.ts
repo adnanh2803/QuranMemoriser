@@ -55,6 +55,11 @@ const BREATHING_EM = 0.3
  */
 export const WIDEST_WORDS_PER_LINE = 12
 
+/** Return the number of inter‑word gaps for a line carrying *wordCount* words. */
+export function gapsForWordCount(wordCount: number): number {
+  return wordCount > 0 ? Math.max(0, wordCount - 1) : WIDEST_WORDS_PER_LINE - 1
+}
+
 /**
  * A stacked opening puts the framed surah name above its basmalah, so it is
  * taller than the line it replaces. Reserving that height keeps the folio on
@@ -88,7 +93,10 @@ interface FitLimits {
   heightSize: number
 }
 
-function fitLimits(input: PageFitInput): FitLimits | null {
+function fitLimits(
+  input: PageFitInput,
+  maxGapFactor: number = WIDEST_WORDS_PER_LINE - 1,
+): FitLimits | null {
   const {
     width,
     height,
@@ -104,7 +112,7 @@ function fitLimits(input: PageFitInput): FitLimits | null {
   if (!(width > 0) || !(height > 0) || !(fitBody > 0)) return null
 
   const lineEm = fitBody * baseFactorForWidth(width)
-  const base = lineEm + Math.max(0, wordGapEm) * (WIDEST_WORDS_PER_LINE - 1)
+  const base = lineEm + Math.max(0, wordGapEm) * maxGapFactor
   const lines = grid * lineRatio
   if (!(base > 0) || !(lines > 0)) return null
 
@@ -116,8 +124,8 @@ function fitLimits(input: PageFitInput): FitLimits | null {
   }
 }
 
-export function pageFitFontSize(input: PageFitInput): number {
-  const limits = fitLimits(input)
+export function pageFitFontSize(input: PageFitInput & { maxGapFactor?: number }): number {
+  const limits = fitLimits(input, input.maxGapFactor ?? WIDEST_WORDS_PER_LINE - 1)
   if (!limits) return 0
   return Math.max(0, Math.min(limits.widthSize, limits.heightSize))
 }
@@ -135,7 +143,14 @@ export function decalScale(baseSize: number | null, reservedSize: number | null)
     : 1
 }
 
-/** One pass derives every size a sheet needs from the measured stage. */
+/** One pass derives every size a sheet needs from the measured stage and the
+ *  actual line word counts on the page.
+ *
+ *  @param input  Reader‑chosen typography settings (lineRatio, wordGapEm, etc.)
+ *  @param lines  The page's line data, as read from the Mushaf source.  Each
+ *                line's `.words.length` is used to compute a per‑line gap budget.
+ *  @returns      Font size and associated scaling values.
+ */
 export function fitStateFor(
   input: PageFitInput,
   lines: readonly MushafLine[],
@@ -147,6 +162,29 @@ export function fitStateFor(
       : isHeightBound({ ...input, lineRatio: DEFAULT_LINE_RATIO })
         ? COMPACT_LINE_RATIO
         : DEFAULT_LINE_RATIO
+
+  // Compute the maximum gap factor from the actual line word counts.
+  // Pages whose lines carry fewer than 12 words (the majority) do not receive
+  // an inflated em budget, preventing the "narrow column" effect on phones
+  // and the extra space on the right of lines such as page 554-row 4.
+  const lineWordCounts = lines
+    .map((line) => {
+      if (line.kind === "words" && line.words) {
+        return line.words.length
+      }
+      // Opening/surah/basmalah lines carry no word‑gap budget
+      return 0
+    })
+  const maxGapFactor = lineWordCounts.length > 0
+    ? Math.max(...lineWordCounts.map(gapsForWordCount))
+    : WIDEST_WORDS_PER_LINE - 1
+
+  // Call fitLimits with the dynamically computed gap factor.
+  // input.wordGapEm is still available from the original input and will be
+  // used by fitLimits to compute the em budget for word gaps.
+  const limits = fitLimits(input, maxGapFactor)
+  if (!limits) return { lineRatio: DEFAULT_LINE_RATIO, fontSize: 0, decalScale: 1 }
+
   const extraEm = gridExtrasEm(lines)
   const fontSize = pageFitFontSize({ ...input, lineRatio, extraEm })
   return {
