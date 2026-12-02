@@ -56,7 +56,7 @@ import {
 } from "../src/lib/domain/schemas.ts"
 import { buildWordIndex } from "../src/lib/features/mushaf/data/word-ledger.ts"
 import { bsmlBasmalahGlyphs } from "./lib/basmalah.ts"
-import { stripPropMirroring } from "./lib/font-prop.ts"
+import { patchQcfFont, type QcfFontPatch } from "./lib/font-prop.ts"
 import { buildPageLayout, checkPageLayout, lineCountOf } from "./lib/page-layout.ts"
 
 const ROOT = path.resolve(import.meta.dirname, "..")
@@ -543,21 +543,24 @@ async function main(): Promise<void> {
   await mkdir(path.join(OUT_FONTS, "pages"), { recursive: true })
   let fontCount = 0
   // Core Text (iOS/macOS Safari) honours the fonts' AAT `prop` mirror flags
-  // and swaps a few word glyphs for their "complement" in RTL runs; see
-  // scripts/lib/font-prop.ts. The patch is a no-op for unaffected fonts.
+  // and swaps a few word glyphs for their "complement" in RTL runs, and it
+  // drops glyphs with an all-off-curve contour; see scripts/lib/font-prop.ts
+  // and font-glyf.ts. The patch is a no-op for unaffected fonts.
   const mirroredPages: number[] = []
-  const copyQcfFont = async (from: string, to: string): Promise<number> => {
-    const { font, changed } = stripPropMirroring(await readFile(from))
-    await writeFile(to, font)
-    return changed
+  const anchoredPages: number[] = []
+  const copyQcfFont = async (from: string, to: string): Promise<QcfFontPatch> => {
+    const patch = patchQcfFont(await readFile(from))
+    await writeFile(to, patch.font)
+    return patch
   }
   for (let page = 1; page <= 604; page++) {
     const id = String(page).padStart(3, "0")
-    const changed = await copyQcfFont(
+    const { mirrored, anchored } = await copyQcfFont(
       path.join(CACHE, "fonts", `QCF_P${id}.woff2`),
       path.join(OUT_FONTS, "pages", `QCF_P${id}.woff2`),
     )
-    if (changed > 0) mirroredPages.push(page)
+    if (mirrored > 0) mirroredPages.push(page)
+    if (anchored > 0) anchoredPages.push(page)
     fontCount++
   }
   await copyQcfFont(
@@ -589,6 +592,7 @@ async function main(): Promise<void> {
   console.log(`page chunks: ${(totalChunkBytes / 1024 / 1024).toFixed(2)} MB (604 files)`)
   console.log(`fonts copied: ${fontCount} page fonts + basmalah + sura-names + uthmanic-hafs`)
   console.log(`prop mirroring cleared on ${mirroredPages.length} page fonts`)
+  console.log(`degenerate contours anchored on pages: ${anchoredPages.join(", ") || "none"}`)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

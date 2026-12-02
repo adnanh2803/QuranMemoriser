@@ -1,0 +1,71 @@
+/**
+ * Repair degenerate contours that make Core Text drop a whole QCF word glyph.
+ *
+ * A handful of QCF v1 word glyphs carry a stray one- or two-point contour
+ * whose points are all off-curve, i.e. a contour with no on-curve anchor.
+ * HarfBuzz/FreeType tolerate it, but Core Text (iOS/macOS Safari) refuses
+ * to draw the glyph at all, so the word is simply missing from the line.
+ * Page 566 loses يَكْتُبُونَ (68:47, FB7D) this way; pages 154, 161 and 166
+ * have one such glyph each too.
+ *
+ * A contour of fewer than three points encloses no area, so making its first
+ * point on-curve is ink-neutral: the outline still starts and ends on the
+ * same spot. Glyphs with a one-on/one-off two-point contour (e.g. FB89 on
+ * the same page) already render on iOS, which is the shape this produces.
+ *
+ * The patch works on the WOFF2 *transformed* `glyf` stream (ISO/IEC 14496-22
+ * / W3C WOFF2 §5.1), where each point owns one flag byte whose top bit set
+ * means "off-curve"; clearing that bit leaves every coordinate byte intact.
+ */
+
+const HEADER_SIZE = 36
+const OFF_CURVE = 0x80
+/** Contours with fewer points than this enclose no area. */
+const MIN_AREA_POINTS = 3
+
+function read255UInt16(view: DataView, at: number): { value: number; next: number } {
+  const code = view.getUint8(at)
+  if (code === 253) return { value: view.getUint16(at + 1), next: at + 3 }
+  if (code === 255) return { value: view.getUint8(at + 1) + 253, next: at + 2 }
+  if (code === 254) return { value: view.getUint8(at + 1) + 506, next: at + 2 }
+  return { value: code, next: at + 1 }
+}
+
+/**
+ * Mark the first point of every all-off-curve contour of fewer than three
+ * points as on-curve, in place. Returns the number of contours changed.
+ */
+export function anchorDegenerateContours(glyf: Uint8Array): number {
+  const view = new DataView(glyf.buffer, glyf.byteOffset, glyf.byteLength)
+  const numGlyphs = view.getUint16(4)
+  const nContourSize = view.getUint32(8)
+  const nPointsSize = view.getUint32(12)
+  const flagSize = view.getUint32(16)
+  if (nContourSize !== numGlyphs * 2) throw new Error("glyf: bad nContour stream size")
+
+  let pointsAt = HEADER_SIZE + nContourSize
+  let flagAt = pointsAt + nPointsSize
+  const flagEnd = flagAt + flagSize
+  let changed = 0
+  for (let glyph = 0; glyph < numGlyphs; glyph++) {
+    const contours = view.getInt16(HEADER_SIZE + glyph * 2)
+    for (let c = 0; c < contours; c++) {
+      const points = read255UInt16(view, pointsAt)
+      pointsAt = points.next
+      const count = points.value
+      if (flagAt + count > flagEnd) throw new Error("glyf: flag stream overrun")
+      if (count > 0 && count < MIN_AREA_POINTS) {
+        let allOff = true
+        for (let p = 0; p < count; p++) {
+          if ((glyf[flagAt + p] & OFF_CURVE) === 0) allOff = false
+        }
+        if (allOff) {
+          glyf[flagAt] &= ~OFF_CURVE
+          changed++
+        }
+      }
+      flagAt += count
+    }
+  }
+  return changed
+}

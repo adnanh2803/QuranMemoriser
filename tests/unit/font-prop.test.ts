@@ -1,7 +1,7 @@
 import { brotliCompressSync, brotliDecompressSync } from "node:zlib"
 import { describe, expect, it } from "vitest"
 
-import { clearPropMirroring, stripPropMirroring } from "../../scripts/lib/font-prop.ts"
+import { clearPropMirroring, patchQcfFont } from "../../scripts/lib/font-prop.ts"
 
 /** An AAT prop table (v2, format 1, lookup format 2) from glyph segments. */
 function propTable(segments: [last: number, first: number, value: number][]): Buffer {
@@ -65,11 +65,12 @@ describe("clearPropMirroring", () => {
   })
 })
 
-describe("stripPropMirroring", () => {
+describe("patchQcfFont", () => {
   it("rewrites the WOFF2 stream with the mirroring cleared", () => {
     const font = woff2WithProp(propTable([[7, 7, 0x110b]]))
-    const { font: patched, changed } = stripPropMirroring(font)
-    expect(changed).toBe(1)
+    const { font: patched, mirrored, anchored } = patchQcfFont(font)
+    expect(mirrored).toBe(1)
+    expect(anchored).toBe(0)
     const size = patched.readUInt32BE(20)
     expect(patched.readUInt32BE(8)).toBe(patched.length)
     const stream = Buffer.from(brotliDecompressSync(patched.subarray(50, 50 + size)))
@@ -78,6 +79,6 @@ describe("stripPropMirroring", () => {
 
   it("returns the original buffer when nothing is mirrored", () => {
     const font = woff2WithProp(propTable([[7, 7, 0x0001]]))
-    expect(stripPropMirroring(font).font).toBe(font)
+    expect(patchQcfFont(font).font).toBe(font)
   })
 })

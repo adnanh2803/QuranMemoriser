@@ -15,8 +15,13 @@
  * words, never brackets, so clearing the mirror bit and complement offset is
  * lossless. Every other table, and every font without a flagged glyph, is
  * left byte-for-byte intact.
+ *
+ * The same pass also anchors the few degenerate `glyf` contours that make
+ * Core Text drop a word entirely; see font-glyf.ts.
  */
 import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib"
+
+import { anchorDegenerateContours } from "./font-glyf.ts"
 
 const WOFF2_SIGNATURE = 0x774f4632 // "wOF2"
 const HEADER_SIZE = 48
@@ -31,6 +36,8 @@ interface TableEntry {
   knownTag: number
   /** Bytes the table occupies in the decompressed stream. */
   streamLength: number
+  /** Whether the stream holds the WOFF2-transformed form of the table. */
+  transformed: boolean
 }
 
 function readBase128(view: DataView, at: number): { value: number; next: number } {
@@ -62,7 +69,7 @@ function readDirectory(view: DataView, numTables: number): { tables: TableEntry[
       at = length.next
       streamLength = length.value
     }
-    tables.push({ knownTag, streamLength })
+    tables.push({ knownTag, streamLength, transformed })
   }
   return { tables, end: at }
 }
@@ -101,11 +108,20 @@ export function clearPropMirroring(prop: Uint8Array): number {
   return changed
 }
 
+/** What {@link patchQcfFont} changed in one font. */
+export interface QcfFontPatch {
+  font: Buffer
+  /** `prop` segments whose mirror flag was cleared. */
+  mirrored: number
+  /** Degenerate all-off-curve contours anchored (see font-glyf.ts). */
+  anchored: number
+}
+
 /**
- * Return the font with its `prop` mirroring neutralised, or the original
- * buffer untouched when it has no `prop` table or no flagged glyph.
+ * Return the font with its `prop` mirroring neutralised and its degenerate
+ * contours anchored, or the original buffer untouched when neither applies.
  */
-export function stripPropMirroring(font: Buffer): { font: Buffer; changed: number } {
+export function patchQcfFont(font: Buffer): QcfFontPatch {
   const view = new DataView(font.buffer, font.byteOffset, font.byteLength)
   if (view.getUint32(0) !== WOFF2_SIGNATURE) throw new Error("not a WOFF2 font")
   const numTables = view.getUint16(12)
@@ -119,14 +135,17 @@ export function stripPropMirroring(font: Buffer): { font: Buffer; changed: numbe
   const { tables, end } = readDirectory(view, numTables)
   const stream = Buffer.from(brotliDecompressSync(font.subarray(end, end + compressedSize)))
   let offset = 0
-  let changed = 0
+  let mirrored = 0
+  let anchored = 0
   for (const table of tables) {
-    if (table.knownTag === KNOWN_TAG_PROP) {
-      changed += clearPropMirroring(stream.subarray(offset, offset + table.streamLength))
+    const bytes = stream.subarray(offset, offset + table.streamLength)
+    if (table.knownTag === KNOWN_TAG_PROP) mirrored += clearPropMirroring(bytes)
+    if (table.knownTag === KNOWN_TAG_GLYF && table.transformed) {
+      anchored += anchorDegenerateContours(bytes)
     }
     offset += table.streamLength
   }
-  if (changed === 0) return { font, changed }
+  if (mirrored === 0 && anchored === 0) return { font, mirrored, anchored }
 
   const compressed = brotliCompressSync(stream, {
     params: {
@@ -142,5 +161,5 @@ export function stripPropMirroring(font: Buffer): { font: Buffer; changed: numbe
   compressed.copy(out, end)
   out.writeUInt32BE(total, 8)
   out.writeUInt32BE(compressed.length, 20)
-  return { font: out, changed }
+  return { font: out, mirrored, anchored }
 }
