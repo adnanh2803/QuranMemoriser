@@ -55,6 +55,7 @@ import {
   wordIndexFileSchema,
 } from "../src/lib/domain/schemas.ts"
 import { buildWordIndex } from "../src/lib/features/mushaf/data/word-ledger.ts"
+import { bsmlBasmalahGlyphs } from "./lib/basmalah.ts"
 import { stripPropMirroring } from "./lib/font-prop.ts"
 import { buildPageLayout, checkPageLayout, lineCountOf } from "./lib/page-layout.ts"
 
@@ -410,7 +411,7 @@ async function main(): Promise<void> {
   problems.push(...glyphCheck.failures.slice(0, 10))
 
   // --- page chunks: the QCF v1 word layout from the API ---
-  const basmalahGlyphs = sources.layout.basmalah.v1
+  const basmalahGlyphs = bsmlBasmalahGlyphs(sources.layout.basmalah.v1)
   const layout = buildPageLayout(sources, basmalahGlyphs)
   problems.push(...checkPageLayout(layout.chunks, sources).slice(0, 10))
   console.log(
