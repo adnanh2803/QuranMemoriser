@@ -55,6 +55,7 @@ import {
   wordIndexFileSchema,
 } from "../src/lib/domain/schemas.ts"
 import { buildWordIndex } from "../src/lib/features/mushaf/data/word-ledger.ts"
+import { stripPropMirroring } from "./lib/font-prop.ts"
 import { buildPageLayout, checkPageLayout, lineCountOf } from "./lib/page-layout.ts"
 
 const ROOT = path.resolve(import.meta.dirname, "..")
@@ -540,15 +541,25 @@ async function main(): Promise<void> {
   await mkdir(OUT_PAGES, { recursive: true })
   await mkdir(path.join(OUT_FONTS, "pages"), { recursive: true })
   let fontCount = 0
+  // Core Text (iOS/macOS Safari) honours the fonts' AAT `prop` mirror flags
+  // and swaps a few word glyphs for their "complement" in RTL runs; see
+  // scripts/lib/font-prop.ts. The patch is a no-op for unaffected fonts.
+  const mirroredPages: number[] = []
+  const copyQcfFont = async (from: string, to: string): Promise<number> => {
+    const { font, changed } = stripPropMirroring(await readFile(from))
+    await writeFile(to, font)
+    return changed
+  }
   for (let page = 1; page <= 604; page++) {
     const id = String(page).padStart(3, "0")
-    await copyFile(
+    const changed = await copyQcfFont(
       path.join(CACHE, "fonts", `QCF_P${id}.woff2`),
       path.join(OUT_FONTS, "pages", `QCF_P${id}.woff2`),
     )
+    if (changed > 0) mirroredPages.push(page)
     fontCount++
   }
-  await copyFile(
+  await copyQcfFont(
     path.join(CACHE, "fonts", "QCF_BSML.woff2"),
     path.join(OUT_FONTS, "QCF_BSML.woff2"),
   )
@@ -576,6 +587,7 @@ async function main(): Promise<void> {
   console.log(`meta.json: ${(metaBytes / 1024).toFixed(1)} KB`)
   console.log(`page chunks: ${(totalChunkBytes / 1024 / 1024).toFixed(2)} MB (604 files)`)
   console.log(`fonts copied: ${fontCount} page fonts + basmalah + sura-names + uthmanic-hafs`)
+  console.log(`prop mirroring cleared on ${mirroredPages.length} page fonts`)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
