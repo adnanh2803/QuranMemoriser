@@ -1,16 +1,13 @@
 /**
- * Auto-hiding reader chrome.
+ * Auto-hiding reader controls.
  *
- * The controls float over the page, so hiding them must not reflow the mushaf.
- * Reading activity keeps them up; after a pause they step aside, and a pointer
- * near the top of the page (or any key press) brings them back.
+ * The toolbar band stays reserved, so hiding its buttons never reflows the mushaf.
+ * Reading activity resets the idle timer; toolbar activity or a key press reveals them.
  */
 
 const HIDE_MS = 2600
-const REVEAL_PX = 64
 
 export interface ReaderControls {
-  readonly revealZone: number
   readonly visible: boolean
   reveal(): void
   touch(): void
@@ -36,7 +33,6 @@ export function createReaderControls(isBlocked: () => boolean): ReaderControls {
   }
 
   return {
-    revealZone: REVEAL_PX,
     get visible() {
       return visible
     },

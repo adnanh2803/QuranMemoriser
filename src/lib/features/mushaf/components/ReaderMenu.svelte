@@ -80,7 +80,8 @@ let {
 
 {#if !open && visible}
   <button
-    class="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-20 flex h-10 w-10 items-center justify-center rounded-full text-ink-muted transition hover:bg-accent-soft hover:text-accent"
+    type="button"
+    class="col-start-3 flex h-10 w-10 items-center justify-center justify-self-end rounded-full border border-hairline bg-surface/95 text-ink-muted shadow-sm backdrop-blur-md transition hover:bg-accent-soft hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     onclick={onOpen}
     aria-label="Show controls"
     aria-expanded={open}

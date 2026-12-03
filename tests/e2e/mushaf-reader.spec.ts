@@ -331,7 +331,7 @@ test("keeps the selection dock at the bottom of a short window", async ({ page }
   expect(box.y + box.height).toBeLessThanOrEqual(height)
 })
 
-test("hides the overlay controls after reading starts and reveals them from the top", async ({
+test("hides the surah shortcut with the controls and reveals them from an ellipsis", async ({
   page,
 }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" })
@@ -340,18 +340,82 @@ test("hides the overlay controls after reading starts and reveals them from the 
   const theme = page.getByRole("button", { name: "Change theme" })
   const surah = page.getByRole("button", { name: /Current surah:/ })
   const menu = page.getByRole("button", { name: "Show controls" })
+  const reveal = page.getByRole("button", { name: "Show reader controls" })
   await expect(theme).toBeVisible()
   await expect(surah).toBeVisible()
   await expect(menu).toBeVisible()
+  await expect(surah.locator("svg")).toBeVisible()
 
   await expect(theme).toBeHidden({ timeout: 5000 })
   await expect(surah).toBeHidden()
   await expect(menu).toBeHidden()
+  await expect(reveal).toBeVisible()
+  await expect(reveal.locator("circle")).toHaveCount(3)
 
-  await revealControls(page)
+  await reveal.click()
   await expect(theme).toBeVisible()
   await expect(surah).toBeVisible()
   await expect(menu).toBeVisible()
+
+  await surah.click()
+  const dialog = page.getByRole("dialog", { name: "Navigate" })
+  await expect(dialog).toBeVisible()
+  await page.getByRole("button", { name: "Close navigation" }).click()
+  await expect(dialog).toBeHidden()
+})
+
+test("keeps the top toolbar clear of Mushaf text on a short phone", async ({ page }) => {
+  await page.setViewportSize({ width: 357, height: 589 })
+  await page.addInitScript(() => localStorage.setItem("qm.page", "3"))
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="3"] .mushaf.ready')
+
+  const metrics = await page.evaluate(() => {
+    const toolbar = document.querySelector<HTMLElement>("[data-reader-toolbar]")
+    const main = document.querySelector<HTMLElement>("main")
+    const firstLine = document.querySelector<HTMLElement>(
+      '.sheet[data-page="3"] .m-line.m-ayah',
+    )
+    const theme = document.querySelector<HTMLElement>('button[aria-label="Change theme"]')
+    const settings = document.querySelector<HTMLElement>('button[aria-label="Show controls"]')
+    if (!toolbar || !main || !firstLine || !theme || !settings) return null
+    const bounds = (element: HTMLElement) => {
+      const rect = element.getBoundingClientRect()
+      return { top: rect.top, bottom: rect.bottom }
+    }
+    return {
+      toolbar: bounds(toolbar),
+      main: bounds(main),
+      line: bounds(firstLine),
+      theme: bounds(theme),
+      settings: bounds(settings),
+      themeBackground: getComputedStyle(theme).backgroundColor,
+      settingsBackground: getComputedStyle(settings).backgroundColor,
+    }
+  })
+
+  expect(metrics).not.toBeNull()
+  if (!metrics) throw new Error("Reader toolbar or first line was not laid out")
+  expect(metrics.toolbar.bottom).toBeLessThanOrEqual(metrics.main.top + 1)
+  expect(metrics.line.top).toBeGreaterThanOrEqual(metrics.toolbar.bottom)
+  for (const button of [metrics.theme, metrics.settings]) {
+    expect(button.top).toBeGreaterThanOrEqual(metrics.toolbar.top)
+    expect(button.bottom).toBeLessThanOrEqual(metrics.toolbar.bottom)
+  }
+  expect(metrics.themeBackground).not.toBe("rgba(0, 0, 0, 0)")
+  expect(metrics.settingsBackground).not.toBe("rgba(0, 0, 0, 0)")
+
+  const mainTop = metrics.main.top
+  await expect(page.getByRole("button", { name: "Change theme" })).toBeHidden({ timeout: 5000 })
+  await expect(page.getByRole("button", { name: /Current surah:/ })).toBeHidden()
+  const reveal = page.getByRole("button", { name: "Show reader controls" })
+  await expect(reveal).toBeVisible()
+  const indicator = await reveal.boundingBox()
+  expect(indicator).not.toBeNull()
+  if (!indicator) throw new Error("Hidden-controls indicator was not laid out")
+  expect(indicator.y).toBeGreaterThanOrEqual(metrics.toolbar.top)
+  expect(indicator.y + indicator.height).toBeLessThanOrEqual(metrics.toolbar.bottom)
+  expect(await page.locator("main").evaluate((element) => element.getBoundingClientRect().top)).toBe(mainTop)
 })
 
 test("tightens the line grid on a short phone without clipping", async ({ page }) => {

@@ -188,17 +188,8 @@ function turn(by: number): void {
 
 function onPagePointerDown(event: PointerEvent): void {
   if (listView || (event.pointerType === "mouse" && event.button !== 0)) return
-  if (!controls.visible && event.clientY <= controls.revealZone) {
-    controls.reveal()
-    swipeOrigin = null
-    return
-  }
   controls.touch()
   swipeOrigin = { x: event.clientX, y: event.clientY }
-}
-
-function onPagePointerMove(event: PointerEvent): void {
-  if (!controls.visible && event.clientY <= controls.revealZone) controls.reveal()
 }
 
 function onPagePointerUp(event: PointerEvent): void {
@@ -271,59 +262,115 @@ function changeTheme(): void {
 <div
   class="relative flex h-[100svh] flex-col overflow-hidden bg-page text-ink"
 >
-  <ReaderMenu
-    open={menuOpen}
-    visible={controls.visible}
-    onClose={() => (menuOpen = false)}
-    onOpen={() => {
-      controls.reveal()
-      menuOpen = true
-    }}
-    onOpenOfflineAudio={openOfflineAudio}
-    typography={typography.value}
-    onTypographyChange={(next) => typography.apply(next)}
-    onResetTypography={() => typography.reset()}
-  />
-
-  {#if !menuOpen && !navOpen && !offlineAudioOpen && controls.visible}
-    <button
-      class="absolute top-[max(0.5rem,env(safe-area-inset-top))] left-[max(0.75rem,env(safe-area-inset-left))] z-20 flex h-10 w-10 items-center justify-center rounded-full text-ink-muted transition hover:bg-accent-soft hover:text-accent"
-      onclick={changeTheme}
-      aria-label="Change theme"
-      title="Change theme"
-    >
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.8"
-        stroke-linecap="round"
+  <div
+    data-reader-toolbar
+    role="group"
+    aria-label="Reader controls"
+    class="grid h-[calc(3.5rem_+_env(safe-area-inset-top))] shrink-0 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-x-1 px-2 pt-[env(safe-area-inset-top)]"
+    onpointerdown={() => controls.reveal()}
+    onpointermove={() => controls.reveal()}
+  >
+    {#if !menuOpen && !navOpen && !offlineAudioOpen && controls.visible}
+      <button
+        type="button"
+        class="col-start-1 flex h-10 w-10 items-center justify-center justify-self-start rounded-full border border-hairline bg-surface/95 text-ink-muted shadow-sm backdrop-blur-md transition hover:bg-accent-soft hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        onclick={changeTheme}
+        aria-label="Change theme"
+        title="Change theme"
       >
-        <circle cx="12" cy="12" r="4.2"></circle>
-        <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19"></path>
-      </svg>
-    </button>
-  {/if}
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4.2"></circle>
+          <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19"></path>
+        </svg>
+      </button>
+    {/if}
 
-  {#if !menuOpen && !navOpen && !offlineAudioOpen && controls.visible && currentSurah}
-    <button
-      class="absolute top-[max(0.5rem,env(safe-area-inset-top))] left-1/2 z-20 grid w-[min(28rem,calc(100%-7rem))] -translate-x-1/2 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 overflow-hidden rounded-full border border-hairline bg-surface/95 px-4 py-1.5 text-sm font-medium text-ink shadow-md backdrop-blur-md hover:transition-colors hover:duration-150 hover:bg-accent-soft hover:text-accent"
-      onclick={openNav}
-      aria-label="Current surah: {currentSurah.name}{juz ? `, Juz ${juz}` : ""}{hizb ? `, Hizb ${hizb}` : ""}. Open navigation"
-      title="Go to surah, page, juz, or hizb"
-    >
-      <span class="shrink-0 text-left text-xs text-ink-muted tabular-nums">{juz ? `Juz ${juz}` : ""}</span>
-      <span class="min-w-0 truncate text-center text-sm font-semibold"><span class="tabular-nums text-ink-muted">{currentSurah.surah}.</span> {currentSurah.name}</span>
-      <span class="shrink-0 text-right text-xs text-ink-muted tabular-nums">{hizb ? `Hizb ${hizb}` : ""}</span>
-    </button>
-  {/if}
+    {#if !menuOpen && !navOpen && !offlineAudioOpen && controls.visible && currentSurah}
+      <button
+        type="button"
+        class="col-start-2 flex h-10 w-fit min-w-0 max-w-full items-center justify-self-center gap-2 overflow-hidden rounded-full border border-hairline bg-surface/95 px-3 text-sm font-medium text-ink shadow-sm backdrop-blur-md transition hover:bg-accent-soft hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        onclick={openNav}
+        aria-label="Current surah: {currentSurah.name}{juz ? `, Juz ${juz}` : ""}{hizb ? `, Hizb ${hizb}` : ""}. Open navigation"
+        aria-haspopup="dialog"
+        aria-expanded={navOpen}
+        title="Go to surah, page, juz, or hizb"
+      >
+        {#if juz}
+          <span class="shrink-0 text-xs text-ink-muted tabular-nums">Juz {juz}</span>
+        {/if}
+        <span class="min-w-0 truncate text-center text-sm font-semibold">
+          <span class="tabular-nums text-ink-muted">{currentSurah.surah}.</span>
+          {currentSurah.name}
+        </span>
+        {#if hizb}
+          <span class="shrink-0 text-xs text-ink-muted tabular-nums">Hizb {hizb}</span>
+        {/if}
+        <svg
+          class="h-4 w-4 shrink-0 text-ink-muted"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m6 9 6 6 6-6"></path>
+        </svg>
+      </button>
+    {:else if !menuOpen && !navOpen && !offlineAudioOpen && !controls.visible && currentSurah}
+      <button
+        type="button"
+        class="col-start-2 flex h-11 w-11 items-center justify-center justify-self-center rounded-full text-ink-muted/50 transition hover:bg-accent-soft hover:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        onclick={() => controls.reveal()}
+        onpointerdown={(event) => event.stopPropagation()}
+        onpointermove={(event) => event.stopPropagation()}
+        aria-label="Show reader controls"
+        title="Show reader controls"
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <circle cx="5" cy="12" r="1.7"></circle>
+          <circle cx="12" cy="12" r="1.7"></circle>
+          <circle cx="19" cy="12" r="1.7"></circle>
+        </svg>
+      </button>
+    {/if}
+
+    <ReaderMenu
+      open={menuOpen}
+      visible={controls.visible && !navOpen && !offlineAudioOpen}
+      onClose={() => (menuOpen = false)}
+      onOpen={() => {
+        controls.reveal()
+        menuOpen = true
+      }}
+      onOpenOfflineAudio={openOfflineAudio}
+      typography={typography.value}
+      onTypographyChange={(next) => typography.apply(next)}
+      onResetTypography={() => typography.reset()}
+    />
+  </div>
 
   <main
     bind:this={viewport}
     onpointerdown={onPagePointerDown}
-    onpointermove={onPagePointerMove}
     class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none bg-page"
   >
     {#if loadError}
