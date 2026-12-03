@@ -1,0 +1,29 @@
+name: Font probe
+
+on:
+  push:
+    paths:
+      - .github/workflows/font-probe.yml
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install fonttools brotli
+      - name: Fetch fonts
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/mustafa0x/qpc-fonts/master/mushaf-woff2/QCF_P566.woff2 -o /tmp/original.woff2
+          curl -fsSL https://raw.githubusercontent.com/nuqayah/qpc-fonts/master/mushaf-v1.5/page_566.ttf -o /tmp/page_566.ttf
+          curl -fsSL https://quranmemoriser.adnanhodzic9090.workers.dev/fonts/pages/QCF_P566.woff2 -o /tmp/deployed.woff2
+      - name: Probe glyphs
+        run: python scripts/probe-font.py
+      - name: Always fail so the log is readable
+        if: always()
+        run: exit 1
