@@ -1,0 +1,69 @@
+import { expect, type Page, test } from "@playwright/test"
+import { revealControls } from "./helpers"
+
+test.use({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" })
+
+/** Learn the first ayah through the selection dock's more-actions row. */
+async function markFirstAyah(page: Page): Promise<void> {
+  await page.locator('.m-word[data-s="1"][data-a="1"].m-end').click()
+  await expect(page.getByRole("status")).toContainText("1:1 selected")
+  await page.getByRole("button", { name: "More selection actions" }).click()
+  await page.getByRole("button", { name: "Mark selection as learned" }).click()
+}
+
+/** Open the progress panel from the reader menu. */
+async function openProgress(page: Page) {
+  await revealControls(page)
+  await page.getByRole("button", { name: "Show controls" }).click()
+  await page.getByRole("button", { name: "Open memorisation progress" }).click()
+  const dialog = page.getByRole("dialog", { name: "Memorisation progress" })
+  await expect(dialog).toBeVisible()
+  return dialog
+}
+
+test("rules a learned run on the page and takes it back", async ({ page }) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+
+  await markFirstAyah(page)
+  await expect(
+    page.locator('.m-word.m-memorised[data-s="1"][data-a="1"]').first(),
+  ).toBeVisible()
+  await expect(page.locator(".m-memorisation-rule").first()).toBeVisible()
+
+  await page.getByRole("button", { name: "More selection actions" }).click()
+  const toggle = page.getByRole("button", { name: "Remove from memorisation" })
+  await expect(toggle).toHaveAttribute("aria-pressed", "true")
+  await toggle.click()
+  await expect(page.locator(".m-memorisation-rule")).toHaveCount(0)
+})
+
+test("reports learned coverage in the panel and on the surah list", async ({ page }) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+  await markFirstAyah(page)
+
+  const dialog = await openProgress(page)
+  await expect(dialog).toContainText("of the Qur’an learned")
+  const fatihah = dialog.getByRole("button", { name: /^Go to Al-Fatihah/ })
+  await expect(fatihah).not.toContainText("0%")
+  await page.getByRole("button", { name: "Close memorisation progress" }).click()
+
+  await revealControls(page)
+  await page.getByRole("button", { name: /Open navigation/ }).click()
+  const row = page.locator(".nav-item").first()
+  await expect(row).toContainText("Al-Fatihah")
+  await expect(row.locator("[data-memorisation-percent]")).toBeVisible()
+  await expect(row.locator("[data-memorisation-percent]")).not.toHaveText("0%")
+})
+
+test("keeps learned runs after a reload", async ({ page }) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+  await markFirstAyah(page)
+  await expect(page.locator(".m-memorisation-rule").first()).toBeVisible()
+
+  await page.reload({ waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+  await expect(page.locator(".m-memorisation-rule").first()).toBeVisible()
+})

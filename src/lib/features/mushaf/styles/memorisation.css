@@ -1,0 +1,16 @@
+/* Learned runs are marked by a quiet accent rule in their own layer beneath the
+   words. No wash crosses the QCF glyphs or their diacritics, and the gold
+   bookmark wash stays distinguishable above it. `.m-word.m-memorised` is the
+   hook the overlay layer reads; it deliberately paints nothing itself. */
+.m-memorisation-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.m-memorisation-rule {
+  position: absolute;
+  height: 1px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}

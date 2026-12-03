@@ -16,13 +16,16 @@ import OfflineAudioDialog from "../../audio/components/OfflineAudioDialog.svelte
 import type { OfflineAudioRepository } from "../../audio/data/offline-audio-repository"
 import { AudioPlayer } from "../../audio/model/player.svelte"
 import type { BookmarkRepository } from "../data/bookmark-repository"
+import type { MemorisationRepository } from "../data/memorisation-repository"
 import type { CommandContext, MushafRepository } from "../data/mushaf-repository"
 import type { PageFontRegistry } from "../data/page-fonts"
 import { centreBelowForPage, DEFAULT_LINE_RATIO, fitStateFor } from "../model/page-fit"
 import { ReaderBookmarks } from "../model/reader-bookmarks.svelte"
 import { createReaderControls } from "../model/reader-controls.svelte"
 import { ReaderData } from "../model/reader-data.svelte"
+import { ReaderFollow } from "../model/reader-follow.svelte"
 import { surahOfPage } from "../model/reader-helpers"
+import { ReaderMemorisation } from "../model/reader-memorisation.svelte"
 import { keyTurn, ReaderNavigation, swipeTurn } from "../model/reader-navigation.svelte"
 import { PAGE_COUNT } from "../model/reader-page"
 import { ReaderPlayback } from "../model/reader-playback.svelte"
@@ -36,6 +39,7 @@ import {
   TapRun,
 } from "../model/selection.svelte"
 import AyahList from "./AyahList.svelte"
+import MemorisationDialog from "./MemorisationDialog.svelte"
 import MushafSheet from "./MushafSheet.svelte"
 import ReaderMenu from "./ReaderMenu.svelte"
 import ReaderNavDialog from "./ReaderNavDialog.svelte"
@@ -44,13 +48,22 @@ import SelectionBanner from "./SelectionBanner.svelte"
 interface Props {
   repository: MushafRepository
   bookmarks: BookmarkRepository
+  memorisationRepository: MemorisationRepository
   fonts: PageFontRegistry
   selection: SelectionEngine
   offlineAudio: OfflineAudioRepository
   context: Promise<CommandContext>
 }
 
-let { repository, bookmarks, fonts, selection, offlineAudio, context }: Props = $props()
+let {
+  repository,
+  bookmarks,
+  memorisationRepository,
+  fonts,
+  selection,
+  offlineAudio,
+  context,
+}: Props = $props()
 
 let viewport = $state<HTMLElement | null>(null)
 let stage = $state<HTMLElement | null>(null)
@@ -60,13 +73,15 @@ let listView = $state(false)
 let menuOpen = $state(false)
 let navOpen = $state(false)
 let offlineAudioOpen = $state(false)
+let memorisationOpen = $state(false)
 let loadError = $state<string | null>(null)
 let swipeOrigin: { x: number; y: number } | null = null
 let suppressTapUntil = 0
 const typography = new ReaderTypography()
 
-// svelte-ignore state_referenced_locally - the dialog flags are reactive getters
-const controls = createReaderControls(() => menuOpen || navOpen || offlineAudioOpen)
+const dialogOpen = $derived(menuOpen || navOpen || offlineAudioOpen || memorisationOpen)
+// svelte-ignore state_referenced_locally - the dialog flag is a reactive getter
+const controls = createReaderControls(() => dialogOpen)
 
 function setError(message: string): void {
   loadError = message
@@ -89,20 +104,16 @@ const player = new AudioPlayer(
   (url) => offlineAudio.localPlaybackUrl(url),
 )
 const playback = new ReaderPlayback(player)
-const FOLLOW_RECITATION_KEY = "qm.followRecitation"
-let followRecitation = $state(localStorage.getItem(FOLLOW_RECITATION_KEY) === "true")
+// svelte-ignore state_referenced_locally - the preference is read once; the engine owns it after
+const follow = new ReaderFollow(() => (listView = false))
 const playingKey = $derived(
-  followRecitation && player.active ? (player.current?.key ?? null) : null,
+  follow.enabled && player.active ? (player.current?.key ?? null) : null,
 )
-
-function setFollowRecitation(enabled: boolean): void {
-  followRecitation = enabled
-  localStorage.setItem(FOLLOW_RECITATION_KEY, String(enabled))
-  if (enabled) listView = false
-}
 
 // svelte-ignore state_referenced_locally - repository instance is stable for component lifetime
 const readerBookmarks = new ReaderBookmarks(bookmarks)
+// svelte-ignore state_referenced_locally - repository instance is stable for component lifetime
+const memorisation = new ReaderMemorisation(memorisationRepository)
 
 const current = $derived(navigation.current)
 const turnDirection = $derived(navigation.turnDirection)
@@ -110,6 +121,8 @@ const meta = $derived(data.meta)
 const surahs = $derived(data.surahs)
 const ayahs = $derived(data.ayahs)
 const ledger = $derived(data.ledger)
+/** Learned coverage, or null until the word index has loaded. */
+const coverage = $derived(memorisation.report(data.surahs, data.ledger))
 const juz = $derived(meta ? repository.juzOfPage(current, meta) : null)
 const hizb = $derived(meta ? repository.hizbOfPage(current, meta) : null)
 const currentSurah = $derived(surahOfPage(surahs, current))
@@ -151,13 +164,15 @@ $effect(() => {
 
 // Dialogs keep the controls up; closing one starts the idle countdown again.
 $effect(() => {
-  controls.syncBlocked(menuOpen || navOpen || offlineAudioOpen)
+  controls.syncBlocked(dialogOpen)
   return controls.stop
 })
 
 $effect(() => {
   const bookmarkError = readerBookmarks.load()
   if (bookmarkError) setError(bookmarkError)
+  const memorisationError = memorisation.load()
+  if (memorisationError) setError(memorisationError)
   return data.load(PAGE_COUNT)
 })
 
@@ -182,7 +197,7 @@ $effect(() => {
 })
 
 $effect(() => {
-  if (!followRecitation || !player.active) return
+  if (!follow.enabled || !player.active) return
   const track = player.current
   if (!track) return
   const ayah = ayahs.find((item) => `${item.surah}:${item.ayah}` === track.key)
@@ -226,7 +241,7 @@ function onPagePointerUp(event: PointerEvent): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (offlineAudioOpen) return
+  if (offlineAudioOpen || memorisationOpen) return
   const target = event.target as HTMLElement | null
   if (
     target &&
@@ -259,16 +274,13 @@ function tapAyah(key: VerseKey, extend: boolean): void {
   select({ kind: "verse", key }, extend)
 }
 
-function openOfflineAudio(): void {
+/** Bring one of the reader's dialogs up, dismissing the menu first. */
+function openDialog(target: "nav" | "audio" | "memorisation"): void {
   controls.reveal()
   menuOpen = false
-  offlineAudioOpen = true
-}
-
-function openNav(): void {
-  controls.reveal()
-  menuOpen = false
-  navOpen = true
+  navOpen = target === "nav"
+  offlineAudioOpen = target === "audio"
+  memorisationOpen = target === "memorisation"
 }
 
 function changeTheme(): void {
@@ -293,7 +305,7 @@ function changeTheme(): void {
     onpointerdown={() => controls.reveal()}
     onpointermove={() => controls.reveal()}
   >
-    {#if !menuOpen && !navOpen && !offlineAudioOpen && controls.visible}
+    {#if !dialogOpen && controls.visible}
       <button
         type="button"
         class="col-start-1 flex h-10 w-10 items-center justify-center justify-self-start rounded-full border border-hairline bg-surface/95 text-ink-muted shadow-sm backdrop-blur-md transition hover:bg-accent-soft hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -317,11 +329,11 @@ function changeTheme(): void {
       </button>
     {/if}
 
-    {#if !menuOpen && !navOpen && !offlineAudioOpen && controls.visible && currentSurah}
+    {#if !dialogOpen && controls.visible && currentSurah}
       <button
         type="button"
         class="col-start-2 flex h-10 w-fit min-w-0 max-w-full items-center justify-self-center gap-2 overflow-hidden rounded-full border border-hairline bg-surface/95 px-3 text-sm font-medium text-ink shadow-sm backdrop-blur-md transition hover:bg-accent-soft hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        onclick={openNav}
+        onclick={() => openDialog("nav")}
         aria-label="Current surah: {currentSurah.name}{juz ? `, Juz ${juz}` : ""}{hizb ? `, Hizb ${hizb}` : ""}. Open navigation"
         aria-haspopup="dialog"
         aria-expanded={navOpen}
@@ -352,7 +364,7 @@ function changeTheme(): void {
           <path d="m6 9 6 6 6-6"></path>
         </svg>
       </button>
-    {:else if !menuOpen && !navOpen && !offlineAudioOpen && !controls.visible && currentSurah}
+    {:else if !dialogOpen && !controls.visible && currentSurah}
       <button
         type="button"
         class="col-start-2 flex h-11 w-11 items-center justify-center justify-self-center rounded-full text-ink-muted/50 transition hover:bg-accent-soft hover:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -378,13 +390,14 @@ function changeTheme(): void {
 
     <ReaderMenu
       open={menuOpen}
-      visible={controls.visible && !navOpen && !offlineAudioOpen}
+      visible={controls.visible && !dialogOpen}
       onClose={() => (menuOpen = false)}
       onOpen={() => {
         controls.reveal()
         menuOpen = true
       }}
-      onOpenOfflineAudio={openOfflineAudio}
+      onOpenOfflineAudio={() => openDialog("audio")}
+      onOpenMemorisation={() => openDialog("memorisation")}
     />
   </div>
 
@@ -421,6 +434,7 @@ function changeTheme(): void {
               {ledger}
               bookmarkedKeys={readerBookmarks.saved}
               bookmarkedWordRanges={readerBookmarks.wordRanges}
+              memorisationRanges={memorisation.marks}
               onSelect={select}
             />
           </div>
@@ -433,6 +447,7 @@ function changeTheme(): void {
     {selection}
     {repository}
     {bookmarks}
+    {memorisation}
     {player}
     {context}
     onPlay={() => playback.noteStarted()}
@@ -443,8 +458,8 @@ function changeTheme(): void {
     {player}
     {surahs}
     {selection}
-    {followRecitation}
-    onFollowRecitationChange={setFollowRecitation}
+    followRecitation={follow.enabled}
+    onFollowRecitationChange={(enabled) => follow.set(enabled)}
   />
   <ReaderNavDialog
     open={navOpen}
@@ -452,6 +467,7 @@ function changeTheme(): void {
     {ayahs}
     {meta}
     {current}
+    {coverage}
     onClose={() => (navOpen = false)}
     onGoSurah={goToSurah}
     onGoJuz={goToJuz}
@@ -464,5 +480,12 @@ function changeTheme(): void {
     currentReciterId={player.reciterId}
     repository={offlineAudio}
     onClose={() => (offlineAudioOpen = false)}
+  />
+  <MemorisationDialog
+    open={memorisationOpen}
+    {surahs}
+    {coverage}
+    onClose={() => (memorisationOpen = false)}
+    onGoSurah={goToSurah}
   />
 </div>

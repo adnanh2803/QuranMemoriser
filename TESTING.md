@@ -42,6 +42,7 @@ For every user-visible behavior, add an E2E test. Current flows include:
 - Opening-folio centring
 - Device fit (mobile, tablet, desktop)
 - Audio download and offline playback
+- Memorisation marks, sheet rules, surah percentages and the progress panel
 
 Use `test.use({ serviceWorkers: "block" })` to prove Cache API fallback. Test
 only controls that exist in the app: when a UI control is removed, remove its
@@ -58,9 +59,18 @@ E2E test rather than restoring unused UI.
 ```sh
 npm test              # Vitest unit tests (run once)
 npm run test:e2e      # builds dist/, then Playwright
+npm run test:e2e:fast # Playwright only; global-setup refuses a stale dist/
 npm run check         # svelte-check (type safety)
 npm run lint          # Biome (formatting + lint)
 ```
+
+`npm test`, `npm run check` and `npm run lint` need no generated Quran data, so
+they stay fast. `npm run test:e2e` runs `vite build`, whose `prebuild` reuses
+`public/data/` and `public/fonts/` when the pipeline and its sources are
+unchanged; the first build on a machine pays for fetching and generating them.
+`npm run test:e2e:fast` skips the build entirely, which is the loop to use while
+editing only tests: its global setup fails with a clear message if `dist/` is older
+than the app source.
 
 Run all four before finishing substantial changes.
 

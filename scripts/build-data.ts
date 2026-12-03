@@ -33,7 +33,7 @@
  * Run with:  node scripts/build-data.ts
  */
 import { createHash } from "node:crypto"
-import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises"
+import { access, copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 import { inflateRawSync } from "node:zlib"
@@ -66,6 +66,15 @@ const OUT_DATA = path.join(ROOT, "public", "data")
 const OUT_PAGES = path.join(OUT_DATA, "pages")
 const OUT_FONTS = path.join(ROOT, "public", "fonts")
 const OUT_TIMINGS = path.join(OUT_DATA, "audio-timings")
+
+/** Written only after a clean build: a stamp of every input the data depends on. */
+const STAMP = path.join(OUT_DATA, ".build-stamp.json")
+/** Outputs a skipped build must find before the stamp is trusted. */
+const REQUIRED_OUTPUTS = [
+  path.join(OUT_DATA, "meta.json"),
+  path.join(OUT_DATA, "word-index.json"),
+  path.join(OUT_FONTS, "pages", "index.json"),
+]
 
 export interface Sources {
   chapters: ApiChapter[]
@@ -390,7 +399,61 @@ function readAlignment(
   return timings
 }
 
+/**
+ * Identity of everything the generated data depends on: this pipeline's own code,
+ * the schemas it validates against, and the fetched source manifest. A matching
+ * stamp means the files under `public/` are already what this pipeline would
+ * write, which is what lets a build skip 604 page chunks and 604 patched fonts.
+ */
+async function fingerprint(): Promise<string> {
+  const files = [
+    "scripts/build-data.ts",
+    "scripts/fetch-sources.ts",
+    "src/lib/domain/schemas.ts",
+    "src/lib/features/mushaf/data/word-ledger.ts",
+  ]
+  for (const entry of await readdir(path.join(ROOT, "scripts", "lib"))) {
+    files.push(path.join("scripts", "lib", entry))
+  }
+  files.sort()
+  const hash = createHash("sha256")
+  for (const file of files) {
+    hash.update(file)
+    hash.update(await readFile(path.join(ROOT, file)))
+  }
+  try {
+    hash.update(await readFile(path.join(CACHE, "manifest.json")))
+  } catch {
+    // No fetched sources yet: nothing to compare against, so never skip.
+    return ""
+  }
+  return hash.digest("hex")
+}
+
+/** Whether the generated data is still exactly what this pipeline would write. */
+async function isUpToDate(stamp: string): Promise<boolean> {
+  if (stamp === "") return false
+  for (const file of REQUIRED_OUTPUTS) {
+    try {
+      await access(file)
+    } catch {
+      return false
+    }
+  }
+  try {
+    const saved = JSON.parse(await readFile(STAMP, "utf8")) as { fingerprint?: unknown }
+    return saved.fingerprint === stamp
+  } catch {
+    return false
+  }
+}
+
 async function main(): Promise<void> {
+  const stamp = await fingerprint()
+  if (!process.argv.includes("--force") && (await isUpToDate(stamp))) {
+    console.log("generated data is up to date — skipping (pass --force to rebuild)")
+    return
+  }
   console.log("loading sources…")
   const sources = await loadSources()
   const ayahKeys = ayahKeysOf(sources.chapters)
@@ -608,6 +671,12 @@ async function main(): Promise<void> {
   console.log(`prop mirroring cleared on ${mirroredPages.length} page fonts`)
   console.log(`short contours normalized on pages: ${anchoredPages.join(", ") || "none"}`)
   console.log(`AAT morx chains dropped on pages: ${morxPages.join(", ") || "none"}`)
+
+  // Stamped only after every cross-check passed, so a failed build always
+  // rebuilds rather than leaving the previous output looking current.
+  if (problems.length === 0) {
+    await writeFile(STAMP, JSON.stringify({ fingerprint: stamp }), "utf8")
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

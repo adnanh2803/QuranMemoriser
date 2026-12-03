@@ -1,6 +1,7 @@
 <script lang="ts">
 import { tick } from "svelte"
 import type { AyahMeta, MushafMeta, SurahSummary } from "../../../domain/schemas"
+import { type CoverageReport, coveragePercent } from "../model/memorisation-coverage"
 import { PAGE_COUNT } from "../model/reader-page"
 import { surahNameGlyph } from "../model/surah-names"
 import NavItem from "./NavItem.svelte"
@@ -13,13 +14,26 @@ interface Props {
   ayahs: AyahMeta[]
   meta: MushafMeta | null
   current: number
+  /** Learned coverage, shown as a percentage on the surah rows. */
+  coverage: CoverageReport | null
   onClose: () => void
   onGoSurah: (surah: number) => void
   onGoJuz: (juz: number) => void
   onGoPage: (page: number) => void
 }
 
-let { open, surahs, ayahs, meta, current, onClose, onGoSurah, onGoJuz, onGoPage }: Props = $props()
+let {
+  open,
+  surahs,
+  ayahs,
+  meta,
+  current,
+  coverage,
+  onClose,
+  onGoSurah,
+  onGoJuz,
+  onGoPage,
+}: Props = $props()
 
 let tab = $state<NavTab>("surah")
 let query = $state("")
@@ -256,6 +270,7 @@ const statusText = $derived.by(() => {
                 hero={surahNameGlyph(surah.surah)}
                 revelation={surah.revelation}
                 preview={ayahPreview(surah.surah, 1, 55)}
+                percent={coveragePercent(coverage?.bySurah.get(surah.surah))}
                 {active}
                 onClick={() => goSurah(surah.surah)}
               />

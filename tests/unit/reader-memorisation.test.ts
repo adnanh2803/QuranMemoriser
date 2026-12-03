@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vitest"
+import type { SurahSummary } from "../../src/lib/domain/schemas"
+import {
+  type MemorisationMark,
+  MemorisationRepository,
+} from "../../src/lib/features/mushaf/data/memorisation-repository"
+import type { WordLedger } from "../../src/lib/features/mushaf/data/word-ledger"
+import { ReaderMemorisation } from "../../src/lib/features/mushaf/model/reader-memorisation.svelte"
+
+function createStorage(initial: Record<string, string> = {}): Pick<Storage, "getItem" | "setItem"> {
+  const items = new Map(Object.entries(initial))
+  return {
+    getItem: (key) => items.get(key) ?? null,
+    setItem: (key, value) => {
+      items.set(key, value)
+    },
+  }
+}
+
+const RANGE: MemorisationMark = {
+  start: { surah: 1, ayah: 1, word: 1 },
+  end: { surah: 1, ayah: 1, word: 5 },
+}
+
+const SURAHS: SurahSummary[] = [
+  {
+    surah: 1,
+    name: "Al-Fatihah",
+    arabicName: "الفاتحة",
+    transliteration: "Al-Fatihah",
+    englishName: "The Opening",
+    revelation: "makkah",
+    revelationOrder: 5,
+    verseCount: 1,
+    bismillahPre: true,
+    firstPage: 1,
+    lastPage: 1,
+  },
+]
+
+const LEDGER: WordLedger = {
+  wordIndex: () => undefined,
+  verseWordCount: (key) => (key === "1:1" ? 5 : undefined),
+}
+
+function model(repository = new MemorisationRepository(createStorage())): ReaderMemorisation {
+  return new ReaderMemorisation(repository)
+}
+
+describe("ReaderMemorisation", () => {
+  it("starts empty and reports no coverage before the word index loads", () => {
+    const memorisation = model()
+    expect(memorisation.marks).toEqual([])
+    expect(memorisation.report(SURAHS, null)).toBeNull()
+  })
+
+  it("loads the saved marks", () => {
+    const repository = new MemorisationRepository(createStorage())
+    repository.add(RANGE)
+    const memorisation = model(repository)
+    expect(memorisation.load()).toBeNull()
+    expect(memorisation.marks).toEqual([RANGE])
+    expect(memorisation.has(RANGE)).toBe(true)
+  })
+
+  it("marks a run and derives its coverage", () => {
+    const memorisation = model()
+    expect(memorisation.add(RANGE)).toBeNull()
+    expect(memorisation.marks).toEqual([RANGE])
+    const report = memorisation.report(SURAHS, LEDGER)
+    expect(report?.overall.ratio).toBe(1)
+  })
+
+  it("removes a mark it already has", () => {
+    const memorisation = model()
+    memorisation.add(RANGE)
+    expect(memorisation.remove(RANGE)).toBeNull()
+    expect(memorisation.marks).toEqual([])
+    expect(memorisation.has(RANGE)).toBe(false)
+  })
+
+  it("returns an error message instead of throwing on corrupt storage", () => {
+    const repository = new MemorisationRepository(createStorage({ "qm.memorisation": "broken" }))
+    const memorisation = model(repository)
+    expect(memorisation.load()).toBe("Saved memorisation marks are not valid JSON")
+    expect(memorisation.marks).toEqual([])
+    expect(memorisation.add(RANGE)).toBe("Saved memorisation marks are not valid JSON")
+  })
+})

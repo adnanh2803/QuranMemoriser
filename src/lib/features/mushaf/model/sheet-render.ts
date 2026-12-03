@@ -5,6 +5,7 @@
  * a page that has already been replaced can never paint into a new sheet.
  */
 import type { PageFontRegistry } from "../data/page-fonts"
+import { updateMemorisationLayer } from "./memorisation-overlays"
 import { resetSettledLines, settleLines } from "./settle"
 import { updateBookmarkLayer } from "./sheet-overlays"
 
@@ -12,6 +13,7 @@ export interface SheetRenderDeps {
   /** Getters: the DOM elements are bound after the first render. */
   box: () => HTMLElement | null
   bookmarkLayer: () => HTMLElement | null
+  memorisationLayer: () => HTMLElement | null
   page: number
   fonts: Pick<PageFontRegistry, "ensure" | "isReady">
   centreBelow: number
@@ -71,10 +73,10 @@ export class SheetRenderSession {
     this.settle(4, false, generation)
   }
 
-  refreshBookmarks(): void {
+  refreshOverlays(): void {
     this.scheduleOverlay(() => {
       const el = this.deps.box()
-      if (el) updateBookmarkLayer(el, this.deps.bookmarkLayer())
+      if (el) this.paintOverlays(el)
     })
   }
 
@@ -120,12 +122,18 @@ export class SheetRenderSession {
       wordGapEm: this.deps.wordGapEm(),
     })
     if (settled || attempts <= 0) {
-      updateBookmarkLayer(el, this.deps.bookmarkLayer())
+      this.paintOverlays(el)
       this.deps.onReady()
       return
     }
     // A just-mounted sheet has no layout on its first frame: try again.
     this.retry(() => this.settle(attempts - 1, fresh, generation, allowFallback), generation)
+  }
+
+  /** Repaint the sheet's decoration layers; both follow the settled lines. */
+  private paintOverlays(el: HTMLElement): void {
+    updateBookmarkLayer(el, this.deps.bookmarkLayer())
+    updateMemorisationLayer(el, this.deps.memorisationLayer())
   }
 
   private retry(run: () => void, generation: number): void {

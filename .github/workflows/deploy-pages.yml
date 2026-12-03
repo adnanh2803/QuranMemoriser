@@ -31,6 +31,21 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
+      # The generated Quran data is rebuilt from pinned sources on every run:
+      # ~90 MB fetched, 604 page chunks written and 604 fonts patched. Caching
+      # it keeps a deploy to the encode; the key tracks the pipeline, so a
+      # change to the scripts or the schemas regenerates from scratch.
+      - name: Cache generated Quran data
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/sources
+            public/data
+            public/fonts
+          key: ${{ runner.os }}-quran-data-${{ hashFiles('scripts/fetch-sources.ts', 'scripts/build-data.ts', 'scripts/lib/**', 'src/lib/domain/schemas.ts', 'src/lib/features/mushaf/data/word-ledger.ts') }}
+          restore-keys: |
+            ${{ runner.os }}-quran-data-
+
       - name: Install dependencies
         run: npm ci
 

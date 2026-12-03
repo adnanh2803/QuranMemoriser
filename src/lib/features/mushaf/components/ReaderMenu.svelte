@@ -5,9 +5,10 @@ interface Props {
   onClose: () => void
   onOpen: () => void
   onOpenOfflineAudio: () => void
+  onOpenMemorisation: () => void
 }
 
-let { open, visible, onClose, onOpen, onOpenOfflineAudio }: Props = $props()
+let { open, visible, onClose, onOpen, onOpenOfflineAudio, onOpenMemorisation }: Props = $props()
 </script>
 
 <header
@@ -52,6 +53,26 @@ let { open, visible, onClose, onOpen, onOpenOfflineAudio }: Props = $props()
         <span class="min-w-0 flex-1">
           <span class="block text-sm font-medium">Download recitations</span>
           <span class="block text-xs text-ink-muted">Choose a surah and the reciters to save on this device</span>
+        </span>
+        <svg class="shrink-0 text-ink-muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m9 6 6 6-6 6"></path>
+        </svg>
+      </button>
+
+      <button
+        class="flex w-full items-center gap-3 rounded-2xl border border-hairline bg-bg px-3 py-3 text-left shadow-sm transition hover:border-accent/30 hover:bg-accent-soft"
+        onclick={onOpenMemorisation}
+        aria-label="Open memorisation progress"
+      >
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"></path>
+            <path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"></path>
+          </svg>
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-sm font-medium">Memorisation progress</span>
+          <span class="block text-xs text-ink-muted">See how much of each surah you have learned</span>
         </span>
         <svg class="shrink-0 text-ink-muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m9 6 6 6-6 6"></path>

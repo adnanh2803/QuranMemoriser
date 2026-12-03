@@ -16,8 +16,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "vite build && playwright test",
+    "test:e2e:fast": "playwright test",
     "data:fetch": "node scripts/fetch-sources.ts",
     "data:build": "node scripts/build-data.ts",
+    "data:build:force": "node scripts/build-data.ts --force",
     "serve:lan": "node scripts/serve-lan.mjs"
   },
   "devDependencies": {

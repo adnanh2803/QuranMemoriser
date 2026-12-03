@@ -1,9 +1,10 @@
 # QuranMemoriser
 
 Offline-first Madani Mushaf reader with QCF v1 page-font rendering, verse
-selection, search, surah/juz/page navigation, a virtualized ayah list, and
-local bookmarks. The Mushaf view shows one page at a time with swipe-to-turn
-navigation. Translation overlays and audio are not included in v1.
+selection, search, surah/juz/page navigation, a virtualized ayah list, local
+bookmarks, and a memorisation tracker that rules learned passages on the page
+and reports coverage per surah. The Mushaf view shows one page at a time with
+swipe-to-turn navigation. Translation overlays and audio are not included in v1.
 
 ## Development
 
@@ -29,6 +30,9 @@ npm run build
 
 The `prebuild` hook fetches/verifies sources and generates the page chunks,
 metadata, and fonts before Vite builds the app and service-worker precache.
+That generation is skipped when nothing it reads has changed since the last clean
+build, since it stamps the fetched source manifest and the pipeline's own files;
+`npm run data:build:force` regenerates anyway.
 The installed PWA precaches the Quran text, metadata, and all 604 page fonts.
 The first visit/install must be online so the app and its precache can be
 downloaded; subsequent reading and selection work offline.
@@ -51,6 +55,9 @@ npm test
 npm run check
 npm run lint
 ```
+
+The first two need no Quran data and finish in seconds; only `npm run test:e2e`
+pays for the generated `public/data/` and `public/fonts/`.
 
 Source URLs, pins, and validation rules are maintained in
 `scripts/fetch-sources.ts` and `scripts/build-data.ts`.

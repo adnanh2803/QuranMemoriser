@@ -14,12 +14,24 @@ interface Props {
   side?: string
   /** Secondary preview line, typically the first ayah in Arabic. */
   preview?: string
+  /** Whole-percent learned, drawn as plain trailing text when it is above zero. */
+  percent?: number
   /** Whether this item is the currently active location. */
   active?: boolean
   onClick: () => void
 }
 
-let { index, title, hero, revelation, side, preview, active = false, onClick }: Props = $props()
+let {
+  index,
+  title,
+  hero,
+  revelation,
+  side,
+  preview,
+  percent,
+  active = false,
+  onClick,
+}: Props = $props()
 </script>
 
 <button
@@ -52,6 +64,9 @@ let { index, title, hero, revelation, side, preview, active = false, onClick }: 
             class="h-4 w-4 shrink-0 text-ink-muted"
           />
         {/if}
+      {/if}
+      {#if percent !== undefined && percent > 0}
+        <span class="nav-item__percent" data-memorisation-percent={percent}>{percent}%</span>
       {/if}
     </div>
     {#if preview}
@@ -167,6 +182,16 @@ let { index, title, hero, revelation, side, preview, active = false, onClick }: 
 
   .nav-item.active .nav-item__title {
     color: var(--color-accent);
+  }
+
+  /* Learned coverage for the rows that have any: plain tabular text, quiet
+     enough that an untouched list stays as it was. */
+  .nav-item__percent {
+    flex-shrink: 0;
+    color: var(--color-ink-muted);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 
   /* Preview: Arabic needs room for ascenders and descenders. max-height clips

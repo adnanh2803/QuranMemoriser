@@ -11,6 +11,7 @@ import {
 } from "../../audio/model/selection-playback"
 import type { BookmarkRepository, WordRangeBookmark } from "../data/bookmark-repository"
 import type { CommandContext, MushafRepository } from "../data/mushaf-repository"
+import type { ReaderMemorisation } from "../model/reader-memorisation.svelte"
 import type { SelectionEngine } from "../model/selection.svelte"
 
 interface Props {
@@ -18,6 +19,8 @@ interface Props {
   repository: MushafRepository
   bookmarks: BookmarkRepository
   player: AudioPlayer
+  /** The learned runs the selection can be marked into, or removed from. */
+  memorisation: ReaderMemorisation
   /** The selection commands' context, resolved once playback starts. */
   context: Promise<CommandContext>
   /** Tells the reader a selection playlist was intentionally started. */
@@ -31,6 +34,7 @@ let {
   repository,
   bookmarks,
   player,
+  memorisation,
   context,
   onPlay,
   onBookmarks,
@@ -52,6 +56,9 @@ let dragOrigin: {
 
 const count = $derived(selection.size)
 const pending = $derived(selection.pending)
+/** The current run, or null while a start is only marked. */
+const run = $derived(selection.run)
+const learned = $derived(run !== null && memorisation.has(run))
 /** The marked start's hint: where the range begins, and what comes next. */
 const pendingLabel = $derived(
   pending ? `${pending.surah}:${pending.ayah} · word ${pending.word} — tap the end` : "",
@@ -153,6 +160,26 @@ function bookmarkSelected(): void {
   } catch (error) {
     flash(error instanceof Error ? error.message : String(error))
   }
+}
+
+/** Mark the run as learned, or drop the identical saved mark again. */
+function toggleLearned(): void {
+  const current = selection.run
+  if (current === null) return
+  if (memorisation.has(current)) {
+    const error = memorisation.remove(current)
+    flash(error ?? "Removed from memorisation")
+    return
+  }
+  const error = memorisation.add(current)
+  if (error !== null) {
+    flash(error)
+    return
+  }
+  const amount = selection.wholeVerses
+    ? `${selection.verseCount} ${selection.verseCount === 1 ? "verse" : "verses"}`
+    : `${selection.size} ${selection.size === 1 ? "word" : "words"}`
+  flash(`Marked ${amount} as learned`)
 }
 
 function clampPosition(left: number, top: number): { left: number; top: number } | null {
@@ -333,7 +360,7 @@ $effect(() => {
     {#if moreOpen && !pending}
       <div
         id="selection-more-actions"
-        class="flex items-center justify-end gap-1 border-t border-hairline pt-1"
+        class="flex flex-wrap items-center justify-end gap-1 border-t border-hairline pt-1"
         role="group"
         aria-label="More selection actions"
       >
@@ -361,6 +388,21 @@ $effect(() => {
             <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-3.5L6 21V4.75z"></path>
           </svg>
           Bookmark
+        </button>
+        <button
+          type="button"
+          class="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-ink-muted transition hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          class:text-accent={learned}
+          onclick={toggleLearned}
+          aria-label={learned ? "Remove from memorisation" : "Mark selection as learned"}
+          aria-pressed={learned}
+          title={learned ? "Remove from memorisation" : "Mark as learned"}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5"></circle>
+            <path d="m8.3 12.2 2.5 2.5 4.9-5.1"></path>
+          </svg>
+          Learned
         </button>
         <button
           type="button"

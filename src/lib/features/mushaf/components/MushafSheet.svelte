@@ -12,6 +12,7 @@ const arabicNumber = new Intl.NumberFormat("ar-EG")
 <script lang="ts">
 import type { MushafWord, PageChunk, VerseKey } from "../../../domain/schemas"
 import type { WordRangeBookmark } from "../data/bookmark-repository"
+import type { MemorisationMark } from "../data/memorisation-repository"
 import type { WordIdentity } from "../data/mushaf-repository"
 import type { PageFontRegistry } from "../data/page-fonts"
 import type { WordLedger } from "../data/word-ledger"
@@ -43,6 +44,8 @@ interface Props {
   ledger: WordLedger | null
   bookmarkedKeys: VerseKey[]
   bookmarkedWordRanges: WordRangeBookmark[]
+  /** Learned runs, ruled under the words in their own layer. */
+  memorisationRanges: MemorisationMark[]
   onSelect: (candidate: RunCandidate, extend: boolean) => void
 }
 
@@ -61,6 +64,7 @@ let {
   ledger,
   bookmarkedKeys,
   bookmarkedWordRanges,
+  memorisationRanges,
   onSelect,
 }: Props = $props()
 const bookmarkedSet = $derived(new Set(bookmarkedKeys))
@@ -73,9 +77,11 @@ const sheetStyle = $derived(
 
 let box = $state<HTMLDivElement | null>(null)
 let bookmarkLayer = $state<HTMLDivElement | null>(null)
+let memorisationLayer = $state<HTMLDivElement | null>(null)
 let ready = $state(false)
-/** Bookmark bands may paint once the face is usable, or has definitely failed. */
-let bookmarkReady = $state(false)
+/** Bookmark bands and learned rules may paint once the face is usable, or has
+ *  definitely failed. */
+let overlaysReady = $state(false)
 let session: SheetRenderSession | null = null
 let longPressTimer: ReturnType<typeof setTimeout> | null = null
 let longPressOrigin: { x: number; y: number } | null = null
@@ -86,15 +92,16 @@ $effect(() => {
     session?.stop()
     session = null
     ready = false
-    bookmarkReady = false
+    overlaysReady = false
     return
   }
   session?.stop()
   ready = false
-  bookmarkReady = false
+  overlaysReady = false
   const controller = new SheetRenderSession({
     box: () => box,
     bookmarkLayer: () => bookmarkLayer,
+    memorisationLayer: () => memorisationLayer,
     page,
     fonts,
     centreBelow,
@@ -103,11 +110,11 @@ $effect(() => {
       ready = false
     },
     onFontSettled: () => {
-      bookmarkReady = true
+      overlaysReady = true
     },
     onReady: () => {
       ready = true
-      bookmarkReady = true
+      overlaysReady = true
     },
   })
   session = controller
@@ -139,9 +146,11 @@ $effect(() => {
 $effect(() => {
   void bookmarkedKeys
   void bookmarkedWordRanges
+  void memorisationRanges
   void bookmarkLayer
-  if (!bookmarkReady) return
-  session?.refreshBookmarks()
+  void memorisationLayer
+  if (!overlaysReady) return
+  session?.refreshOverlays()
 })
 
 // A spacing or alignment change re-settles the lines without hiding the
@@ -228,6 +237,8 @@ const isBookmarked = (word: MushafWord): boolean =>
   bookmarkedSet.has(`${word.s}:${word.a}` as VerseKey)
 const isWordBookmarked = (word: MushafWord): boolean =>
   refInRanges(wordRef(word), bookmarkedWordRanges)
+const isMemorised = (word: MushafWord): boolean =>
+  refInRanges(wordRef(word), memorisationRanges)
 
 /** The first saved word of each printed line: where a strip segment begins. */
 const isBookmarkStart = (words: MushafWord[], index: number): boolean =>
@@ -258,6 +269,7 @@ const isPending = (word: MushafWord): boolean => isPendingRef(wordRef(word), sel
       aria-hidden="true"
     >
       <div class="m-bookmark-layer" bind:this={bookmarkLayer}></div>
+      <div class="m-memorisation-layer" bind:this={memorisationLayer}></div>
       {#if chunk}
         {#each chunk.lines as line, lineIndex (line.line)}
           {#if line.kind === "surah"}
@@ -295,6 +307,7 @@ const isPending = (word: MushafWord): boolean => isPendingRef(wordRef(word), sel
                   class:m-playing={isPlaying(word)}
                   class:m-bookmarked={isBookmarked(word)}
                   class:m-word-bookmarked={isWordBookmarked(word)}
+                  class:m-memorised={isMemorised(word)}
                   class:m-bookmark-start={isBookmarkStart(line.words, index)}
                   class:m-pending={isPending(word)}
                   data-s={word.s}

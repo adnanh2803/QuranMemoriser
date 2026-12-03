@@ -4,7 +4,7 @@ Guidance for coding agents working in this repository. Follow existing behavior 
 
 ## Project
 
-QuranMemoriser is an offline-first Madani Mushaf PWA (Svelte 5 + TypeScript + Vite 8/Rolldown). It renders 604 QCF v1 page-font pages, supports verse selection, search, navigation, bookmarks, and offline recitation.
+QuranMemoriser is an offline-first Madani Mushaf PWA (Svelte 5 + TypeScript + Vite 8/Rolldown). It renders 604 QCF v1 page-font pages, supports verse selection, search, navigation, bookmarks, memorisation tracking, and offline recitation.
 
 ## Commands
 
