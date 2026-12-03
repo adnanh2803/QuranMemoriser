@@ -1,0 +1,43 @@
+name: WebKit probe
+
+on:
+  push:
+    paths:
+      - .github/workflows/webkit-probe.yml
+      - scripts/probe-webkit.mjs
+      - scripts/probe-variants.py
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install webkit chromium
+      - run: python -m pip install fonttools brotli
+      - name: Fetch original fonts
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/mustafa0x/qpc-fonts/master/mushaf-woff2/QCF_P566.woff2 -o /tmp/original.woff2
+          curl -fsSL https://raw.githubusercontent.com/nuqayah/qpc-fonts/master/mushaf-v1.5/page_566.ttf -o /tmp/page_566.ttf
+      - name: Build font variants
+        run: python scripts/probe-variants.py 2>&1 | tee /tmp/variants.txt
+      - name: Paint glyphs in WebKit and Chromium
+        run: node scripts/probe-webkit.mjs 2>&1 | tee /tmp/report.txt
+      - name: Report
+        if: always()
+        run: |
+          tail -n 15 /tmp/variants.txt || true
+          echo ----------
+          tail -n 85 /tmp/report.txt || true
+          exit 1
