@@ -8,6 +8,11 @@ test("shows one Mushaf page and slides between pages with a swipe", async ({ pag
   const pageOne = page.locator('.sheet[data-page="1"]')
   await expect(pageOne).toBeVisible()
   await expect(page.locator(".sheet")).toHaveCount(1)
+  const gutters = await pageOne.evaluate((sheet) => {
+    const style = getComputedStyle(sheet)
+    return { left: Number.parseFloat(style.paddingLeft), right: Number.parseFloat(style.paddingRight) }
+  })
+  expect(gutters.right).toBeGreaterThan(gutters.left)
   await revealControls(page)
   await expect(page.getByRole("button", { name: "Show controls" })).toBeVisible()
   await page.getByRole("button", { name: "Show controls" }).click()

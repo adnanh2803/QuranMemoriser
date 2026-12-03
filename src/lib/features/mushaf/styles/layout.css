@@ -40,6 +40,7 @@
      The reader scales it back up when an opening's height reserve shrinks type. */
   --m-decal-h: calc(var(--m-line-ratio) * var(--m-decal-scale, 1) * 1em);
   --sheet-pad-x: clamp(2px, calc(2px + (100vw - 640px) * 0.015), 10px);
+  --sheet-pad-right: calc(var(--sheet-pad-x) + 6px);
   --sheet-pad-t: 8px;
   --sheet-pad-b: 8px;
   /* Running head, folio, and sheet padding outside the 15-line grid. */
@@ -49,10 +50,12 @@
      value is set inline from model/page-fit.ts and wins over this formula. */
   --m-size: min(
     calc(
-      min(calc(640px / var(--m-base)), calc((100cqw - var(--sheet-pad-x) * 2) / var(--m-base))) *
-      clamp(0.85, var(--mushaf-user-scale, 1.7), 1.7)
+      min(
+        calc(640px / var(--m-base)),
+        calc((100cqw - var(--sheet-pad-x) - var(--sheet-pad-right)) / var(--m-base))
+      ) * clamp(0.85, var(--mushaf-user-scale, 1.7), 1.7)
     ),
-    calc((100cqw - var(--sheet-pad-x) * 2) / var(--m-base)),
+    calc((100cqw - var(--sheet-pad-x) - var(--sheet-pad-right)) / var(--m-base)),
     calc((100cqh - var(--sheet-overhead)) / (var(--m-grid) * var(--m-line-ratio)))
   );
 
@@ -61,7 +64,7 @@
   width: 100%;
   min-height: 100%;
   flex-direction: column;
-  padding: var(--sheet-pad-t) var(--sheet-pad-x) var(--sheet-pad-b);
+  padding: var(--sheet-pad-t) var(--sheet-pad-right) var(--sheet-pad-b) var(--sheet-pad-x);
   background: var(--page);
   border: 0;
   border-radius: 0;

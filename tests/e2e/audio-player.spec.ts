@@ -61,9 +61,11 @@ test("plays the selected verses from the banner", async ({ page }) => {
 
   await page.getByRole("button", { name: "Play selected verses" }).click()
   await expect(dock(page)).toBeVisible()
-  await expect(dock(page)).toContainText("1:1 · Al-Fatihah")
+  await expect(dock(page).locator("[data-track-heading]")).toContainText("Al-Fatihah")
+  await expect(dock(page).locator("[data-track-details]")).toContainText("Ayah 1")
+  await expect(dock(page).locator("[data-track-details]")).toContainText("Mishary Alafasy")
+  await expect(dock(page).locator("[data-track-details]")).toContainText("Selection · 1:1")
   await expect(dock(page)).toContainText("1 / 1")
-  await expect(dock(page)).toContainText("Selected")
   await expect(page.getByRole("button", { name: "Play selected verses" })).toHaveCount(0)
 
   await page.getByRole("button", { name: "Stop recitation" }).click()
@@ -127,7 +129,23 @@ test("keeps playback compact and follows the current ayah when enabled", async (
 
   await player.getByRole("button", { name: "Expand player details" }).click()
   await expect(player).toHaveAttribute("data-player-mode", "expanded")
-  await expect(player.getByLabel("Repeat mode")).toBeVisible()
+  const speed = player.getByRole("button", { name: "Playback speed: 1×" })
+  await speed.click()
+  await expect(player.getByRole("button", { name: "Playback speed: 1.1×" })).toBeVisible()
+  const repeat = player.getByRole("button", { name: "Repeat mode: Off" })
+  await repeat.click()
+  await expect(player.getByRole("button", { name: "Repeat mode: This ayah" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  )
+  await player.getByRole("button", { name: "Repeat mode: This ayah" }).click()
+  await expect(player.getByRole("button", { name: "Repeat mode: Selection" })).toBeVisible()
+  await player.getByRole("button", { name: "Repeat mode: Selection" }).click()
+  await expect(player.getByRole("button", { name: "Repeat mode: Off" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  )
+  await expect(player.getByLabel("Reciter")).toBeVisible()
   await player.getByRole("button", { name: "Collapse player details" }).click()
   await expect(player).toHaveAttribute("data-player-mode", "compact")
 })
@@ -154,7 +172,9 @@ test("plays only the selected words of a verse", async ({ page }) => {
 
   await page.getByRole("button", { name: "Play selected words" }).click()
   await expect(dock(page)).toBeVisible()
-  await expect(dock(page)).toContainText("1:1 · Al-Fatihah")
+  await expect(dock(page).locator("[data-track-heading]")).toContainText("Al-Fatihah")
+  await expect(dock(page).locator("[data-track-details]")).toContainText("Ayah 1")
+  await expect(dock(page).locator("[data-track-details]")).toContainText("Selection · 2 words")
   await expect(dock(page)).toContainText("1 / 1")
   await dock(page).getByRole("button", { name: "Expand player details" }).click()
   await expect(dock(page)).toContainText("Word-level playback ready")
