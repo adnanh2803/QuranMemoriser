@@ -1,6 +1,6 @@
 <!--
-  The selection banner: a compact in-flow dock for the current selection and
-  its actions. It only exists while ayahs are selected.
+  The selection banner: a movable overlay for the current selection and its actions.
+  It only exists while ayahs are selected.
 -->
 <script lang="ts">
 import { parseVerseKey, type VerseKey } from "../../../domain/schemas"
@@ -246,17 +246,17 @@ $effect(() => {
   <div
     bind:this={dockElement}
     data-selection-dock
-    class="fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-1/2 z-20 flex w-[calc(100%-1rem)] max-w-2xl -translate-x-1/2 flex-col gap-1 rounded-xl border border-hairline/60 bg-surface-raised/95 px-2 py-1.5 shadow-sm sm:px-3"
-    style:left={dockPosition ? `${dockPosition.left}px` : undefined}
+    class="fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-20 flex w-[calc(100%-1rem)] max-w-2xl flex-col gap-1.5 rounded-2xl border border-hairline/60 bg-surface-raised/95 px-2.5 py-2 shadow-lg backdrop-blur-md sm:px-3"
+    style:left={dockPosition ? `${dockPosition.left}px` : "50%"}
     style:top={dockPosition ? `${dockPosition.top}px` : undefined}
     style:bottom={dockPosition ? "auto" : undefined}
-    style:transform={dockPosition ? "none" : undefined}
+    style:transform={dockPosition ? "none" : "translateX(-50%)"}
     role="status"
   >
-    <div class="flex justify-center">
+    <div class="flex min-w-0 items-center gap-1.5">
       <button
         type="button"
-        class="flex h-5 w-12 touch-none cursor-grab items-center justify-center rounded-full text-ink-muted/70 transition hover:bg-accent-soft hover:text-ink active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
+        class="flex h-9 w-8 shrink-0 touch-none cursor-grab items-center justify-center rounded-lg text-ink-muted/70 transition hover:bg-accent-soft hover:text-ink active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
         aria-label="Move selection dock"
         aria-description="Drag to move; use arrow keys to nudge and Shift plus an arrow for larger moves."
         title="Drag to move; use arrow keys to nudge"
@@ -277,8 +277,6 @@ $effect(() => {
           <circle cx="13" cy="9" r="1"></circle>
         </svg>
       </button>
-    </div>
-    <div class="flex min-w-0 items-center gap-1.5">
       {#if pending}
         <span class="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white uppercase">
           Start

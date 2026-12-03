@@ -62,7 +62,8 @@ const sourceDescription = $derived.by(() => {
 const label = $derived.by(() => {
   const track = player.current
   if (track === null) return ""
-  return surahs.find((item) => item.surah === track.surah)?.name ?? `Surah ${track.surah}`
+  const surahName = surahs.find((item) => item.surah === track.surah)?.name ?? `Surah ${track.surah}`
+  return `${surahName} · Ayah ${track.ayah}`
 })
 
 const repeatLabel = $derived.by(() => {
@@ -122,12 +123,10 @@ function formatTime(seconds: number): string {
   >
     <div class="flex min-w-0 items-center gap-2">
       <div class="min-w-0 flex-1">
-        <div data-track-heading class="flex min-w-0 items-center gap-2">
+        <div data-track-heading class="flex min-w-0 items-center">
           <span class="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{label}</span>
-          <span data-track-count class="ml-auto shrink-0 rounded-full bg-bg px-1.5 py-0.5 text-[10px] tabular-nums text-ink-muted">{player.index + 1} / {player.tracks.length}</span>
         </div>
         <div data-track-details class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-muted">
-          <span class="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-medium tabular-nums text-accent">Ayah {player.current?.ayah}</span>
           <span class="min-w-0 truncate" title={player.error ?? player.reciter.label}>{player.error ?? player.reciter.label}</span>
           {#if sourceDescription}
             <span class="inline-flex max-w-[70%] min-w-0 truncate rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-accent" title={sourceDescription}>{sourceDescription}</span>

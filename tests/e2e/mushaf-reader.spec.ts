@@ -377,13 +377,13 @@ test("keeps Mushaf sizing stable and lets the selection dock move on a short win
   const startY = handleBox.y + handleBox.height / 2
   await page.mouse.move(startX, startY)
   await page.mouse.down()
-  await page.mouse.move(width - 20, 180, { steps: 6 })
+  await page.mouse.move(20, 180, { steps: 6 })
   await page.mouse.up()
 
   const movedBox = await dock.boundingBox()
   expect(movedBox).not.toBeNull()
   if (!movedBox) throw new Error("Selection dock did not remain visible after dragging")
-  expect(movedBox.x).toBeGreaterThan(defaultBox.x)
+  expect(movedBox.x).toBeLessThan(defaultBox.x)
   expect(movedBox.y).toBeLessThan(defaultBox.y)
   expect(movedBox.x).toBeGreaterThanOrEqual(0)
   expect(movedBox.y).toBeGreaterThanOrEqual(0)
@@ -391,11 +391,11 @@ test("keeps Mushaf sizing stable and lets the selection dock move on a short win
   expect(movedBox.y + movedBox.height).toBeLessThanOrEqual(height)
 
   await handle.focus()
-  await page.keyboard.press("ArrowLeft")
+  await page.keyboard.press("ArrowRight")
   const nudgedBox = await dock.boundingBox()
   expect(nudgedBox).not.toBeNull()
   if (!nudgedBox) throw new Error("Selection dock did not move with the keyboard")
-  expect(nudgedBox.x).toBeLessThan(movedBox.x)
+  expect(nudgedBox.x).toBeGreaterThan(movedBox.x)
   await expect(page.locator('.sheet[data-page="1"]')).toBeVisible()
 
   await page.getByRole("button", { name: "More selection actions" }).click()

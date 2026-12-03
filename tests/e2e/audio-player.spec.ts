@@ -61,11 +61,10 @@ test("plays the selected verses from the banner", async ({ page }) => {
 
   await page.getByRole("button", { name: "Play selected verses" }).click()
   await expect(dock(page)).toBeVisible()
-  await expect(dock(page).locator("[data-track-heading]")).toContainText("Al-Fatihah")
-  await expect(dock(page).locator("[data-track-details]")).toContainText("Ayah 1")
+  await expect(dock(page).locator("[data-track-heading]")).toContainText("Al-Fatihah · Ayah 1")
   await expect(dock(page).locator("[data-track-details]")).toContainText("Mishary Alafasy")
   await expect(dock(page).locator("[data-track-details]")).toContainText("Selection · 1:1")
-  await expect(dock(page)).toContainText("1 / 1")
+  await expect(dock(page).locator("[data-track-count]")).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Play selected verses" })).toHaveCount(0)
 
   await page.getByRole("button", { name: "Stop recitation" }).click()
@@ -79,12 +78,8 @@ test("auto-hides the player during playback and can reopen it", async ({ page })
 
   const player = dock(page)
   await expect(player).toBeVisible()
-  const heading = await player.locator("[data-track-heading]").boundingBox()
-  const count = await player.locator("[data-track-count]").boundingBox()
-  expect(heading).not.toBeNull()
-  expect(count).not.toBeNull()
-  if (!heading || !count) throw new Error("Track heading was not laid out")
-  expect(count.x + count.width).toBeCloseTo(heading.x + heading.width, 0)
+  await expect(player.locator("[data-track-heading]")).toContainText("Al-Fatihah · Ayah 1")
+  await expect(player.locator("[data-track-count]")).toHaveCount(0)
   await expect(player.getByRole("button", { name: "Expand player details" })).toBeVisible()
   await expect(player.getByRole("button", { name: "Hide recitation player" })).toBeVisible()
 
@@ -167,7 +162,7 @@ test("keeps playback compact and follows the current ayah when enabled", async (
 test("stops selection playback when the selection changes", async ({ page }) => {
   await page.locator('.m-word[data-s="1"][data-a="1"].m-end').click()
   await page.getByRole("button", { name: "Play selected verses" }).click()
-  await expect(dock(page)).toContainText("1 / 1")
+  await expect(dock(page).locator("[data-track-count]")).toHaveCount(0)
 
   // Reselecting while the player is open stops playback instead of repeating
   // or auto-playing the new selection; the selection dock returns so it can
@@ -186,10 +181,9 @@ test("plays only the selected words of a verse", async ({ page }) => {
 
   await page.getByRole("button", { name: "Play selected words" }).click()
   await expect(dock(page)).toBeVisible()
-  await expect(dock(page).locator("[data-track-heading]")).toContainText("Al-Fatihah")
-  await expect(dock(page).locator("[data-track-details]")).toContainText("Ayah 1")
+  await expect(dock(page).locator("[data-track-heading]")).toContainText("Al-Fatihah · Ayah 1")
   await expect(dock(page).locator("[data-track-details]")).toContainText("Selection · 2 words")
-  await expect(dock(page)).toContainText("1 / 1")
+  await expect(dock(page).locator("[data-track-count]")).toHaveCount(0)
   await dock(page).getByRole("button", { name: "Expand player details" }).click()
   await expect(dock(page)).toContainText("Word-level playback ready")
 })
