@@ -3,3 +3,8 @@
 .m-word.m-selected {
   color: var(--accent);
 }
+
+/* Read-along focus marks the active verse without painting over QCF diacritics. */
+.m-word.m-playing {
+  color: var(--accent);
+}

@@ -37,6 +37,8 @@ interface Props {
   typography: SheetTypography
   fonts: PageFontRegistry
   selection: SelectionEngine
+  /** Current recited ayah, highlighted only while follow mode is on. */
+  playingKey: VerseKey | null
   /** Slot indexes within verses, for word-granular selection. */
   ledger: WordLedger | null
   bookmarkedKeys: VerseKey[]
@@ -55,6 +57,7 @@ let {
   typography,
   fonts,
   selection,
+  playingKey,
   ledger,
   bookmarkedKeys,
   bookmarkedWordRanges,
@@ -219,6 +222,8 @@ const isSelected = (word: MushafWord): boolean => {
   const ref = wordRef(word)
   return ref !== null && selection.isWordSelected(ref)
 }
+const isPlaying = (word: MushafWord): boolean =>
+  playingKey === (`${word.s}:${word.a}` as VerseKey)
 const isBookmarked = (word: MushafWord): boolean =>
   bookmarkedSet.has(`${word.s}:${word.a}` as VerseKey)
 const isWordBookmarked = (word: MushafWord): boolean =>
@@ -287,6 +292,7 @@ const isPending = (word: MushafWord): boolean => isPendingRef(wordRef(word), sel
                   class="m-word"
                   class:m-end={isEnd(word)}
                   class:m-selected={isSelected(word)}
+                  class:m-playing={isPlaying(word)}
                   class:m-bookmarked={isBookmarked(word)}
                   class:m-word-bookmarked={isWordBookmarked(word)}
                   class:m-bookmark-start={isBookmarkStart(line.words, index)}

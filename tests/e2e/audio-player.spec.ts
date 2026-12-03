@@ -71,6 +71,36 @@ test("plays the selected verses from the banner", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Play selected verses" })).toBeVisible()
 })
 
+test("keeps playback compact and follows the current ayah when enabled", async ({ page }) => {
+  await page.locator('.m-word[data-s="1"][data-a="1"].m-end').click()
+  await page.getByRole("button", { name: "Play selected verses" }).click()
+
+  const player = dock(page)
+  await expect(player).toHaveAttribute("data-player-mode", "compact")
+  const bounds = await player.boundingBox()
+  expect(bounds).not.toBeNull()
+  if (!bounds) throw new Error("Compact player was not laid out")
+  expect(bounds.height).toBeLessThan(150)
+
+  const follow = player.getByRole("button", { name: "Follow recitation" })
+  await expect(follow).toHaveAttribute("aria-pressed", "false")
+  await page.keyboard.press("ArrowLeft")
+  await page.waitForSelector('.sheet[data-page="2"] .mushaf.ready')
+  await follow.click()
+  await expect(follow).toHaveAttribute("aria-pressed", "true")
+  await expect(page.locator('.sheet[data-page="2"]')).toHaveCount(0)
+  await expect(page.locator('.sheet[data-page="1"] .mushaf.ready')).toBeVisible()
+  await expect(
+    page.locator('.sheet[data-page="1"] .m-word.m-playing[data-s="1"][data-a="1"]').first(),
+  ).toBeVisible()
+
+  await player.getByRole("button", { name: "Expand player details" }).click()
+  await expect(player).toHaveAttribute("data-player-mode", "expanded")
+  await expect(player.getByLabel("Repeat mode")).toBeVisible()
+  await player.getByRole("button", { name: "Collapse player details" }).click()
+  await expect(player).toHaveAttribute("data-player-mode", "compact")
+})
+
 test("stops selection playback when the selection changes", async ({ page }) => {
   await page.locator('.m-word[data-s="1"][data-a="1"].m-end').click()
   await page.getByRole("button", { name: "Play selected verses" }).click()
@@ -95,6 +125,7 @@ test("plays only the selected words of a verse", async ({ page }) => {
   await expect(dock(page)).toBeVisible()
   await expect(dock(page)).toContainText("1:1 · Al-Fatihah")
   await expect(dock(page)).toContainText("1 / 1")
+  await dock(page).getByRole("button", { name: "Expand player details" }).click()
   await expect(dock(page)).toContainText("Word-level playback ready")
 })
 

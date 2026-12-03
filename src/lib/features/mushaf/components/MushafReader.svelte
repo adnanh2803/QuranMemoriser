@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
 import "../mushaf.css"
+import { untrack } from "svelte"
 import { fly } from "svelte/transition"
 import type { VerseKey } from "../../../domain/schemas"
 import AudioBar from "../../audio/components/AudioBar.svelte"
@@ -88,6 +89,18 @@ const player = new AudioPlayer(
   (url) => offlineAudio.localPlaybackUrl(url),
 )
 const playback = new ReaderPlayback(player)
+const FOLLOW_RECITATION_KEY = "qm.followRecitation"
+let followRecitation = $state(localStorage.getItem(FOLLOW_RECITATION_KEY) === "true")
+const playingKey = $derived(
+  followRecitation && player.active ? (player.current?.key ?? null) : null,
+)
+
+function setFollowRecitation(enabled: boolean): void {
+  followRecitation = enabled
+  localStorage.setItem(FOLLOW_RECITATION_KEY, String(enabled))
+  if (enabled) listView = false
+}
+
 // svelte-ignore state_referenced_locally - repository instance is stable for component lifetime
 const readerBookmarks = new ReaderBookmarks(bookmarks)
 
@@ -166,6 +179,16 @@ $effect(() => {
     selection.revision,
     selection.run !== null,
   )
+})
+
+$effect(() => {
+  if (!followRecitation || !player.active) return
+  const track = player.current
+  if (!track) return
+  const ayah = ayahs.find((item) => `${item.surah}:${item.ayah}` === track.key)
+  if (!ayah) return
+  listView = false
+  untrack(() => navigation.showPage(ayah.page))
 })
 
 function showPage(page: number): void {
@@ -397,6 +420,7 @@ function changeTheme(): void {
               typography={typography.value}
               {fonts}
               {selection}
+              {playingKey}
               {ledger}
               bookmarkedKeys={readerBookmarks.saved}
               bookmarkedWordRanges={readerBookmarks.wordRanges}
@@ -420,7 +444,13 @@ function changeTheme(): void {
       onWordBookmarks={(ranges) => (readerBookmarks.wordRanges = ranges)}
     />
   {/if}
-  <AudioBar {player} {surahs} {selection} />
+  <AudioBar
+    {player}
+    {surahs}
+    {selection}
+    {followRecitation}
+    onFollowRecitationChange={setFollowRecitation}
+  />
   <ReaderNavDialog
     open={navOpen}
     {surahs}
