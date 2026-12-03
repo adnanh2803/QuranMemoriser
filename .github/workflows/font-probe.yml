@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - .github/workflows/font-probe.yml
+      - scripts/probe-font.py
 
 permissions:
   contents: read
