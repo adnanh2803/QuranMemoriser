@@ -76,8 +76,8 @@ function formatTime(seconds: number): string {
       <svg
         class="player-wave"
         class:player-wave-playing={player.playing}
-        width="18"
-        height="18"
+        width="22"
+        height="22"
         viewBox="0 0 24 24"
         fill="currentColor"
         aria-hidden="true"
@@ -98,9 +98,9 @@ function formatTime(seconds: number): string {
   >
     <div class="flex min-w-0 items-center gap-2">
       <div class="min-w-0 flex-1">
-        <div class="flex min-w-0 items-baseline gap-2">
-          <span class="truncate text-sm font-semibold text-ink">{label}</span>
-          <span class="shrink-0 rounded-full bg-bg px-1.5 py-0.5 text-[10px] tabular-nums text-ink-muted">{player.index + 1} / {player.tracks.length}</span>
+        <div data-track-heading class="flex min-w-0 items-baseline gap-2">
+          <span class="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{label}</span>
+          <span data-track-count class="ml-auto shrink-0 rounded-full bg-bg px-1.5 py-0.5 text-[10px] tabular-nums text-ink-muted">{player.index + 1} / {player.tracks.length}</span>
         </div>
         <div class="flex min-w-0 items-baseline gap-1 text-xs text-ink-muted">
           <span class="truncate">{player.error ?? player.source?.label ?? player.reciter.label}</span>
