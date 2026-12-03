@@ -202,6 +202,55 @@ test("paints the first word of Surah 62:10's second line", async ({ page }) => {
   ).toBeLessThanOrEqual(1)
 })
 
+/**
+ * Whole-word glyphs whose outline is a short all-off-curve contour paint as
+ * nothing unless the build repairs them. Painting every glyph of all 604 page
+ * fonts found exactly three: 68:47 on page 566, 40:49 on page 472 and one word
+ * on page 302. All three failed in Chromium and WebKit alike, so this guard
+ * runs on whatever engine Playwright uses.
+ */
+for (const pageNumber of [302, 472, 566]) {
+  test(`paints every word on page ${pageNumber}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.addInitScript(
+      (target) => localStorage.setItem("qm.page", target),
+      String(pageNumber),
+    )
+    await page.goto("/", { waitUntil: "domcontentloaded" })
+    await page.waitForSelector(`.sheet[data-page="${pageNumber}"] .mushaf.ready`)
+    // Let the overlay controls idle away before sampling the word ink.
+    await page.waitForTimeout(2800)
+
+    // Each word is one glyph with a non-zero advance, so painting it alone in
+    // the page font and counting the pixels it leaves catches a blank glyph
+    // that still measures normally.
+    const inkless = await page
+      .locator(`.sheet[data-page="${pageNumber}"] .m-word`)
+      .evaluateAll((nodes) => {
+        const canvas = document.createElement("canvas")
+        canvas.width = 260
+        canvas.height = 100
+        const ctx = canvas.getContext("2d", { willReadFrequently: true })
+        if (!ctx) throw new Error("Canvas context unavailable")
+        const blank: string[] = []
+        for (const node of nodes) {
+          const glyph = node.textContent ?? ""
+          ctx.clearRect(0, 0, canvas.width, canvas.height)
+          ctx.font = `40px ${getComputedStyle(node as HTMLElement).fontFamily}`
+          ctx.fillStyle = "#000"
+          ctx.textBaseline = "alphabetic"
+          ctx.fillText(glyph, 10, 76)
+          const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height)
+          let ink = 0
+          for (let at = 3; at < data.length; at += 4) if (data[at] > 64) ink++
+          if (ink === 0) blank.push(glyph)
+        }
+        return blank
+      })
+    expect(inkless, `word glyphs painted blank on page ${pageNumber}`).toEqual([])
+  })
+}
+
 test("keeps the folio visible on a height-bound stacked-opening page", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 600 })
   await page.addInitScript(() => localStorage.setItem("qm.page", "77"))

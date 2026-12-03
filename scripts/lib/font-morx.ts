@@ -3,13 +3,11 @@
  *
  * The KFGQPC QCF v1 page fonts are whole-word fonts: one glyph per printed
  * word, with no shaping expected. They still carry the AAT `morx` table of
- * the letter font they were cut from (7 KB of chains on page 566), and Core
- * Text applies it to the private-use glyphs anyway. A caught lookup then
- * substitutes or drops a word — page 566 loses يَكْتُبُونَ (68:47, FB7D) this
- * way — while HarfBuzz ignores `morx`, which is why Chromium and Android
- * render the page correctly.
+ * the letter font they were cut from (7 KB of chains on page 566). Core Text
+ * honours AAT where HarfBuzz ignores it, so a caught lookup could substitute
+ * or drop a word on Apple platforms alone.
  *
- * With no chains, a `morx` table does nothing: Core Text draws each word
+ * With no chains, a `morx` table does nothing: every engine draws each word
  * glyph exactly as the font maps it. The table keeps its length, so only the
  * table's own bytes change; every other table is left byte-for-byte intact.
  */

@@ -1,21 +1,26 @@
 /**
- * Repair degenerate contours that make Core Text drop a whole QCF word glyph.
+ * Repair degenerate contours that make a browser drop a whole QCF word glyph.
  *
  * A handful of QCF v1 word glyphs carry a stray one- or two-point contour
- * whose points are all off-curve, i.e. a contour with no on-curve anchor.
- * HarfBuzz/FreeType tolerate it, but Core Text (iOS/macOS Safari) refuses
- * to draw the glyph at all, so the word is simply missing from the line.
- * (The AAT `morx` chains are the other, larger source of missing words;
- * see font-morx.ts.)
+ * whose points are all off-curve. TrueType fills the gap between consecutive
+ * off-curve points with an implied on-curve one, so such a contour encloses no
+ * area — but with no on-curve point to start from, a rasterizer has no outline
+ * to build and the whole glyph paints as nothing. Both WebKit and Chromium do
+ * this; painting every glyph of all 604 shipped page fonts in both engines
+ * shows exactly three victims, one word each (pages 302, 472 and 566, where
+ * يَكْتُبُونَ / 68:47 is U+FB7D on page 566).
  *
- * A contour of fewer than three points encloses no area, so making its first
- * point on-curve is ink-neutral: the outline still starts and ends on the
- * same spot. Glyphs with a one-on/one-off two-point contour (e.g. FB89 on
- * the same page) already render on iOS, which is the shape this produces.
+ * A contour of fewer than three points encloses no area, so making all of its
+ * points on-curve is ink-neutral: the glyph then paints pixel for pixel what
+ * dropping the contour outright produces (measured in both engines). A contour
+ * that already has an on-curve point needs nothing — glyphs with a
+ * one-on/one-off two-point contour (e.g. FB89 on page 566) already paint — so
+ * those are left alone.
  *
  * The patch works on the WOFF2 *transformed* `glyf` stream (ISO/IEC 14496-22
  * / W3C WOFF2 §5.1), where each point owns one flag byte whose top bit set
- * means "off-curve"; clearing that bit leaves every coordinate byte intact.
+ * means "off-curve"; clearing that bit leaves every coordinate, point count
+ * and contour boundary byte intact.
  */
 
 const HEADER_SIZE = 36
@@ -32,8 +37,8 @@ function read255UInt16(view: DataView, at: number): { value: number; next: numbe
 }
 
 /**
- * Mark the first point of every all-off-curve contour of fewer than three
- * points as on-curve, in place. Returns the number of contours changed.
+ * Make every point of each all-off-curve contour of fewer than three points
+ * on-curve, in place. Returns the number of contours changed.
  */
 export function anchorDegenerateContours(glyf: Uint8Array): number {
   const view = new DataView(glyf.buffer, glyf.byteOffset, glyf.byteLength)
@@ -60,7 +65,9 @@ export function anchorDegenerateContours(glyf: Uint8Array): number {
           if ((glyf[flagAt + p] & OFF_CURVE) === 0) allOff = false
         }
         if (allOff) {
-          glyf[flagAt] &= ~OFF_CURVE
+          // Anchoring only the first point leaves the rest off-curve, which
+          // still has no outline to draw; every point has to come back.
+          for (let p = 0; p < count; p++) glyf[flagAt + p] &= ~OFF_CURVE
           changed++
         }
       }

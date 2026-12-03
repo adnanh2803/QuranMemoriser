@@ -17,11 +17,12 @@
  *   552 are hit too. The glyphs are whole words, never brackets, so clearing
  *   the mirror bit and complement offset is lossless.
  * - `morx` still carries the letter font's metamorphosis chains (7 KB on page
- *   566), and a caught lookup substitutes or drops a word — page 566 loses
- *   يَكْتُبُونَ (68:47, FB7D) this way. The chains are replaced with none,
- *   which is what a whole-word font needs.
- * - A stray all-off-curve `glyf` contour makes Core Text drop the glyph, so
- *   its first point is anchored on-curve; see font-glyf.ts.
+ *   566), and a caught lookup substitutes or drops a word. The chains are
+ *   replaced with none, which is what a whole-word font needs.
+ * - A stray all-off-curve `glyf` contour leaves the glyph with no outline to
+ *   rasterize, so browsers paint it as nothing; its points are made on-curve.
+ *   This, not the AAT tables, is what blanked يَكْتُبُونَ (68:47, FB7D) on
+ *   page 566 — see font-glyf.ts.
  *
  * Every other table, and every font without these leftovers, is left
  * byte-for-byte intact.
