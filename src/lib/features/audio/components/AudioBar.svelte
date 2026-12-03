@@ -129,7 +129,7 @@ function formatTime(seconds: number): string {
         <div data-track-details class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-muted">
           <span class="min-w-0 truncate" title={player.error ?? player.reciter.label}>{player.error ?? player.reciter.label}</span>
           {#if sourceDescription}
-            <span class="inline-flex max-w-[70%] min-w-0 truncate rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-accent" title={sourceDescription}>{sourceDescription}</span>
+            <span class="inline-flex max-w-[70%] min-w-0 rounded-full bg-accent-soft py-0.5 pr-4 pl-3 text-[10px] font-medium text-accent" title={sourceDescription}><span class="min-w-0 truncate">{sourceDescription}</span></span>
           {/if}
         </div>
       </div>
