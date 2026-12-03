@@ -77,8 +77,15 @@ test("auto-hides the player during playback and can reopen it", async ({ page })
 
   const player = dock(page)
   await expect(player).toBeVisible()
+  await expect(player.getByRole("button", { name: "Expand player details" })).toBeVisible()
+  await expect(player.getByRole("button", { name: "Hide recitation player" })).toBeVisible()
+
   const reopen = page.getByRole("button", { name: "Show recitation player" })
   await expect(reopen).toBeVisible({ timeout: 10000 })
+  await expect(reopen.locator(".player-wave")).toHaveClass(/player-wave-playing/)
+  await expect(reopen.locator(".player-wave__bar")).toHaveCount(5)
+  await expect(reopen).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+  await expect(reopen).toHaveCSS("border-top-width", "0px")
   await expect(player).toHaveCount(0)
 
   await reopen.click()

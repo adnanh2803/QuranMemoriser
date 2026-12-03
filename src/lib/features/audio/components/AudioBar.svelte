@@ -68,13 +68,25 @@ function formatTime(seconds: number): string {
   {#if hidden}
     <button
       type="button"
-      class="fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-1/2 z-20 flex h-11 w-11 -translate-x-1/2 items-center justify-center rounded-full border border-hairline/60 bg-surface-raised/95 text-ink shadow-xl backdrop-blur-md sm:bottom-[max(1rem,env(safe-area-inset-bottom))]"
+      class="fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-1/2 z-20 flex h-11 w-11 -translate-x-1/2 items-center justify-center rounded-full text-accent transition hover:scale-110 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:bottom-[max(1rem,env(safe-area-inset-bottom))]"
       onclick={() => (hidden = false)}
       aria-label="Show recitation player"
       title="Show recitation player"
     >
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-        <path d="M5 10v4M9 6v12M13 9v6M17 5v14M21 10v4"></path>
+      <svg
+        class="player-wave"
+        class:player-wave-playing={player.playing}
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <rect class="player-wave__bar" x="3" y="10" width="2.5" height="10" rx="1.25"></rect>
+        <rect class="player-wave__bar" x="7" y="6" width="2.5" height="14" rx="1.25"></rect>
+        <rect class="player-wave__bar" x="11" y="3" width="2.5" height="17" rx="1.25"></rect>
+        <rect class="player-wave__bar" x="15" y="7" width="2.5" height="13" rx="1.25"></rect>
+        <rect class="player-wave__bar" x="19" y="11" width="2.5" height="9" rx="1.25"></rect>
       </svg>
     </button>
   {:else}
@@ -100,14 +112,18 @@ function formatTime(seconds: number): string {
       <button
         type="button"
         class={followRecitation
-          ? "flex h-10 shrink-0 items-center rounded-full bg-accent-soft px-3 text-xs font-semibold text-accent transition hover:bg-accent/15"
-          : "flex h-10 shrink-0 items-center rounded-full border border-hairline px-3 text-xs font-medium text-ink-muted transition hover:bg-accent-soft hover:text-accent"}
+          ? "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent transition hover:bg-accent/15"
+          : "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-hairline text-ink-muted transition hover:bg-accent-soft hover:text-accent"}
         onclick={() => onFollowRecitationChange(!followRecitation)}
         aria-label="Follow recitation"
         aria-pressed={followRecitation}
         title="Follow the playing ayah in the Mushaf"
       >
-        Follow
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="6.5"></circle>
+          <circle cx="12" cy="12" r="2"></circle>
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+        </svg>
       </button>
       <button
         type="button"
@@ -132,8 +148,8 @@ function formatTime(seconds: number): string {
         aria-label="Hide recitation player"
         title="Hide recitation player"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m6 9 6 6 6-6"></path>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M5 12h14"></path>
         </svg>
       </button>
       <button
@@ -290,3 +306,56 @@ function formatTime(seconds: number): string {
   </section>
   {/if}
 {/if}
+
+<style>
+  .player-wave__bar {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+  }
+
+  .player-wave-playing .player-wave__bar {
+    animation: player-wave-motion 720ms ease-in-out infinite;
+  }
+
+  .player-wave-playing .player-wave__bar:nth-child(1) {
+    animation-delay: -420ms;
+    animation-duration: 560ms;
+  }
+
+  .player-wave-playing .player-wave__bar:nth-child(2) {
+    animation-delay: -180ms;
+    animation-duration: 740ms;
+  }
+
+  .player-wave-playing .player-wave__bar:nth-child(3) {
+    animation-delay: -530ms;
+    animation-duration: 500ms;
+  }
+
+  .player-wave-playing .player-wave__bar:nth-child(4) {
+    animation-delay: -90ms;
+    animation-duration: 680ms;
+  }
+
+  .player-wave-playing .player-wave__bar:nth-child(5) {
+    animation-delay: -350ms;
+    animation-duration: 820ms;
+  }
+
+  @keyframes player-wave-motion {
+    0%,
+    100% {
+      transform: scaleY(0.28);
+    }
+
+    50% {
+      transform: scaleY(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .player-wave-playing .player-wave__bar {
+      animation: none;
+    }
+  }
+</style>
