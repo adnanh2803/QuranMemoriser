@@ -33,18 +33,29 @@ const flagsOf = (glyf: Buffer): number[] => {
 }
 
 describe("anchorDegenerateContours", () => {
-  it("makes every point of a short all-off-curve contour on-curve", () => {
-    // A normal contour plus a lone two-point off-curve one — the shape that
-    // makes U+FB7D on page 566 paint nothing. Anchoring only the first point
-    // is not enough: both engines still drop the glyph.
+  it("normalizes short contours containing off-curve points", () => {
+    // The page 566 probe showed that mixed short contours need normalization
+    // too; checking only all-off-curve contours left U+FB7D blank.
     const glyf = transformedGlyf([
       [
         [0x01, OFF | 0x02, 0x03],
         [OFF | 0x11, OFF | 0x12],
+        [0x21, OFF | 0x22],
+        [0x31, 0x32],
       ],
     ])
-    expect(anchorDegenerateContours(glyf)).toBe(1)
-    expect(flagsOf(glyf)).toEqual([0x01, OFF | 0x02, 0x03, 0x11, 0x12])
+    expect(anchorDegenerateContours(glyf)).toBe(2)
+    expect(flagsOf(glyf)).toEqual([
+      0x01,
+      OFF | 0x02,
+      0x03,
+      0x11,
+      0x12,
+      0x21,
+      0x22,
+      0x31,
+      0x32,
+    ])
   })
 
   it("handles single-point contours and skips empty glyphs", () => {
@@ -53,12 +64,10 @@ describe("anchorDegenerateContours", () => {
     expect(flagsOf(glyf)).toEqual([0x05])
   })
 
-  it("leaves a contour that already has an on-curve point alone", () => {
-    // The four-point circle below is genuine; the two-point contour is the
-    // FB89 shape, which already paints.
+  it("leaves all-on-curve short contours and longer contours alone", () => {
     const glyf = transformedGlyf([
       [
-        [0x01, OFF | 0x02],
+        [0x01, 0x02],
         [OFF, OFF, OFF, OFF],
       ],
     ])

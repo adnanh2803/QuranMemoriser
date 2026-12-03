@@ -1,21 +1,18 @@
 /**
  * Repair degenerate contours that make a browser drop a whole QCF word glyph.
  *
- * A handful of QCF v1 word glyphs carry a stray one- or two-point contour
- * whose points are all off-curve. TrueType fills the gap between consecutive
- * off-curve points with an implied on-curve one, so such a contour encloses no
- * area — but with no on-curve point to start from, a rasterizer has no outline
- * to build and the whole glyph paints as nothing. Both WebKit and Chromium do
- * this; painting every glyph of all 604 shipped page fonts in both engines
- * shows exactly three victims, one word each (pages 302, 472 and 566, where
- * يَكْتُبُونَ / 68:47 is U+FB7D on page 566).
+ * A handful of QCF v1 word glyphs carry stray one- or two-point contours.
+ * Normalizing every short contour containing an off-curve point fixes the
+ * blank glyphs; the narrower all-off-curve-only check did not. Painting every
+ * glyph of all 604 shipped page fonts in both WebKit and Chromium shows three
+ * victims, one word each (pages 302, 472 and 566, where يَكْتُبُونَ / 68:47 is
+ * U+FB7D on page 566).
  *
- * A contour of fewer than three points encloses no area, so making all of its
- * points on-curve is ink-neutral: the glyph then paints pixel for pixel what
- * dropping the contour outright produces (measured in both engines). A contour
- * that already has an on-curve point needs nothing — glyphs with a
- * one-on/one-off two-point contour (e.g. FB89 on page 566) already paint — so
- * those are left alone.
+ * A contour of fewer than three points encloses no area. The successful font
+ * probe normalized every such contour that contained an off-curve point, not
+ * only contours whose points were all off-curve; the narrower all-off-only
+ * check left the reported word blank. Clearing the off-curve bits is
+ * ink-neutral for these degenerate contours and preserves all coordinates.
  *
  * The patch works on the WOFF2 *transformed* `glyf` stream (ISO/IEC 14496-22
  * / W3C WOFF2 §5.1), where each point owns one flag byte whose top bit set
@@ -37,8 +34,8 @@ function read255UInt16(view: DataView, at: number): { value: number; next: numbe
 }
 
 /**
- * Make every point of each all-off-curve contour of fewer than three points
- * on-curve, in place. Returns the number of contours changed.
+ * Make every point of each contour of fewer than three points on-curve when
+ * it contains any off-curve point. Returns the number of contours changed.
  */
 export function anchorDegenerateContours(glyf: Uint8Array): number {
   const view = new DataView(glyf.buffer, glyf.byteOffset, glyf.byteLength)
@@ -60,13 +57,13 @@ export function anchorDegenerateContours(glyf: Uint8Array): number {
       const count = points.value
       if (flagAt + count > flagEnd) throw new Error("glyf: flag stream overrun")
       if (count > 0 && count < MIN_AREA_POINTS) {
-        let allOff = true
+        let hasOffCurve = false
         for (let p = 0; p < count; p++) {
-          if ((glyf[flagAt + p] & OFF_CURVE) === 0) allOff = false
+          if ((glyf[flagAt + p] & OFF_CURVE) !== 0) hasOffCurve = true
         }
-        if (allOff) {
-          // Anchoring only the first point leaves the rest off-curve, which
-          // still has no outline to draw; every point has to come back.
+        if (hasOffCurve) {
+          // A mixed short contour can also keep its whole glyph from painting;
+          // normalize every point, matching the verified anchor-all variant.
           for (let p = 0; p < count; p++) glyf[flagAt + p] &= ~OFF_CURVE
           changed++
         }

@@ -19,10 +19,10 @@
  * - `morx` still carries the letter font's metamorphosis chains (7 KB on page
  *   566), and a caught lookup substitutes or drops a word. The chains are
  *   replaced with none, which is what a whole-word font needs.
- * - A stray all-off-curve `glyf` contour leaves the glyph with no outline to
- *   rasterize, so browsers paint it as nothing; its points are made on-curve.
- *   This, not the AAT tables, is what blanked يَكْتُبُونَ (68:47, FB7D) on
- *   page 566 — see font-glyf.ts.
+ * - A short `glyf` contour containing off-curve points can leave the glyph
+ *   with no outline to rasterize, so browsers paint it as nothing. Every point
+ *   in such a contour is made on-curve. This, not the AAT tables, is what
+ *   blanked يَكْتُبُونَ (68:47, FB7D) on page 566 — see font-glyf.ts.
  *
  * Every other table, and every font without these leftovers, is left
  * byte-for-byte intact.
@@ -123,7 +123,7 @@ export interface QcfFontPatch {
   font: Buffer
   /** `prop` segments whose mirror flag was cleared. */
   mirrored: number
-  /** Degenerate all-off-curve contours anchored (see font-glyf.ts). */
+  /** Degenerate short contours normalized on-curve (see font-glyf.ts). */
   anchored: number
   /** AAT `morx` tables whose chains were replaced with none. */
   morx: number

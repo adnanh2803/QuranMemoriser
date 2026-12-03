@@ -551,8 +551,8 @@ async function main(): Promise<void> {
   let fontCount = 0
   // Three repairs, each fixing a word that otherwise paints wrong or not at
   // all: AAT `prop` mirroring swaps word glyphs for a neighbour, AAT `morx`
-  // chains can substitute them, and an all-off-curve contour leaves a glyph
-  // with no outline on every engine; see scripts/lib/font-prop.ts,
+  // chains can substitute them, and a degenerate short contour can leave a
+  // glyph with no outline on every engine; see scripts/lib/font-prop.ts,
   // font-morx.ts and font-glyf.ts. The patch is a no-op for unaffected fonts.
   const mirroredPages: number[] = []
   const anchoredPages: number[] = []
@@ -606,7 +606,7 @@ async function main(): Promise<void> {
   console.log(`page chunks: ${(totalChunkBytes / 1024 / 1024).toFixed(2)} MB (604 files)`)
   console.log(`fonts copied: ${fontCount} page fonts + basmalah + sura-names + uthmanic-hafs`)
   console.log(`prop mirroring cleared on ${mirroredPages.length} page fonts`)
-  console.log(`all-off-curve contours repaired on pages: ${anchoredPages.join(", ") || "none"}`)
+  console.log(`short contours normalized on pages: ${anchoredPages.join(", ") || "none"}`)
   console.log(`AAT morx chains dropped on pages: ${morxPages.join(", ") || "none"}`)
 }
 

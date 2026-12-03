@@ -203,7 +203,7 @@ test("paints the first word of Surah 62:10's second line", async ({ page }) => {
 })
 
 /**
- * Whole-word glyphs whose outline is a short all-off-curve contour paint as
+ * Whole-word glyphs whose outline contains a degenerate short contour paint
  * nothing unless the build repairs them. Painting every glyph of all 604 page
  * fonts found exactly three: 68:47 on page 566, 40:49 on page 472 and one word
  * on page 302. All three failed in Chromium and WebKit alike, so this guard
