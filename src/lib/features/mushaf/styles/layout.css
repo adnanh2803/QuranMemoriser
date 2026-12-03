@@ -198,7 +198,8 @@
 .sheet-foot {
   display: flex;
   align-items: center;
-  justify-content: center;
+  direction: ltr;
+  justify-content: flex-end;
   padding-top: 8px;
   flex: 0 0 auto;
 }

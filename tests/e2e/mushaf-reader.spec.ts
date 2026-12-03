@@ -171,6 +171,12 @@ test("sizes a shared opening frame like a standard surah frame", async ({ page }
   // is clipped.
   await expect(page.locator(".sheet-foot")).toHaveCount(1)
   await expect(page.locator(".folio")).toBeVisible()
+  const footer = await page.locator(".sheet-foot").boundingBox()
+  const folio = await page.locator(".folio").boundingBox()
+  expect(footer).not.toBeNull()
+  expect(folio).not.toBeNull()
+  if (!footer || !folio) throw new Error("Mushaf folio was not laid out")
+  expect(folio.x + folio.width).toBeCloseTo(footer.x + footer.width, 0)
   const fit = await page.locator('.sheet[data-page="77"]').evaluate((sheet) => {
     const mushaf = sheet.querySelector<HTMLElement>(".mushaf")
     const stage = document.querySelector<HTMLElement>(".page-stage")
