@@ -1,6 +1,6 @@
 <!--
-  The selection banner: what is selected, with copy and clear. It floats over
-  the reading area and only exists while ayahs are selected.
+  The selection banner: a compact in-flow dock for the current selection and
+  its actions. It only exists while ayahs are selected.
 -->
 <script lang="ts">
 import { parseVerseKey, type VerseKey } from "../../../domain/schemas"
@@ -39,6 +39,7 @@ let {
 
 let copied = $state<string | null>(null)
 let toastTimer: ReturnType<typeof setTimeout> | null = null
+let moreOpen = $state(false)
 
 const count = $derived(selection.size)
 const pending = $derived(selection.pending)
@@ -49,6 +50,7 @@ const pendingLabel = $derived(
 const selectionLabel = $derived(selectionPlaybackLabel(selection))
 
 function flash(message: string): void {
+  moreOpen = false
   copied = message
   if (toastTimer) clearTimeout(toastTimer)
   toastTimer = setTimeout(() => (copied = null), 2200)
@@ -109,6 +111,7 @@ async function writeClipboard(text: string): Promise<boolean> {
 }
 
 function clearSelection(): void {
+  moreOpen = false
   selection.clear()
 }
 
@@ -146,67 +149,110 @@ function bookmarkSelected(): void {
 
 {#if count > 0 || pending}
   <div
-    class="pointer-events-none fixed bottom-6 left-2 right-2 z-20 flex max-w-[calc(100vw-1rem)] flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-hairline/60 bg-surface-raised/70 px-3 py-2 shadow-md backdrop-blur-sm sm:right-auto sm:left-1/2 sm:w-max sm:-translate-x-1/2 sm:flex-nowrap sm:gap-2 sm:rounded-full sm:pr-2 sm:pl-4"
+    data-selection-dock
+    class="mx-auto mb-[max(0.5rem,env(safe-area-inset-bottom))] flex w-[calc(100%-1rem)] max-w-2xl shrink-0 flex-col gap-1 rounded-xl border border-hairline/60 bg-surface-raised/95 px-2 py-1.5 shadow-sm sm:mb-3 sm:px-3"
     role="status"
   >
-    {#if pending}
+    <div class="flex min-w-0 items-center gap-1.5">
+      {#if pending}
+        <span class="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white uppercase">
+          Start
+        </span>
+      {/if}
       <span
-        class="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold tracking-wide text-white uppercase"
+        class="min-w-0 flex-1 truncate text-sm text-ink"
+        title={pending ? pendingLabel : selectionLabel}
       >
-        Start
+        {pending ? pendingLabel : selectionLabel}
       </span>
-      <span class="min-w-0 text-center text-sm text-ink sm:whitespace-nowrap">
-        {pendingLabel}
-      </span>
-    {:else}
-      <span class="min-w-0 text-center text-sm text-ink sm:whitespace-nowrap">
-        {selectionLabel}
-      </span>
+      {#if !pending}
+        <button
+          type="button"
+          class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-full bg-accent px-3 text-sm font-semibold text-white transition hover:opacity-90 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onclick={playSelected}
+          aria-label={selection.wholeVerses ? "Play selected verses" : "Play selected words"}
+          title="Play selection"
+        >
+          <svg class="mr-1.5" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5.5v13a1 1 0 0 0 1.54.84l10-6.5a1 1 0 0 0 0-1.68l-10-6.5A1 1 0 0 0 8 5.5z"></path>
+          </svg>
+          Play
+        </button>
+        <button
+          type="button"
+          class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted transition hover:bg-accent-soft hover:text-ink active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onclick={() => (moreOpen = !moreOpen)}
+          aria-label="More selection actions"
+          aria-expanded={moreOpen}
+          aria-controls="selection-more-actions"
+          title="More selection actions"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.8"></circle>
+            <circle cx="12" cy="12" r="1.8"></circle>
+            <circle cx="19" cy="12" r="1.8"></circle>
+          </svg>
+        </button>
+      {:else}
+        <button
+          type="button"
+          class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted transition hover:bg-accent-soft hover:text-ink active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onclick={clearSelection}
+          aria-label="Clear selection"
+          title="Clear selection"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="m7 7 10 10M17 7 7 17"></path>
+          </svg>
+        </button>
+      {/if}
+    </div>
+    {#if moreOpen && !pending}
+      <div
+        id="selection-more-actions"
+        class="flex items-center justify-end gap-1 border-t border-hairline pt-1"
+        role="group"
+        aria-label="More selection actions"
+      >
+        <button
+          type="button"
+          class="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-ink-muted transition hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onclick={copySelected}
+          aria-label="Copy selection"
+          title="Copy selection"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="8" y="8" width="12" height="12" rx="2"></rect>
+            <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path>
+          </svg>
+          Copy
+        </button>
+        <button
+          type="button"
+          class="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-ink-muted transition hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onclick={bookmarkSelected}
+          aria-label="Bookmark selection"
+          title="Bookmark selection"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-3.5L6 21V4.75z"></path>
+          </svg>
+          Bookmark
+        </button>
+        <button
+          type="button"
+          class="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-ink-muted transition hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onclick={clearSelection}
+          aria-label="Clear selection"
+          title="Clear selection"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="m7 7 10 10M17 7 7 17"></path>
+          </svg>
+          Clear
+        </button>
+      </div>
     {/if}
-    {#if !pending}
-      <button
-        class="pointer-events-auto inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-full bg-accent px-3 text-sm font-semibold text-white transition hover:opacity-90 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        onclick={playSelected}
-        aria-label={selection.wholeVerses ? "Play selected verses" : "Play selected words"}
-        title="Play selection"
-      >
-        <svg class="mr-1.5" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M8 5.5v13a1 1 0 0 0 1.54.84l10-6.5a1 1 0 0 0 0-1.68l-10-6.5A1 1 0 0 0 8 5.5z"></path>
-        </svg>
-        Play
-      </button>
-      <button
-        class="pointer-events-auto inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted transition hover:bg-accent-soft hover:text-ink active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        onclick={copySelected}
-        aria-label="Copy selection"
-        title="Copy selection"
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="8" y="8" width="12" height="12" rx="2"></rect>
-          <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path>
-        </svg>
-      </button>
-      <button
-        class="pointer-events-auto inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted transition hover:bg-accent-soft hover:text-ink active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        onclick={bookmarkSelected}
-        aria-label="Bookmark selection"
-        title="Bookmark selection"
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-3.5L6 21V4.75z"></path>
-        </svg>
-      </button>
-    {/if}
-    <button
-      class="pointer-events-auto inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted transition hover:bg-accent-soft hover:text-ink active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-      onclick={clearSelection}
-      aria-label="Clear selection"
-      title="Clear selection"
-    >
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-        <path d="m7 7 10 10M17 7 7 17"></path>
-      </svg>
-    </button>
   </div>
 {/if}
 

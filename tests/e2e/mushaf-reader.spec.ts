@@ -316,19 +316,42 @@ test("justifies every ayah line after the opening folios", async ({ page }) => {
   }
 })
 
-test("keeps the selection dock at the bottom of a short window", async ({ page }) => {
+test("keeps the selection dock in flow below the Mushaf on a short window", async ({ page }) => {
   const height = 600
   await page.setViewportSize({ width: 900, height })
   await page.goto("/", { waitUntil: "domcontentloaded" })
 
-  await page.locator('.m-word[data-s="1"][data-a="1"]').nth(1).click()
+  await page.locator('.m-word[data-s="1"][data-a="1"].m-end').click()
   const dock = page.getByRole("status")
   await expect(dock).toBeVisible()
-  const box = await dock.boundingBox()
-  expect(box).not.toBeNull()
-  if (!box) throw new Error("Selection dock was not laid out")
-  expect(box.y).toBeGreaterThan(height / 2)
-  expect(box.y + box.height).toBeLessThanOrEqual(height)
+  await expect(dock).toContainText("1:1 selected")
+  await page.getByRole("button", { name: "More selection actions" }).click()
+  await expect(page.getByRole("group", { name: "More selection actions" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Copy selection" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Bookmark selection" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Clear selection" })).toBeVisible()
+
+  const layout = await page.evaluate(() => {
+    const main = document.querySelector<HTMLElement>("main")
+    const dock = document.querySelector<HTMLElement>("[data-selection-dock]")
+    const words = [...document.querySelectorAll<HTMLElement>('.sheet[data-page="1"] .m-word')]
+    if (!main || !dock || words.length === 0) return null
+    const mainBox = main.getBoundingClientRect()
+    const dockBox = dock.getBoundingClientRect()
+    return {
+      mainBottom: mainBox.bottom,
+      dockTop: dockBox.top,
+      dockBottom: dockBox.bottom,
+      lastWordBottom: Math.max(...words.map((word) => word.getBoundingClientRect().bottom)),
+    }
+  })
+
+  expect(layout).not.toBeNull()
+  if (!layout) throw new Error("Selection dock and Mushaf were not laid out")
+  expect(layout.mainBottom).toBeLessThanOrEqual(layout.dockTop + 1)
+  expect(layout.lastWordBottom).toBeLessThanOrEqual(layout.dockTop + 1)
+  expect(layout.dockTop).toBeGreaterThan(height / 2)
+  expect(layout.dockBottom).toBeLessThanOrEqual(height)
 })
 
 test("hides the surah shortcut with the controls and reveals them from an ellipsis", async ({
