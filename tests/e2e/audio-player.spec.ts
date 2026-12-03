@@ -129,10 +129,24 @@ test("keeps playback compact and follows the current ayah when enabled", async (
 
   await player.getByRole("button", { name: "Expand player details" }).click()
   await expect(player).toHaveAttribute("data-player-mode", "expanded")
-  const speed = player.getByRole("button", { name: "Playback speed: 1×" })
-  await speed.click()
-  await expect(player.getByRole("button", { name: "Playback speed: 1.1×" })).toBeVisible()
+  const speed = player.getByLabel("Playback speed")
+  await speed.selectOption("1.1")
+  await expect(speed).toHaveValue("1.1")
   const repeat = player.getByRole("button", { name: "Repeat mode: Off" })
+  const speedBounds = await speed.boundingBox()
+  const reciterBounds = await player.getByLabel("Reciter").boundingBox()
+  const repeatBounds = await repeat.boundingBox()
+  expect(speedBounds).not.toBeNull()
+  expect(reciterBounds).not.toBeNull()
+  expect(repeatBounds).not.toBeNull()
+  if (!speedBounds || !reciterBounds || !repeatBounds) {
+    throw new Error("Player controls were not laid out")
+  }
+  expect(reciterBounds.width).toBeGreaterThan(speedBounds.width)
+  expect(speedBounds.y + speedBounds.height).toBeCloseTo(
+    repeatBounds.y + repeatBounds.height,
+    0,
+  )
   await repeat.click()
   await expect(player.getByRole("button", { name: "Repeat mode: This ayah" })).toHaveAttribute(
     "aria-pressed",

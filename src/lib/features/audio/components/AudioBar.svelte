@@ -71,11 +71,6 @@ const repeatLabel = $derived.by(() => {
   return player.source?.kind === "selection" ? "Selection" : "Playlist"
 })
 
-function cyclePlaybackRate(): void {
-  const index = playbackRates.findIndex((rate) => rate === player.playbackRate)
-  player.setPlaybackRate(playbackRates[(index + 1) % playbackRates.length] ?? 1)
-}
-
 function cycleRepeatMode(): void {
   const next = player.repeatMode === "off"
     ? "track"
@@ -132,7 +127,7 @@ function formatTime(seconds: number): string {
           <span data-track-count class="ml-auto shrink-0 rounded-full bg-bg px-1.5 py-0.5 text-[10px] tabular-nums text-ink-muted">{player.index + 1} / {player.tracks.length}</span>
         </div>
         <div data-track-details class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-muted">
-          <span class="shrink-0 rounded-md bg-accent-soft px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-accent">Ayah {player.current?.ayah}</span>
+          <span class="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-medium tabular-nums text-accent">Ayah {player.current?.ayah}</span>
           <span class="min-w-0 truncate" title={player.error ?? player.reciter.label}>{player.error ?? player.reciter.label}</span>
           {#if sourceDescription}
             <span class="inline-flex max-w-[70%] min-w-0 truncate rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-accent" title={sourceDescription}>{sourceDescription}</span>
@@ -270,37 +265,46 @@ function formatTime(seconds: number): string {
     </div>
 
     {#if expanded}
-      <div class="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-3 border-t border-hairline pt-2">
-        <div class="flex items-center gap-1.5">
-          <button
-            type="button"
-            class="flex h-9 min-w-12 items-center justify-center rounded-lg border border-hairline px-2 text-xs font-semibold tabular-nums text-ink-muted transition hover:bg-accent-soft hover:text-ink"
-            onclick={cyclePlaybackRate}
-            aria-label={`Playback speed: ${player.playbackRate}×`}
-            title="Tap to cycle playback speed"
-          >{player.playbackRate}×</button>
-          <button
-            type="button"
-            class={player.repeatMode === "off"
-              ? "relative flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted transition hover:bg-accent-soft hover:text-ink"
-              : "relative flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent transition hover:bg-accent/15"}
-            onclick={cycleRepeatMode}
-            aria-label={`Repeat mode: ${repeatLabel}`}
-            aria-pressed={player.repeatMode !== "off"}
-            title={`Repeat: ${repeatLabel}. Tap to change`}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14 1v2a3 3 0 0 1-3 3H3"></path>
-            </svg>
-            {#if player.repeatMode === "track"}
-              <span class="absolute -right-0.5 -top-0.5 rounded bg-surface-raised px-0.5 text-[8px] font-bold leading-none">1</span>
-            {/if}
-          </button>
+      <div class="grid gap-2 border-t border-hairline pt-2">
+        <div class="flex items-end gap-2">
+          <label class="min-w-0 flex-1 text-[10px] font-medium uppercase tracking-wide text-ink-muted">
+            Speed
+            <select
+              class="mt-1 block h-9 w-full rounded-lg border border-hairline bg-bg px-2 py-1.5 text-sm normal-case tracking-normal text-ink outline-none focus:border-accent"
+              value={player.playbackRate}
+              onchange={(event) => player.setPlaybackRate(Number(event.currentTarget.value))}
+              aria-label="Playback speed"
+            >
+              {#each playbackRates as speed (speed)}
+                <option value={speed}>{speed}×</option>
+              {/each}
+            </select>
+          </label>
+          <div class="flex shrink-0 flex-col items-center">
+            <span class="text-[10px] font-medium uppercase tracking-wide text-ink-muted">Repeat</span>
+            <button
+              type="button"
+              class={player.repeatMode === "off"
+                ? "relative mt-1 flex h-9 w-9 items-center justify-center rounded-lg border border-hairline bg-bg text-ink-muted shadow-sm transition hover:border-accent/30 hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                : "relative mt-1 flex h-9 w-9 items-center justify-center rounded-lg border border-accent/30 bg-accent-soft text-accent shadow-sm transition hover:bg-accent/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"}
+              onclick={cycleRepeatMode}
+              aria-label={`Repeat mode: ${repeatLabel}`}
+              aria-pressed={player.repeatMode !== "off"}
+              title={`Repeat: ${repeatLabel}. Tap to change`}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14 1v2a3 3 0 0 1-3 3H3"></path>
+              </svg>
+              {#if player.repeatMode === "track"}
+                <span class="absolute -right-0.5 -top-0.5 rounded bg-surface-raised px-0.5 text-[8px] font-bold leading-none">1</span>
+              {/if}
+            </button>
+          </div>
         </div>
         <label class="min-w-0 text-[10px] font-medium uppercase tracking-wide text-ink-muted">
           Reciter
           <select
-            class="mt-1 block w-full rounded-lg border border-hairline bg-bg px-2 py-1.5 text-sm normal-case tracking-normal text-ink outline-none focus:border-accent"
+            class="mt-1 block h-9 w-full rounded-lg border border-hairline bg-bg px-2 py-1.5 text-sm normal-case tracking-normal text-ink outline-none focus:border-accent"
             value={player.reciterId}
             onchange={(event) => player.setReciter(event.currentTarget.value)}
             aria-label="Reciter"
