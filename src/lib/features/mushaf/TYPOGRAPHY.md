@@ -18,7 +18,7 @@ The layout is driven by three things:
   overflows, and lets CSS `justify-content: space-between` spread the rest.
 - `styles/layout.css` owns the line box (`--m-line-h`) and the word boxes.
 
-Reader controls for row spacing, word spacing and alignment are layered on top
+A reader's spacing and alignment preference (`qm.typography`) is layered on top
 of that pipeline without changing the glyphs.
 
 ## Goal
@@ -148,17 +148,16 @@ Trade-off stated in the panel: in page mode the row gap _is_ the line box, so a
 larger ratio shrinks the type. At 393 x 659: ratio 1.5 gives ~26.4px, ratio 1.8
 gives ~22.3px. That is the honest limit of a fixed 15-line page.
 
-### Controls
+### Preferences
 
-`components/TypographyPanel.svelte` renders inside `components/ReaderMenu.svelte`:
+The settings panel no longer carries typography controls, so the stored
+`qm.typography` value is what remains of the reader's own spacing. `MushafReader`
+owns the model (`model/reader-typography.svelte.ts`, which still writes through
+with `saveTypography()`) and passes the value to the sheet.
 
 - **Line spacing**: Auto, then 1.50 to 1.90 in 0.05 steps.
 - **Word spacing**: 0.0 to 0.5em in 0.05em steps.
 - **Alignment**: Justify / Centre.
-- **Reset**: back to the print defaults.
-
-`MushafReader` owns the `$state` model, applies every change with
-`saveTypography()`, and passes the value to the sheet.
 
 ## Implementation phases
 
@@ -169,8 +168,8 @@ All phases are landed.
 | 1   | Typography model, persistence, clamping | `model/typography.ts` (new)                                               | `tests/unit/typography.test.ts`                           |
 | 2   | Fit budget and reader wiring            | `model/page-fit.ts`, `components/MushafReader.svelte`                     | `tests/unit/page-fit.test.ts`                             |
 | 3   | Settle/layout: em cache, gap, alignment | `model/settle.ts`, `styles/layout.css`, `components/MushafSheet.svelte`   | `tests/unit/settle.test.ts`                               |
-| 4   | Controls UI                             | `components/TypographyPanel.svelte` (new), `components/ReaderMenu.svelte` | manual                                                    |
-| 5   | End-to-end guards                       | `tests/e2e/device-fit.spec.ts`                                            | widened grid, word gap, centre alignment, menu round-trip |
+| 4   | Controls UI (since removed from the menu) | `components/ReaderMenu.svelte`                                            | -                                                         |
+| 5   | End-to-end guards                       | `tests/e2e/device-fit.spec.ts`                                            | widened grid, word gap, centre alignment, stored ratio    |
 | 6   | Docs                                    | `DESIGN_SYSTEM.md` (tokens), this file (status)                           | -                                                         |
 
 ## Test plan
@@ -192,8 +191,8 @@ E2E (`tests/e2e/device-fit.spec.ts`):
 - word gap: every space between adjacent word boxes is at least
   `wordGapEm x line font-size`;
 - centre alignment: every line's outer insets match within 1px;
-- menu round-trip: choosing 1.80 / 0.4 / Centre persists `qm.typography` and
-  applies the variables to the sheet.
+- stored setting: a 1.8 ratio / 0.4em gap / centre alignment applies the
+  variables and keeps every line box at that ratio.
 
 Manual:
 
@@ -205,21 +204,23 @@ Manual:
 
 | Risk                                          | Mitigation                                                                            |
 | --------------------------------------------- | ------------------------------------------------------------------------------------- |
-| A larger row gap shrinks type below comfort   | Clamp 1.5-1.9; the panel states the trade-off; "Auto" default                         |
+| A larger row gap shrinks type below comfort   | Clamp 1.5-1.9, with "Auto" as the default                                             |
 | Word gap overflows dense pages unevenly       | Include the gap in the width budget with the densest line's gap count                 |
 | Opening folios and stacked openings regress   | Keep `centreBelow` and `STACKED_OPENING_EXTRA_EM`; E2E covers pages 1-2 and 556/604   |
-| Selected-word color is lost after a settings change | Selection color follows the selected class and theme token; the menu round-trip test covers it |
+| Selected-word color is lost after a settings change | Selection color follows the selected class and theme token; the stored-setting test covers it |
 | Stale `data-nat` after a type-size change     | Replaced by the em cache (`data-nat-em` / `data-nat-gap`)                             |
 
 ## Rollout
 
-Defaults are the current print behaviour, so a reader who never opens the panel
+Defaults are the current print behaviour, so a reader with no stored preference
 sees no change. `npm run check`, `npm run lint`, `npm test -- --run` and
 `npm run test:e2e` cover the change.
 
 ## Decisions taken
 
 1. **Scope** - page mode only. Flow mode is a second renderer and is deferred.
-2. **Controls** - line spacing + word spacing + justify/centre + reset.
+2. **Controls** - line spacing + word spacing + justify/centre + reset. The
+   controls were later dropped from the menu; only the stored value remains.
 3. **Alignment** - justify and centre only, keeping the mushaf look.
-4. **UI home** - a section inside `ReaderMenu`, next to Download recitations.
+4. **UI home** - a section inside `ReaderMenu`, next to Download recitations;
+   removed with the controls.

@@ -385,9 +385,6 @@ function changeTheme(): void {
         menuOpen = true
       }}
       onOpenOfflineAudio={openOfflineAudio}
-      typography={typography.value}
-      onTypographyChange={(next) => typography.apply(next)}
-      onResetTypography={() => typography.reset()}
     />
   </div>
 

@@ -535,9 +535,15 @@ test("tightens the line grid on a short phone without clipping", async ({ page }
   expect(result?.clipped).toBe(0)
 })
 
-test("keeps selected ink in the accent after a typography change", async ({ page }) => {
+test("keeps selected ink in the accent with a stored typography setting", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 659 })
-  await page.addInitScript(() => localStorage.setItem("qm.page", "554"))
+  await page.addInitScript(() => {
+    localStorage.setItem("qm.page", "554")
+    localStorage.setItem(
+      "qm.typography",
+      JSON.stringify({ lineRatio: 1.8, wordGapEm: 0, align: "justify" }),
+    )
+  })
   await page.goto("/", { waitUntil: "domcontentloaded" })
   await page.waitForSelector('.sheet[data-page="554"] .mushaf.ready')
 
@@ -549,18 +555,8 @@ test("keeps selected ink in the accent after a typography change", async ({ page
   await word.click()
   const start = page.locator('.sheet[data-page="554"] .m-word.m-pending').first()
   await expect(start).toBeVisible()
-  const beforeSize = await start.evaluate((node) =>
-    Number.parseFloat(getComputedStyle(node).fontSize),
-  )
 
-  await revealControls(page)
-  await page.getByRole("button", { name: "Show controls" }).click()
-  const panel = page.getByRole("region", { name: "Page typography" })
-  await panel.getByRole("button", { name: "1.80", exact: true }).click()
-  await page.getByRole("button", { name: "Close menu" }).click()
-  await page.waitForSelector('.sheet[data-page="554"] .mushaf.ready')
-
-  const after = await start.evaluate((node) => {
+  const measured = await start.evaluate((node) => {
     const element = node as HTMLElement
     const sheet = element.closest<HTMLElement>(".sheet")
     if (!sheet) return null
@@ -570,7 +566,6 @@ test("keeps selected ink in the accent after a typography change", async ({ page
     const accent = getComputedStyle(sample).color
     sample.remove()
     return {
-      fontSize: Number.parseFloat(getComputedStyle(element).fontSize),
       ratio: getComputedStyle(sheet).getPropertyValue("--m-line-ratio").trim(),
       selected: element.classList.contains("m-selected"),
       color: getComputedStyle(element).color,
@@ -578,9 +573,8 @@ test("keeps selected ink in the accent after a typography change", async ({ page
     }
   })
 
-  expect(after, "selection measured after the change").not.toBeNull()
-  expect(after?.ratio).toBe("1.8")
-  expect(after?.selected).toBe(true)
-  expect(after?.fontSize, "a larger ratio shrinks the type").toBeLessThan(beforeSize)
-  expect(after?.color).toBe(after?.accent)
+  expect(measured, "selection measured on a settled sheet").not.toBeNull()
+  expect(measured?.ratio).toBe("1.8")
+  expect(measured?.selected).toBe(true)
+  expect(measured?.color).toBe(measured?.accent)
 })

@@ -466,27 +466,18 @@ test("keeps the opening folios centred with a reader word gap", async ({ page })
   }
 })
 
-test("applies and remembers a typography change from the menu", async ({ page }) => {
+test("applies a stored typography setting uniformly to every line", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.addInitScript(() => localStorage.setItem("qm.page", "554"))
+  await page.addInitScript(() => {
+    localStorage.setItem("qm.page", "554")
+    localStorage.setItem(
+      "qm.typography",
+      JSON.stringify({ lineRatio: 1.8, wordGapEm: 0.4, align: "center" }),
+    )
+  })
   await page.goto("/", { waitUntil: "domcontentloaded" })
   await page.waitForSelector('.sheet[data-page="554"] .mushaf.ready')
 
-  await page.getByRole("button", { name: "Show controls" }).click()
-  const panel = page.getByRole("region", { name: "Page typography" })
-  await expect(panel).toBeVisible()
-  // Change the ratio twice: a shrunk line must not keep the previous line box.
-  await panel.getByRole("button", { name: "1.80", exact: true }).click()
-  await panel.getByRole("button", { name: "1.60", exact: true }).click()
-  await panel.getByRole("button", { name: "1.80", exact: true }).click()
-  await panel.getByRole("button", { name: "0.4", exact: true }).click()
-  await panel.getByRole("button", { name: "Centre", exact: true }).click()
-
-  const stored = await page.evaluate(() => localStorage.getItem("qm.typography"))
-  expect(JSON.parse(stored ?? "null")).toEqual({ lineRatio: 1.8, wordGapEm: 0.4, align: "center" })
-
-  await page.getByRole("button", { name: "Close menu" }).click()
-  await page.waitForSelector('.sheet[data-page="554"] .mushaf.ready')
   const applied = await page.locator('.sheet[data-page="554"]').evaluate((sheet) => {
     const style = getComputedStyle(sheet)
     const mushaf = sheet.querySelector<HTMLElement>(".mushaf")
@@ -505,7 +496,7 @@ test("applies and remembers a typography change from the menu", async ({ page })
   })
   expect(applied).not.toBeNull()
   expect(applied).toMatchObject({ ratio: "1.8", gap: "0.4em", justify: "center" })
-  // Every line box follows the new ratio, including lines shrunk to fit.
+  // Every line box follows the stored ratio, including lines shrunk to fit.
   expect(applied!.maxHeight - applied!.minHeight, "uniform line boxes").toBeLessThanOrEqual(1)
   expect(
     Math.abs(applied!.minHeight - applied!.baseSize * 1.8),
