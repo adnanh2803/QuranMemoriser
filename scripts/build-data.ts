@@ -542,12 +542,14 @@ async function main(): Promise<void> {
   await mkdir(OUT_PAGES, { recursive: true })
   await mkdir(path.join(OUT_FONTS, "pages"), { recursive: true })
   let fontCount = 0
-  // Core Text (iOS/macOS Safari) honours the fonts' AAT `prop` mirror flags
-  // and swaps a few word glyphs for their "complement" in RTL runs, and it
-  // drops glyphs with an all-off-curve contour; see scripts/lib/font-prop.ts
-  // and font-glyf.ts. The patch is a no-op for unaffected fonts.
+  // Core Text (iOS/macOS Safari) honours the fonts' AAT tables: it swaps a
+  // few word glyphs for their "complement" in RTL runs (`prop`), substitutes
+  // or drops a word through the letter font's `morx` chains, and it drops
+  // glyphs with an all-off-curve contour; see scripts/lib/font-prop.ts,
+  // font-morx.ts and font-glyf.ts. The patch is a no-op for unaffected fonts.
   const mirroredPages: number[] = []
   const anchoredPages: number[] = []
+  const morxPages: number[] = []
   const copyQcfFont = async (from: string, to: string): Promise<QcfFontPatch> => {
     const patch = patchQcfFont(await readFile(from))
     await writeFile(to, patch.font)
@@ -555,12 +557,13 @@ async function main(): Promise<void> {
   }
   for (let page = 1; page <= 604; page++) {
     const id = String(page).padStart(3, "0")
-    const { mirrored, anchored } = await copyQcfFont(
+    const { mirrored, anchored, morx } = await copyQcfFont(
       path.join(CACHE, "fonts", `QCF_P${id}.woff2`),
       path.join(OUT_FONTS, "pages", `QCF_P${id}.woff2`),
     )
     if (mirrored > 0) mirroredPages.push(page)
     if (anchored > 0) anchoredPages.push(page)
+    if (morx > 0) morxPages.push(page)
     fontCount++
   }
   await copyQcfFont(
@@ -593,6 +596,7 @@ async function main(): Promise<void> {
   console.log(`fonts copied: ${fontCount} page fonts + basmalah + sura-names + uthmanic-hafs`)
   console.log(`prop mirroring cleared on ${mirroredPages.length} page fonts`)
   console.log(`degenerate contours anchored on pages: ${anchoredPages.join(", ") || "none"}`)
+  console.log(`AAT morx chains dropped on pages: ${morxPages.join(", ") || "none"}`)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

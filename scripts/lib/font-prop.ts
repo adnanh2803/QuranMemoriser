@@ -1,32 +1,41 @@
 /**
- * Neutralise the AAT `prop` mirroring flags in the QCF page fonts.
+ * Strip the AAT-only tables that make Core Text diverge in the QCF page fonts.
  *
- * The KFGQPC QCF v1 fonts were built on ASCII-named glyph slots, and their
- * Apple `prop` table still carries the bracket metadata of those slots: a
- * handful of word glyphs (`braceleft`, `backslash`, `asciicircum`, ...) are
- * flagged "mirrored" with a complement glyph one or two slots away. Core Text
- * honours the flag in a right-to-left run and draws the complement instead,
- * so on iOS/macOS Safari those words paint as a different word (often a tiny
- * waqf mark, or a full word stacked over its neighbour). HarfBuzz ignores
- * `prop`, which is why Chromium and Android render the same page correctly.
+ * The KFGQPC QCF v1 page fonts are whole-word fonts — one glyph per printed
+ * word, with no shaping expected — but they still carry three Apple AAT tables
+ * of the letter font they were cut from. Core Text applies those tables to the
+ * private-use word glyphs; HarfBuzz ignores them, which is why Chromium and
+ * Android render the pages correctly and iOS/macOS Safari do not.
  *
- * Page 554 swaps eight words this way (FB58/FB59, FB6C/FB6E, FB8B/FB8D,
- * FBAB/FBAD); pages 105, 237, 270 and 552 are hit too. The glyphs are whole
- * words, never brackets, so clearing the mirror bit and complement offset is
- * lossless. Every other table, and every font without a flagged glyph, is
- * left byte-for-byte intact.
+ * - `prop` still carries the bracket metadata of the ASCII-named slots the
+ *   fonts were built on: a handful of word glyphs (`braceleft`, `backslash`,
+ *   `asciicircum`, ...) are flagged "mirrored" with a complement glyph one
+ *   or two slots away, and Core Text draws the complement instead, so those
+ *   words paint as a different word (often a tiny waqf mark, or a full word
+ *   stacked over its neighbour). Page 554 swaps eight words this way
+ *   (FB58/FB59, FB6C/FB6E, FB8B/FB8D, FBAB/FBAD); pages 105, 237, 270 and
+ *   552 are hit too. The glyphs are whole words, never brackets, so clearing
+ *   the mirror bit and complement offset is lossless.
+ * - `morx` still carries the letter font's metamorphosis chains (7 KB on page
+ *   566), and a caught lookup substitutes or drops a word — page 566 loses
+ *   يَكْتُبُونَ (68:47, FB7D) this way. The chains are replaced with none,
+ *   which is what a whole-word font needs.
+ * - A stray all-off-curve `glyf` contour makes Core Text drop the glyph, so
+ *   its first point is anchored on-curve; see font-glyf.ts.
  *
- * The same pass also anchors the few degenerate `glyf` contours that make
- * Core Text drop a word entirely; see font-glyf.ts.
+ * Every other table, and every font without these leftovers, is left
+ * byte-for-byte intact.
  */
 import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib"
 
 import { anchorDegenerateContours } from "./font-glyf.ts"
+import { neutralizeMorx } from "./font-morx.ts"
 
 const WOFF2_SIGNATURE = 0x774f4632 // "wOF2"
 const HEADER_SIZE = 48
 /** Index of `prop` in the WOFF2 known-tag table. */
 const KNOWN_TAG_PROP = 55
+const KNOWN_TAG_MORX = 53
 const KNOWN_TAG_GLYF = 10
 const KNOWN_TAG_LOCA = 11
 /** AAT prop: 0x1000 = mirrored in RTL, 0x0F00 = signed complement offset. */
@@ -115,11 +124,13 @@ export interface QcfFontPatch {
   mirrored: number
   /** Degenerate all-off-curve contours anchored (see font-glyf.ts). */
   anchored: number
+  /** AAT `morx` tables whose chains were replaced with none. */
+  morx: number
 }
 
 /**
- * Return the font with its `prop` mirroring neutralised and its degenerate
- * contours anchored, or the original buffer untouched when neither applies.
+ * Return the font with its AAT leftovers neutralised and its degenerate
+ * contours anchored, or the original buffer untouched when none applies.
  */
 export function patchQcfFont(font: Buffer): QcfFontPatch {
   const view = new DataView(font.buffer, font.byteOffset, font.byteLength)
@@ -137,15 +148,17 @@ export function patchQcfFont(font: Buffer): QcfFontPatch {
   let offset = 0
   let mirrored = 0
   let anchored = 0
+  let morx = 0
   for (const table of tables) {
     const bytes = stream.subarray(offset, offset + table.streamLength)
     if (table.knownTag === KNOWN_TAG_PROP) mirrored += clearPropMirroring(bytes)
+    if (table.knownTag === KNOWN_TAG_MORX && neutralizeMorx(bytes)) morx++
     if (table.knownTag === KNOWN_TAG_GLYF && table.transformed) {
       anchored += anchorDegenerateContours(bytes)
     }
     offset += table.streamLength
   }
-  if (mirrored === 0 && anchored === 0) return { font, mirrored, anchored }
+  if (mirrored === 0 && anchored === 0 && morx === 0) return { font, mirrored, anchored, morx }
 
   const compressed = brotliCompressSync(stream, {
     params: {
@@ -161,5 +174,5 @@ export function patchQcfFont(font: Buffer): QcfFontPatch {
   compressed.copy(out, end)
   out.writeUInt32BE(total, 8)
   out.writeUInt32BE(compressed.length, 20)
-  return { font: out, mirrored, anchored }
+  return { font: out, mirrored, anchored, morx }
 }

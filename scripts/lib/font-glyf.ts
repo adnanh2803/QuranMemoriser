@@ -5,8 +5,8 @@
  * whose points are all off-curve, i.e. a contour with no on-curve anchor.
  * HarfBuzz/FreeType tolerate it, but Core Text (iOS/macOS Safari) refuses
  * to draw the glyph at all, so the word is simply missing from the line.
- * Page 566 loses يَكْتُبُونَ (68:47, FB7D) this way; pages 154, 161 and 166
- * have one such glyph each too.
+ * (The AAT `morx` chains are the other, larger source of missing words;
+ * see font-morx.ts.)
  *
  * A contour of fewer than three points encloses no area, so making its first
  * point on-curve is ink-neutral: the outline still starts and ends on the

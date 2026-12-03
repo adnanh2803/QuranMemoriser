@@ -34,7 +34,7 @@ const flagsOf = (glyf: Buffer): number[] => {
 
 describe("anchorDegenerateContours", () => {
   it("makes the first point of a short all-off-curve contour on-curve", () => {
-    // QCF_P566 FB7D ("m"): a normal contour plus a lone two-point off-curve one.
+    // A normal contour plus a lone two-point off-curve one.
     const glyf = transformedGlyf([
       [
         [0x01, OFF | 0x02, 0x03],
