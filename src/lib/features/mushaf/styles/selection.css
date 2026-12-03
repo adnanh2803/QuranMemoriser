@@ -33,6 +33,8 @@
 .m-word.m-pending::after {
   content: "";
   position: absolute;
+  /* Keep the ring in the word's isolated decoration layer, behind its ink. */
+  z-index: -1;
   inset-block: 0.2em;
   inset-inline: -0.16em;
   border-radius: 0.32em;

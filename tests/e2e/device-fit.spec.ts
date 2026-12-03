@@ -251,6 +251,21 @@ for (const pageNumber of [302, 472, 566]) {
   })
 }
 
+test("keeps a pending word's ring behind its diacritics", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => localStorage.setItem("qm.page", "566"))
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="566"] .mushaf.ready')
+
+  const word = page.locator('.sheet[data-page="566"] .m-word[data-s="68"][data-a="48"]').nth(5)
+  await expect(word).toHaveCount(1)
+  await word.click()
+  await expect(word).toHaveClass(/m-pending/)
+  await expect
+    .poll(() => word.evaluate((node) => getComputedStyle(node, "::after").zIndex))
+    .toBe("-1")
+})
+
 test("keeps the folio visible on a height-bound stacked-opening page", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 600 })
   await page.addInitScript(() => localStorage.setItem("qm.page", "77"))
