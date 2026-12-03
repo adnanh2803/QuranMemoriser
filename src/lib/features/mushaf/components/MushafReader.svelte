@@ -432,18 +432,16 @@ function changeTheme(): void {
     {/if}
   </main>
 
-  {#if !player.active}
-    <SelectionBanner
-      {selection}
-      {repository}
-      {bookmarks}
-      {player}
-      {context}
-      onPlay={() => playback.noteStarted()}
-      onBookmarks={(keys) => (readerBookmarks.saved = keys)}
-      onWordBookmarks={(ranges) => (readerBookmarks.wordRanges = ranges)}
-    />
-  {/if}
+  <SelectionBanner
+    {selection}
+    {repository}
+    {bookmarks}
+    {player}
+    {context}
+    onPlay={() => playback.noteStarted()}
+    onBookmarks={(keys) => (readerBookmarks.saved = keys)}
+    onWordBookmarks={(ranges) => (readerBookmarks.wordRanges = ranges)}
+  />
   <AudioBar
     {player}
     {surahs}

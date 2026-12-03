@@ -327,42 +327,93 @@ test("justifies every ayah line after the opening folios", async ({ page }) => {
   }
 })
 
-test("keeps the selection dock in flow below the Mushaf on a short window", async ({ page }) => {
+test("keeps Mushaf sizing stable and lets the selection dock move on a short window", async ({
+  page,
+}) => {
+  const width = 900
   const height = 600
-  await page.setViewportSize({ width: 900, height })
+  await page.setViewportSize({ width, height })
   await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+
+  const measureLayout = () =>
+    page.evaluate(() => {
+      const main = document.querySelector<HTMLElement>("main")
+      const stage = document.querySelector<HTMLElement>(".page-stage")
+      const mushaf = document.querySelector<HTMLElement>('.sheet[data-page="1"] .mushaf')
+      if (!main || !stage || !mushaf) return null
+      return {
+        mainHeight: main.getBoundingClientRect().height,
+        stageHeight: stage.getBoundingClientRect().height,
+        fontSize: Number.parseFloat(getComputedStyle(mushaf).fontSize),
+      }
+    })
+  const before = await measureLayout()
+  expect(before).not.toBeNull()
+  if (!before) throw new Error("Mushaf was not laid out before selection")
 
   await page.locator('.m-word[data-s="1"][data-a="1"].m-end').click()
   const dock = page.getByRole("status")
   await expect(dock).toBeVisible()
   await expect(dock).toContainText("1:1 selected")
+  const after = await measureLayout()
+  expect(after).not.toBeNull()
+  if (!after) throw new Error("Mushaf was not laid out after selection")
+  expect(Math.abs(after.mainHeight - before.mainHeight)).toBeLessThan(1)
+  expect(Math.abs(after.stageHeight - before.stageHeight)).toBeLessThan(1)
+  expect(after.fontSize).toBeCloseTo(before.fontSize, 2)
+
+  const defaultBox = await dock.boundingBox()
+  const handle = page.getByRole("button", { name: "Move selection dock" })
+  const handleBox = await handle.boundingBox()
+  expect(defaultBox).not.toBeNull()
+  expect(handleBox).not.toBeNull()
+  if (!defaultBox || !handleBox) throw new Error("Selection dock or drag handle was not laid out")
+  expect(defaultBox.x).toBeGreaterThanOrEqual(0)
+  expect(defaultBox.x + defaultBox.width).toBeLessThanOrEqual(width)
+  expect(defaultBox.y + defaultBox.height).toBeLessThanOrEqual(height)
+
+  const startX = handleBox.x + handleBox.width / 2
+  const startY = handleBox.y + handleBox.height / 2
+  await page.mouse.move(startX, startY)
+  await page.mouse.down()
+  await page.mouse.move(width - 20, 180, { steps: 6 })
+  await page.mouse.up()
+
+  const movedBox = await dock.boundingBox()
+  expect(movedBox).not.toBeNull()
+  if (!movedBox) throw new Error("Selection dock did not remain visible after dragging")
+  expect(movedBox.x).toBeGreaterThan(defaultBox.x)
+  expect(movedBox.y).toBeLessThan(defaultBox.y)
+  expect(movedBox.x).toBeGreaterThanOrEqual(0)
+  expect(movedBox.y).toBeGreaterThanOrEqual(0)
+  expect(movedBox.x + movedBox.width).toBeLessThanOrEqual(width)
+  expect(movedBox.y + movedBox.height).toBeLessThanOrEqual(height)
+
+  await handle.focus()
+  await page.keyboard.press("ArrowLeft")
+  const nudgedBox = await dock.boundingBox()
+  expect(nudgedBox).not.toBeNull()
+  if (!nudgedBox) throw new Error("Selection dock did not move with the keyboard")
+  expect(nudgedBox.x).toBeLessThan(movedBox.x)
+  await expect(page.locator('.sheet[data-page="1"]')).toBeVisible()
+
   await page.getByRole("button", { name: "More selection actions" }).click()
   await expect(page.getByRole("group", { name: "More selection actions" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Copy selection" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Bookmark selection" })).toBeVisible()
-  await expect(page.getByRole("button", { name: "Clear selection" })).toBeVisible()
+  await page.getByRole("button", { name: "Clear selection" }).click()
+  await expect(dock).toBeHidden()
 
-  const layout = await page.evaluate(() => {
-    const main = document.querySelector<HTMLElement>("main")
-    const dock = document.querySelector<HTMLElement>("[data-selection-dock]")
-    const words = [...document.querySelectorAll<HTMLElement>('.sheet[data-page="1"] .m-word')]
-    if (!main || !dock || words.length === 0) return null
-    const mainBox = main.getBoundingClientRect()
-    const dockBox = dock.getBoundingClientRect()
-    return {
-      mainBottom: mainBox.bottom,
-      dockTop: dockBox.top,
-      dockBottom: dockBox.bottom,
-      lastWordBottom: Math.max(...words.map((word) => word.getBoundingClientRect().bottom)),
-    }
-  })
-
-  expect(layout).not.toBeNull()
-  if (!layout) throw new Error("Selection dock and Mushaf were not laid out")
-  expect(layout.mainBottom).toBeLessThanOrEqual(layout.dockTop + 1)
-  expect(layout.lastWordBottom).toBeLessThanOrEqual(layout.dockTop + 1)
-  expect(layout.dockTop).toBeGreaterThan(height / 2)
-  expect(layout.dockBottom).toBeLessThanOrEqual(height)
+  await page.reload({ waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+  await page.locator('.m-word[data-s="1"][data-a="1"].m-end').click()
+  await expect(dock).toBeVisible()
+  const resetBox = await dock.boundingBox()
+  expect(resetBox).not.toBeNull()
+  if (!resetBox) throw new Error("Selection dock was not laid out after reopening the reader")
+  expect(resetBox.x).toBeCloseTo(defaultBox.x, 0)
+  expect(resetBox.y).toBeCloseTo(defaultBox.y, 0)
 })
 
 test("hides the surah shortcut with the controls and reveals them from an ellipsis", async ({

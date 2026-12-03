@@ -40,6 +40,15 @@ let {
 let copied = $state<string | null>(null)
 let toastTimer: ReturnType<typeof setTimeout> | null = null
 let moreOpen = $state(false)
+let dockElement = $state<HTMLElement | null>(null)
+let dockPosition = $state<{ left: number; top: number } | null>(null)
+let dragOrigin: {
+  pointerId: number
+  pointerX: number
+  pointerY: number
+  left: number
+  top: number
+} | null = null
 
 const count = $derived(selection.size)
 const pending = $derived(selection.pending)
@@ -145,14 +154,130 @@ function bookmarkSelected(): void {
     flash(error instanceof Error ? error.message : String(error))
   }
 }
+
+function clampPosition(left: number, top: number): { left: number; top: number } | null {
+  if (!dockElement) return null
+  const { width, height } = dockElement.getBoundingClientRect()
+  const margin = 8
+  return {
+    left: Math.min(Math.max(left, margin), Math.max(margin, window.innerWidth - width - margin)),
+    top: Math.min(Math.max(top, margin), Math.max(margin, window.innerHeight - height - margin)),
+  }
+}
+
+function constrainDock(): void {
+  if (!dockPosition) return
+  const next = clampPosition(dockPosition.left, dockPosition.top)
+  if (next && (next.left !== dockPosition.left || next.top !== dockPosition.top)) {
+    dockPosition = next
+  }
+}
+
+function startDrag(event: PointerEvent): void {
+  if (event.pointerType === "mouse" && event.button !== 0) return
+  const rect = dockElement?.getBoundingClientRect()
+  const handle = event.currentTarget
+  if (!rect || !(handle instanceof HTMLElement)) return
+  event.preventDefault()
+  dragOrigin = {
+    pointerId: event.pointerId,
+    pointerX: event.clientX,
+    pointerY: event.clientY,
+    left: rect.left,
+    top: rect.top,
+  }
+  handle.setPointerCapture(event.pointerId)
+}
+
+function moveDrag(event: PointerEvent): void {
+  if (!dragOrigin || dragOrigin.pointerId !== event.pointerId) return
+  const next = clampPosition(
+    dragOrigin.left + event.clientX - dragOrigin.pointerX,
+    dragOrigin.top + event.clientY - dragOrigin.pointerY,
+  )
+  if (next) dockPosition = next
+}
+
+function finishDrag(event: PointerEvent): void {
+  if (!dragOrigin || dragOrigin.pointerId !== event.pointerId) return
+  dragOrigin = null
+  const handle = event.currentTarget
+  if (handle instanceof HTMLElement && handle.hasPointerCapture(event.pointerId)) {
+    handle.releasePointerCapture(event.pointerId)
+  }
+}
+
+function nudgeDock(event: KeyboardEvent): void {
+  let horizontal = 0
+  let vertical = 0
+  if (event.key === "ArrowLeft") horizontal = -1
+  else if (event.key === "ArrowRight") horizontal = 1
+  else if (event.key === "ArrowUp") vertical = -1
+  else if (event.key === "ArrowDown") vertical = 1
+  else return
+
+  event.preventDefault()
+  event.stopPropagation()
+  const rect = dockElement?.getBoundingClientRect()
+  if (!rect) return
+  const left = dockPosition?.left ?? rect.left
+  const top = dockPosition?.top ?? rect.top
+  const step = event.shiftKey ? 48 : 16
+  const next = clampPosition(left + horizontal * step, top + vertical * step)
+  if (next) dockPosition = next
+}
+
+$effect(() => {
+  const element = dockElement
+  if (!element) return
+  const observer = new ResizeObserver(constrainDock)
+  observer.observe(element)
+  const frame = requestAnimationFrame(constrainDock)
+  return () => {
+    cancelAnimationFrame(frame)
+    observer.disconnect()
+  }
+})
 </script>
 
-{#if count > 0 || pending}
+<svelte:window onresize={constrainDock} />
+
+{#if !player.active && (count > 0 || pending)}
   <div
+    bind:this={dockElement}
     data-selection-dock
-    class="mx-auto mb-[max(0.5rem,env(safe-area-inset-bottom))] flex w-[calc(100%-1rem)] max-w-2xl shrink-0 flex-col gap-1 rounded-xl border border-hairline/60 bg-surface-raised/95 px-2 py-1.5 shadow-sm sm:mb-3 sm:px-3"
+    class="fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-1/2 z-20 flex w-[calc(100%-1rem)] max-w-2xl -translate-x-1/2 flex-col gap-1 rounded-xl border border-hairline/60 bg-surface-raised/95 px-2 py-1.5 shadow-sm sm:px-3"
+    style:left={dockPosition ? `${dockPosition.left}px` : undefined}
+    style:top={dockPosition ? `${dockPosition.top}px` : undefined}
+    style:bottom={dockPosition ? "auto" : undefined}
+    style:transform={dockPosition ? "none" : undefined}
     role="status"
   >
+    <div class="flex justify-center">
+      <button
+        type="button"
+        class="flex h-5 w-12 touch-none cursor-grab items-center justify-center rounded-full text-ink-muted/70 transition hover:bg-accent-soft hover:text-ink active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
+        aria-label="Move selection dock"
+        aria-description="Drag to move; use arrow keys to nudge and Shift plus an arrow for larger moves."
+        title="Drag to move; use arrow keys to nudge"
+        aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
+        onpointerdown={startDrag}
+        onpointermove={moveDrag}
+        onpointerup={finishDrag}
+        onpointercancel={finishDrag}
+        onlostpointercapture={finishDrag}
+        onkeydown={nudgeDock}
+      >
+        <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor" aria-hidden="true">
+          <circle cx="5" cy="3" r="1"></circle>
+          <circle cx="9" cy="3" r="1"></circle>
+          <circle cx="13" cy="3" r="1"></circle>
+          <circle cx="5" cy="9" r="1"></circle>
+          <circle cx="9" cy="9" r="1"></circle>
+          <circle cx="13" cy="9" r="1"></circle>
+        </svg>
+      </button>
+    </div>
     <div class="flex min-w-0 items-center gap-1.5">
       {#if pending}
         <span class="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white uppercase">
@@ -256,7 +381,7 @@ function bookmarkSelected(): void {
   </div>
 {/if}
 
-{#if copied !== null}
+{#if !player.active && copied !== null}
   <div
     class="fixed bottom-22 left-2 right-2 z-20 mx-auto w-fit max-w-[calc(100vw-1rem)] rounded-full border border-hairline bg-surface px-4 py-2 text-center text-xs text-ink shadow-md sm:right-auto sm:left-1/2 sm:-translate-x-1/2"
   >
