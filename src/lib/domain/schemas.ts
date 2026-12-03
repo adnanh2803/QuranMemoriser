@@ -247,6 +247,18 @@ export const pageChunkSchema = z.object({
 export type PageChunk = z.infer<typeof pageChunkSchema>
 
 /**
+ * public/fonts/pages/index.json: each page's own QCF font file, named with a
+ * short content hash. The hash is what makes a new build's fonts new URLs, so
+ * a browser or service-worker cache from an earlier build cannot keep serving
+ * an older font.
+ */
+export const pageFontManifestSchema = z.record(
+  z.string().regex(/^\d{3}$/),
+  z.string().regex(/^QCF_P\d{3}\.[0-9a-f]{8}\.woff2$/),
+)
+export type PageFontManifest = z.infer<typeof pageFontManifestSchema>
+
+/**
  * Reader-wide constants (public/data/meta.json): juz starts, per-page hizb
  * labels and the QCF v1 type scale for the whole mushaf.
  */

@@ -32,7 +32,8 @@
  *
  * Run with:  node scripts/build-data.ts
  */
-import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises"
+import { createHash } from "node:crypto"
+import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 import { inflateRawSync } from "node:zlib"
@@ -539,8 +540,14 @@ async function main(): Promise<void> {
   }
 
   // --- fonts ---
-  await mkdir(OUT_PAGES, { recursive: true })
-  await mkdir(path.join(OUT_FONTS, "pages"), { recursive: true })
+  const outPageFonts = path.join(OUT_FONTS, "pages")
+  await mkdir(OUT_FONTS, { recursive: true })
+  // Every build names each page font with a hash of its own bytes, so a new
+  // deploy's fonts get new URLs and a browser or service-worker cache from an
+  // older build can never keep serving a font from before its fix. The directory
+  // is regenerated from scratch so stale hashes cannot linger in the precache.
+  await rm(outPageFonts, { recursive: true, force: true })
+  await mkdir(outPageFonts, { recursive: true })
   let fontCount = 0
   // Core Text (iOS/macOS Safari) honours the fonts' AAT tables: it swaps a
   // few word glyphs for their "complement" in RTL runs (`prop`), substitutes
@@ -550,26 +557,30 @@ async function main(): Promise<void> {
   const mirroredPages: number[] = []
   const anchoredPages: number[] = []
   const morxPages: number[] = []
-  const copyQcfFont = async (from: string, to: string): Promise<QcfFontPatch> => {
+  const pageFontNames: Record<string, string> = {}
+  const patchQcfFile = async (
+    from: string,
+  ): Promise<{ patch: QcfFontPatch; font: Buffer; hash: string }> => {
     const patch = patchQcfFont(await readFile(from))
-    await writeFile(to, patch.font)
-    return patch
+    const hash = createHash("sha256").update(patch.font).digest("hex").slice(0, 8)
+    return { patch, font: patch.font, hash }
   }
   for (let page = 1; page <= 604; page++) {
     const id = String(page).padStart(3, "0")
-    const { mirrored, anchored, morx } = await copyQcfFont(
+    const { patch, font, hash } = await patchQcfFile(
       path.join(CACHE, "fonts", `QCF_P${id}.woff2`),
-      path.join(OUT_FONTS, "pages", `QCF_P${id}.woff2`),
     )
-    if (mirrored > 0) mirroredPages.push(page)
-    if (anchored > 0) anchoredPages.push(page)
-    if (morx > 0) morxPages.push(page)
+    const name = `QCF_P${id}.${hash}.woff2`
+    await writeFile(path.join(outPageFonts, name), font)
+    pageFontNames[id] = name
+    if (patch.mirrored > 0) mirroredPages.push(page)
+    if (patch.anchored > 0) anchoredPages.push(page)
+    if (patch.morx > 0) morxPages.push(page)
     fontCount++
   }
-  await copyQcfFont(
-    path.join(CACHE, "fonts", "QCF_BSML.woff2"),
-    path.join(OUT_FONTS, "QCF_BSML.woff2"),
-  )
+  await writeJson(path.join(outPageFonts, "index.json"), pageFontNames)
+  const basmalah = await patchQcfFile(path.join(CACHE, "fonts", "QCF_BSML.woff2"))
+  await writeFile(path.join(OUT_FONTS, "QCF_BSML.woff2"), basmalah.font)
   await copyFile(
     path.join(CACHE, "fonts", "uthmanic-hafs.woff2"),
     path.join(OUT_FONTS, "uthmanic-hafs.woff2"),

@@ -29,6 +29,7 @@ class FakeFontFace {
 
 const originalFontFace = Object.getOwnPropertyDescriptor(globalThis, "FontFace")
 const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document")
+const originalFetch = Object.getOwnPropertyDescriptor(globalThis, "fetch")
 
 beforeEach(() => {
   attempts.clear()
@@ -50,6 +51,14 @@ beforeEach(() => {
       },
     },
   })
+  Object.defineProperty(globalThis, "fetch", {
+    configurable: true,
+    writable: true,
+    value: async () => ({
+      ok: true,
+      json: async () => ({ "007": "QCF_P007.abcdef01.woff2" }),
+    }),
+  })
 })
 
 afterEach(() => {
@@ -57,6 +66,8 @@ afterEach(() => {
   else Reflect.deleteProperty(globalThis, "FontFace")
   if (originalDocument) Object.defineProperty(globalThis, "document", originalDocument)
   else Reflect.deleteProperty(globalThis, "document")
+  if (originalFetch) Object.defineProperty(globalThis, "fetch", originalFetch)
+  else Reflect.deleteProperty(globalThis, "fetch")
 })
 
 describe("PageFontRegistry", () => {
@@ -71,5 +82,15 @@ describe("PageFontRegistry", () => {
     expect(registry.isReady(7)).toBe(true)
     expect(attempts.get("QCF-P007")).toBe(2)
     expect(added.size).toBe(1)
+  })
+
+  it("loads the content-hashed font file the build lists", async () => {
+    const registry = new PageFontRegistry()
+
+    await registry.ensure(7)
+
+    expect((added.values().next().value as FakeFontFace).source).toContain(
+      "fonts/pages/QCF_P007.abcdef01.woff2",
+    )
   })
 })

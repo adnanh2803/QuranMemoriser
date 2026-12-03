@@ -7,10 +7,17 @@
  * and evicted LRU-style afterwards — 604 `@font-face` rules would make the
  * browser carry type for the whole mushaf at all times.
  *
+ * The build names every font with a hash of its own bytes and lists the names
+ * in `fonts/pages/index.json`. That is what lets a new deploy reach a reader:
+ * with one fixed URL per page, iOS/macOS WebKit and the service worker could
+ * keep serving a font from before a glyph fix forever.
+ *
  * Registration fetches nothing; the download happens when the face is loaded,
  * bounded to a few at a time so fast scrolling cannot flood the connection.
  */
 import pLimit from "p-limit"
+
+import { pageFontManifestSchema } from "../../../domain/schemas"
 
 /** Faces kept beyond the ones the open window needs (surah warmings included). */
 const MAX_FACES = 24
@@ -30,6 +37,9 @@ export class PageFontRegistry {
   private order: string[] = []
   private readonly pinned = new Set<string>()
   private readonly limit = pLimit(FETCH_CONCURRENCY)
+  /** Page number -> content-hashed font file, from the build's manifest. */
+  private readonly files = new Map<number, string>()
+  private filesPromise: Promise<Map<number, string>> | null = null
 
   /** The font-family name for a page's own face. */
   familyFor(page: number): string {
@@ -37,7 +47,28 @@ export class PageFontRegistry {
   }
 
   urlFor(page: number): string {
-    return `${import.meta.env.BASE_URL}fonts/pages/QCF_P${String(page).padStart(3, "0")}.woff2`
+    const file = this.files.get(page) ?? `QCF_P${String(page).padStart(3, "0")}.woff2`
+    return `${import.meta.env.BASE_URL}fonts/pages/${file}`
+  }
+
+  /** Load the page fonts' file names once; a failure is retried next time. */
+  private fontFiles(): Promise<Map<number, string>> {
+    this.filesPromise ??= fetch(`${import.meta.env.BASE_URL}fonts/pages/index.json`)
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status} for page font names`)
+        return response.json()
+      })
+      .then((json: unknown) => {
+        for (const [page, file] of Object.entries(pageFontManifestSchema.parse(json))) {
+          this.files.set(Number(page), file)
+        }
+        return this.files
+      })
+      .catch((error: unknown) => {
+        this.filesPromise = null
+        throw error
+      })
+    return this.filesPromise
   }
 
   /** Register the face (fetches nothing). */
@@ -57,7 +88,8 @@ export class PageFontRegistry {
    * Make sure a page's face is registered and loaded; resolves with its family
    * name once text set in that family will render with the right glyphs.
    */
-  ensure(page: number): Promise<string> {
+  async ensure(page: number): Promise<string> {
+    await this.fontFiles()
     const family = this.familyFor(page)
     const entry = this.register(page)
     if (!entry.started) {
