@@ -81,11 +81,30 @@ console.log("webkit", webkitBrowser.version(), "chromium", chromiumBrowser.versi
 const index = await getJson(`${BASE}/fonts/pages/index.json`)
 const chunk566 = await getJson(`${BASE}/data/pages/p566.json`)
 const chars566 = charsOf(chunk566)
-const variants = [["deployed.woff2", await getBytes(`${BASE}/fonts/pages/${index["566"]}`)]]
-for (const file of await readdir(VARIANTS).catch(() => [])) {
-  variants.push([file, await readFile(path.join(VARIANTS, file))])
+const variants = [
+  ["deployed.woff2", await getBytes(`${BASE}/fonts/pages/${index["566"]}`)],
+]
+const wanted = [
+  "orig-roundtrip.ttf",
+  "dep-anchorfirst.ttf",
+  "dep-anchorall.ttf",
+  "dep-dropsmall.ttf",
+  "anchorall.ttf",
+  "dropsmall.ttf",
+  "minimal.ttf",
+  "v15.ttf",
+]
+for (const file of wanted) {
+  try {
+    variants.push([file, await readFile(path.join(VARIANTS, file))])
+  } catch {
+    // a variant the builder could not produce
+  }
 }
-variants.push(["original.woff2", await readFile("/tmp/original.woff2")])
+const extra = (await readdir(VARIANTS).catch(() => [])).filter(
+  (file) => !wanted.includes(file) && file.endsWith(".ttf"),
+)
+for (const file of extra) variants.push([file, await readFile(path.join(VARIANTS, file))])
 
 console.log(`== page 566: ${chars566.length} glyphs, focus U+${hex(FOCUS)}`)
 for (const [name, bytes] of variants) {
@@ -98,15 +117,15 @@ for (const [name, bytes] of variants) {
     }
     const blank = result.rows.filter(([, ink]) => ink < BLANK).map(([cp]) => hex(cp))
     const focus = result.rows.find(([cp]) => cp === FOCUS)
-    parts.push(
-      `${engine}: blank[${blank.join(",")}] focus ink ${focus?.[1]} w ${focus?.[2]}`,
-    )
+    parts.push(`${engine}: blank[${blank.join(",")}] focus ink ${focus?.[1]} w ${focus?.[2]}`)
   }
-  console.log(`${name.padEnd(18)} ${parts.join(" | ")}`)
+  console.log(`${name.padEnd(20)} ${parts.join(" | ")}`)
 }
 
-/* ---- part 2: every deployed page font, WebKit vs Chromium ---- */
-console.log("== all 604 deployed page fonts: blank in WebKit but painted in Chromium")
+/* ---- part 2: every deployed page font, glyphs that paint nothing ---- */
+// A whole-word glyph always has a non-zero advance, so a zero advance is a
+// deliberate blank and not a defect.
+console.log("== all 604 deployed page fonts: glyphs with an advance but no ink")
 let affected = 0
 let totalBlank = 0
 const report = []
@@ -123,16 +142,12 @@ for (let at = 0; at < pageNumbers.length; at += 12) {
     }),
   )
   for (const { page, chars, font } of batch) {
-    const w = await probe(pages.webkit, font, chars)
-    const c = await probe(pages.chromium, font, chars)
-    if (w.error || c.error) {
-      report.push(`page ${page}: error webkit=${w.error ?? "ok"} chromium=${c.error ?? "ok"}`)
+    const result = await probe(pages.webkit, font, chars)
+    if (result.error) {
+      report.push(`page ${page}: error ${result.error}`)
       continue
     }
-    const chromeInk = new Map(c.rows.map(([cp, ink]) => [cp, ink]))
-    const bad = w.rows.filter(
-      ([cp, ink]) => ink < BLANK && (chromeInk.get(cp) ?? 0) >= BLANK,
-    )
+    const bad = result.rows.filter(([, ink, width]) => ink < BLANK && width > 1)
     if (bad.length > 0) {
       affected++
       totalBlank += bad.length
@@ -140,7 +155,7 @@ for (let at = 0; at < pageNumbers.length; at += 12) {
     }
   }
 }
-console.log(`pages affected: ${affected}, glyphs blank in WebKit only: ${totalBlank}`)
+console.log(`pages affected: ${affected}, word glyphs with no ink: ${totalBlank}`)
 for (const line of report.slice(0, 60)) console.log(line)
 if (report.length > 60) console.log(`... ${report.length - 60} more pages`)
 
