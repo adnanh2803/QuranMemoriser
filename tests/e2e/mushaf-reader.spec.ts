@@ -386,7 +386,7 @@ test("tightens the line grid on a short phone without clipping", async ({ page }
   expect(result?.clipped).toBe(0)
 })
 
-test("keeps the selection wash on its run after a typography change", async ({ page }) => {
+test("keeps selected ink in the accent after a typography change", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 659 })
   await page.addInitScript(() => localStorage.setItem("qm.page", "554"))
   await page.goto("/", { waitUntil: "domcontentloaded" })
@@ -398,7 +398,7 @@ test("keeps the selection wash on its run after a typography change", async ({ p
     .locator(".m-word")
     .first()
   await word.click()
-  const start = page.locator('.sheet[data-page="554"] .m-word.m-selected-start').first()
+  const start = page.locator('.sheet[data-page="554"] .m-word.m-pending').first()
   await expect(start).toBeVisible()
   const beforeSize = await start.evaluate((node) =>
     Number.parseFloat(getComputedStyle(node).fontSize),
@@ -413,22 +413,19 @@ test("keeps the selection wash on its run after a typography change", async ({ p
 
   const after = await start.evaluate((node) => {
     const element = node as HTMLElement
-    const line = element.closest<HTMLElement>(".m-line")
     const sheet = element.closest<HTMLElement>(".sheet")
-    if (!line || !sheet) return null
-    const words = [...line.querySelectorAll<HTMLElement>(".m-word")]
-    let end = words.indexOf(element)
-    while (end + 1 < words.length && words[end + 1]?.classList.contains("m-selected")) end++
-    const finish = words[end]
-    if (!finish) return null
-    const first = element.getBoundingClientRect()
-    const last = finish.getBoundingClientRect()
+    if (!sheet) return null
+    const sample = document.createElement("span")
+    sample.style.color = "var(--accent)"
+    document.body.append(sample)
+    const accent = getComputedStyle(sample).color
+    sample.remove()
     return {
       fontSize: Number.parseFloat(getComputedStyle(element).fontSize),
       ratio: getComputedStyle(sheet).getPropertyValue("--m-line-ratio").trim(),
       selected: element.classList.contains("m-selected"),
-      runWidth: Number.parseFloat(element.style.getPropertyValue("--m-selection-run-width")),
-      expected: first.right - last.left,
+      color: getComputedStyle(element).color,
+      accent,
     }
   })
 
@@ -436,8 +433,5 @@ test("keeps the selection wash on its run after a typography change", async ({ p
   expect(after?.ratio).toBe("1.8")
   expect(after?.selected).toBe(true)
   expect(after?.fontSize, "a larger ratio shrinks the type").toBeLessThan(beforeSize)
-  expect(
-    Math.abs((after?.runWidth ?? 0) - (after?.expected ?? 0)),
-    "wash width follows the run",
-  ).toBeLessThanOrEqual(1)
+  expect(after?.color).toBe(after?.accent)
 })

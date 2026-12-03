@@ -6,11 +6,7 @@
  */
 import type { PageFontRegistry } from "../data/page-fonts"
 import { resetSettledLines, settleLines } from "./settle"
-import {
-  updateBookmarkLayer,
-  updateSelectionRunWidths,
-  updateSheetOverlays,
-} from "./sheet-overlays"
+import { updateBookmarkLayer } from "./sheet-overlays"
 
 export interface SheetRenderDeps {
   /** Getters: the DOM elements are bound after the first render. */
@@ -25,7 +21,6 @@ export interface SheetRenderDeps {
   /** The face is usable, or has failed and fallback glyphs are being shown. */
   onFontSettled: () => void
   onReady: () => void
-  continuedAfter: (el: HTMLElement) => boolean
 }
 
 export class SheetRenderSession {
@@ -50,7 +45,7 @@ export class SheetRenderSession {
       () => {
         // A missing font shows glyph codes rather than a blank page. The line
         // settles still need running so those fallback glyphs are justified and
-        // the overlay geometry is initialised.
+        // the bookmark layer is initialized.
         if (!this.active(generation)) return
         this.deps.onFontSettled()
         this.settle(8, true, generation, true)
@@ -74,13 +69,6 @@ export class SheetRenderSession {
     const generation = this.generation
     if (!this.active(generation)) return
     this.settle(4, false, generation)
-  }
-
-  refreshSelection(): void {
-    this.scheduleOverlay(() => {
-      const el = this.deps.box()
-      if (el) updateSelectionRunWidths(el, this.deps.continuedAfter)
-    })
   }
 
   refreshBookmarks(): void {
@@ -132,7 +120,7 @@ export class SheetRenderSession {
       wordGapEm: this.deps.wordGapEm(),
     })
     if (settled || attempts <= 0) {
-      updateSheetOverlays(el, this.deps.bookmarkLayer(), this.deps.continuedAfter)
+      updateBookmarkLayer(el, this.deps.bookmarkLayer())
       this.deps.onReady()
       return
     }

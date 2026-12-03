@@ -2,8 +2,8 @@
  * Mushaf sheets: the Madinah print rendered with KFGQPC QCF v1 page fonts.
  *
  * The sheet is a picture of a paper page, not a document: its glyphs are
- * private-use codepoints, so nothing on it is selectable — selection is
- * whole-ayah, driven by taps and mirrored by the selection banner.
+ * private-use codepoints, so nothing on it is selectable as text — word and
+ * ayah selection is tap-driven and mirrored by the selection banner.
  *
  * Sizing follows the layout's own scale (public/data/meta.json): the sheet is
  * set so the widest printed line (fit.body = 19.76 ems in v1) just fills it,

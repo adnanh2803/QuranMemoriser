@@ -251,7 +251,7 @@ for (const pageNumber of [302, 472, 566]) {
   })
 }
 
-test("keeps a pending word's ring behind its diacritics", async ({ page }) => {
+test("colors a pending word with the theme accent", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.addInitScript(() => localStorage.setItem("qm.page", "566"))
   await page.goto("/", { waitUntil: "domcontentloaded" })
@@ -261,9 +261,15 @@ test("keeps a pending word's ring behind its diacritics", async ({ page }) => {
   await expect(word).toHaveCount(1)
   await word.click()
   await expect(word).toHaveClass(/m-pending/)
-  await expect
-    .poll(() => word.evaluate((node) => getComputedStyle(node, "::after").zIndex))
-    .toBe("-1")
+  const colors = await word.evaluate((node) => {
+    const sample = document.createElement("span")
+    sample.style.color = "var(--accent)"
+    document.body.append(sample)
+    const accent = getComputedStyle(sample).color
+    sample.remove()
+    return { selected: getComputedStyle(node).color, accent }
+  })
+  expect(colors.selected).toBe(colors.accent)
 })
 
 test("keeps the folio visible on a height-bound stacked-opening page", async ({ page }) => {

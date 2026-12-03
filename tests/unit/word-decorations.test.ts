@@ -2,14 +2,11 @@ import { describe, expect, it } from "vitest"
 import type { WordRangeBookmark } from "../../src/lib/features/mushaf/data/bookmark-repository"
 import type { WordRef } from "../../src/lib/features/mushaf/model/selection.svelte"
 import {
-  endsRun,
   isAyahEnd,
   isPendingRef,
   refInRanges,
   refInVerse,
   startsRun,
-  strokeContinuedAfter,
-  strokeContinuedBefore,
 } from "../../src/lib/features/mushaf/model/word-decorations"
 
 const ref = (surah: number, ayah: number, word: number): WordRef => ({ surah, ayah, word })
@@ -35,7 +32,7 @@ describe("word decorations", () => {
     expect(isPendingRef(null, ref(1, 1, 2))).toBe(false)
   })
 
-  it("finds the edges of consecutive marked words", () => {
+  it("finds the starts of consecutive marked runs", () => {
     const marked = [true, true, false, true]
     expect([0, 1, 2, 3].map((at) => startsRun(marked, at, (value) => value))).toEqual([
       true,
@@ -43,19 +40,5 @@ describe("word decorations", () => {
       false,
       true,
     ])
-    expect([0, 1, 2, 3].map((at) => endsRun(marked, at, (value) => value))).toEqual([
-      false,
-      true,
-      false,
-      true,
-    ])
-  })
-
-  it("detects a stroke that continues across pages", () => {
-    const run = { start: ref(1, 1, 1), end: ref(2, 1, 1) }
-    expect(strokeContinuedBefore(ref(1, 1, 1), run)).toBe(false)
-    expect(strokeContinuedBefore(ref(1, 1, 2), run)).toBe(true)
-    expect(strokeContinuedAfter(ref(2, 1, 1), run)).toBe(false)
-    expect(strokeContinuedAfter(ref(1, 2, 5), run)).toBe(true)
   })
 })

@@ -39,9 +39,6 @@
   /* The frame is one printed line high, even where openings tighten the grid.
      The reader scales it back up when an opening's height reserve shrinks type. */
   --m-decal-h: calc(var(--m-line-ratio) * var(--m-decal-scale, 1) * 1em);
-  /* The selection wash's horizontal cushion: how far the highlighter bar
-     leans past the run's first and last words. */
-  --m-wash-pad-x: 0.28em;
   --sheet-pad-x: clamp(2px, calc(2px + (100vw - 640px) * 0.015), 10px);
   --sheet-pad-t: 8px;
   --sheet-pad-b: 8px;
@@ -147,8 +144,8 @@
   flex: 1 1 auto;
   margin-inline: auto;
 
-  /* A picture of a page: glyph codes copy as nothing, and a dragged
-     selection would only confuse — whole-ayah selection is ours to draw. */
+  /* A picture of a page: private-use glyphs cannot be selected as text;
+     pointer-driven word and ayah selection is handled by the reader. */
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;

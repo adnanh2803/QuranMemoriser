@@ -117,4 +117,19 @@ function setAlign(align: SheetTypography["align"]): void {
   <p class="mt-3 text-[11px] leading-relaxed text-ink-muted">
     The page keeps its printed 15-line grid, so a wider line ratio trades against the type size.
   </p>
+
+  <details class="mt-3 overflow-hidden rounded-xl border border-hairline bg-surface">
+    <summary class="cursor-pointer px-3 py-2.5 text-sm font-medium text-ink transition hover:bg-accent-soft">
+      Selection preview
+    </summary>
+    <div class="px-2 pb-2">
+      <img
+        src="{import.meta.env.BASE_URL}selection-ink-preview.svg"
+        alt="Illustration of a selected Quran word shown in accent-colored ink without a background or outline."
+        class="block h-auto w-full rounded-lg"
+        loading="lazy"
+        decoding="async"
+      />
+    </div>
+  </details>
 </section>

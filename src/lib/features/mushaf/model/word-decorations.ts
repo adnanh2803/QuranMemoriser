@@ -4,12 +4,7 @@
  * The sheet component supplies the refs (they need the word ledger and live
  * selection state); deciding which edge of a run a word sits on is just data.
  */
-import {
-  compareWordRefs,
-  type SelectionRun,
-  type VerseKey,
-  type WordRef,
-} from "../../../domain/schemas"
+import { compareWordRefs, type VerseKey, type WordRef } from "../../../domain/schemas"
 import type { WordRangeBookmark } from "../data/bookmark-repository"
 
 /** The verse-end medallion: the last printed slot of an ayah. */
@@ -47,24 +42,3 @@ export function startsRun<T>(
   return previous === undefined || !marked(previous)
 }
 
-/** Last item of a consecutive marked run on one printed line. */
-export function endsRun<T>(
-  items: readonly T[],
-  index: number,
-  marked: (item: T) => boolean,
-): boolean {
-  const item = items[index]
-  if (!item || !marked(item)) return false
-  const next = items[index + 1]
-  return next === undefined || !marked(next)
-}
-
-/** The stroke reaches this page from an earlier one. */
-export function strokeContinuedBefore(ref: WordRef | null, run: SelectionRun | null): boolean {
-  return ref !== null && run !== null && compareWordRefs(run.start, ref) < 0
-}
-
-/** The stroke carries on past this page. */
-export function strokeContinuedAfter(ref: WordRef | null, run: SelectionRun | null): boolean {
-  return ref !== null && run !== null && compareWordRefs(ref, run.end) < 0
-}

@@ -18,15 +18,7 @@ import type { WordLedger } from "../data/word-ledger"
 import type { RunCandidate, SelectionEngine, WordRef } from "../model/selection.svelte"
 import { SheetRenderSession } from "../model/sheet-render"
 import { type SheetTypography, typographyStyle } from "../model/typography"
-import {
-  endsRun,
-  isAyahEnd,
-  isPendingRef,
-  refInRanges,
-  startsRun,
-  strokeContinuedAfter,
-  strokeContinuedBefore,
-} from "../model/word-decorations"
+import { isAyahEnd, isPendingRef, refInRanges, startsRun } from "../model/word-decorations"
 import SurahDecal from "./SurahDecal.svelte"
 import SurahTitle from "./SurahTitle.svelte"
 
@@ -79,8 +71,8 @@ const sheetStyle = $derived(
 let box = $state<HTMLDivElement | null>(null)
 let bookmarkLayer = $state<HTMLDivElement | null>(null)
 let ready = $state(false)
-/** Overlays may paint once the face is usable, or has definitely failed. */
-let overlayReady = $state(false)
+/** Bookmark bands may paint once the face is usable, or has definitely failed. */
+let bookmarkReady = $state(false)
 let session: SheetRenderSession | null = null
 let longPressTimer: ReturnType<typeof setTimeout> | null = null
 let longPressOrigin: { x: number; y: number } | null = null
@@ -91,12 +83,12 @@ $effect(() => {
     session?.stop()
     session = null
     ready = false
-    overlayReady = false
+    bookmarkReady = false
     return
   }
   session?.stop()
   ready = false
-  overlayReady = false
+  bookmarkReady = false
   const controller = new SheetRenderSession({
     box: () => box,
     bookmarkLayer: () => bookmarkLayer,
@@ -108,13 +100,12 @@ $effect(() => {
       ready = false
     },
     onFontSettled: () => {
-      overlayReady = true
+      bookmarkReady = true
     },
     onReady: () => {
       ready = true
-      overlayReady = true
+      bookmarkReady = true
     },
-    continuedAfter: (el) => strokeContinuedAfter(refOf(el), selection.run),
   })
   session = controller
   controller.start()
@@ -143,18 +134,10 @@ $effect(() => {
 })
 
 $effect(() => {
-  void selection.run
-  void selection.size
-  void selection.pending
-  if (!overlayReady) return
-  session?.refreshSelection()
-})
-
-$effect(() => {
   void bookmarkedKeys
   void bookmarkedWordRanges
   void bookmarkLayer
-  if (!overlayReady) return
+  if (!bookmarkReady) return
   session?.refreshBookmarks()
 })
 
@@ -247,33 +230,6 @@ const isBookmarkStart = (words: MushafWord[], index: number): boolean =>
 
 /** The word a tap has marked as the selection's start, waiting for the end. */
 const isPending = (word: MushafWord): boolean => isPendingRef(wordRef(word), selection.pending)
-const isSelectedStart = (words: MushafWord[], index: number): boolean =>
-  startsRun(words, index, isSelected)
-const isSelectedEnd = (words: MushafWord[], index: number): boolean =>
-  endsRun(words, index, isSelected)
-const isPageFirstWord = (word: MushafWord): boolean => {
-  const firstLine = chunk?.lines.find((line) => line.kind === "words")
-  return firstLine?.kind === "words" && firstLine.words[0] === word
-}
-const isPageLastWord = (word: MushafWord): boolean => {
-  const lastLine = [...(chunk?.lines ?? [])].reverse().find((line) => line.kind === "words")
-  return lastLine?.kind === "words" && lastLine.words.at(-1) === word
-}
-/** The stroke reaches back past this page: the run began on an earlier
- * one, so the page's first bar lands square on the line's start edge. A
- * selection that merely begins at the page's first word stays a pill. */
-const isStrokeContinuedBefore = (ref: WordRef | null): boolean =>
-  strokeContinuedBefore(ref, selection.run)
-/** The stroke runs on past this page: the run ends on a later one, so the
- * page's last bar reaches square to the line's end edge. */
-const isStrokeContinuedAfter = (ref: WordRef | null): boolean =>
-  strokeContinuedAfter(ref, selection.run)
-/** A word's ref from its painted element, for the geometry passes. */
-const refOf = (el: HTMLElement): WordRef | null => {
-  const g = el.dataset.g
-  if (g === undefined) return null
-  return wordRef({ g, s: Number(el.dataset.s), a: Number(el.dataset.a) })
-}
 </script>
 
 <section
@@ -284,8 +240,8 @@ const refOf = (el: HTMLElement): WordRef | null => {
   <header class="sheet-head"></header>
 
   <div class="mushaf-area">
-    <!-- The glyphs are private-use codepoints: gibberish to reading modes, so
-         the text block is hidden and whole-ayah selection is ours to draw. -->
+    <!-- Private-use glyphs are not useful to reading modes; word and ayah
+         selection is handled by the reader instead of native text selection. -->
     <!-- svelte-ignore a11y_no_static_element_interactions a11y_click_events_have_key_events -->
     <div
       class="mushaf"
@@ -324,8 +280,8 @@ const refOf = (el: HTMLElement): WordRef | null => {
             <!-- A printed line of words; only the words themselves are targets. -->
             <div class="m-line m-ayah">
               {#each line.words as word, index (index)}
-                <!-- The sheet is a picture of a page: pointer-driven whole-ayah
-                     selection is deliberate, and the text block is hidden. -->
+                <!-- The sheet is a picture of a page: each word is a pointer target
+                     for reader-managed selection, not native text selection. -->
                 <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
                 <span
                   class="m-word"
@@ -335,11 +291,6 @@ const refOf = (el: HTMLElement): WordRef | null => {
                   class:m-word-bookmarked={isWordBookmarked(word)}
                   class:m-bookmark-start={isBookmarkStart(line.words, index)}
                   class:m-pending={isPending(word)}
-                  class:m-selected-start={isSelectedStart(line.words, index)}
-                  class:m-selected-end={isSelectedEnd(line.words, index)}
-                  class:m-selected-run-start={isSelectedStart(line.words, index)}
-                  class:m-selected-page-edge-start={isSelected(word) && isPageFirstWord(word) && isStrokeContinuedBefore(wordRef(word))}
-                  class:m-selected-page-edge-end={isSelected(word) && isPageLastWord(word)}
                   data-s={word.s}
                   data-a={word.a}
                   data-g={word.g}

@@ -29,12 +29,12 @@ deterministically while keeping:
 - the 15-line page inside the stage (folio visible, no clipping);
 - the page-fit and settle behaviour that already works;
 - the E2E invariant "word layout width == canvas-measured advance";
-- selection and bookmark geometry correct after a settings change.
+- selected-word ink and bookmark geometry stay correct after a settings change.
 
 ## Non-goals
 
-- No canvas/WebGL renderer. The DOM gives selection overlays, themes and tests
-  for free, and 15 lines x ~10 words is trivial for the browser.
+- No canvas/WebGL renderer. The DOM gives word selection, theme styling and
+  tests for free, and 15 lines x ~10 words is trivial for the browser.
 - No per-row spacing. The 15-line grid is the print's identity; per-row gaps
   would break line-start alignment (see the page 554 line-4 fix).
 - No letter-level spacing. QCF v1 glyphs are whole words; letter spacing only
@@ -123,8 +123,8 @@ Two supporting changes ship with it:
    `resettle()` can reuse it safely and a changed gap invalidates only the gap.
 2. **A settings change re-settles the painted sheet.** `MushafSheet` watches
    the typography model and calls `session.relayout()`, which re-derives the
-   line geometry without hiding the sheet. Selection and bookmark overlays read
-   live rects, so they follow the new geometry.
+   line geometry without hiding the sheet. Selected-word ink follows the theme
+   token, while bookmark bands are repainted from live rects.
 
 ### Fit budget
 
@@ -208,7 +208,7 @@ Manual:
 | A larger row gap shrinks type below comfort   | Clamp 1.5-1.9; the panel states the trade-off; "Auto" default                         |
 | Word gap overflows dense pages unevenly       | Include the gap in the width budget with the densest line's gap count                 |
 | Opening folios and stacked openings regress   | Keep `centreBelow` and `STACKED_OPENING_EXTRA_EM`; E2E covers pages 1-2 and 556/604   |
-| Selection wash drifts after a settings change | `relayout()` re-settles; overlays read live rects; the menu round-trip test covers it |
+| Selected-word color is lost after a settings change | Selection color follows the selected class and theme token; the menu round-trip test covers it |
 | Stale `data-nat` after a type-size change     | Replaced by the em cache (`data-nat-em` / `data-nat-gap`)                             |
 
 ## Rollout

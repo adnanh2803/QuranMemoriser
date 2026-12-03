@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="500" viewBox="0 0 780 500" role="img" aria-labelledby="title description">
+  <title id="title">Mushaf accent-ink selection preview</title>
+  <desc id="description">A warm parchment Mushaf page. One Arabic word is selected in green ink without a background, outline, or underline. The selection banner remains visible below.</desc>
+  <defs>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#352a1c" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect width="780" height="500" fill="#f4f0e7"/>
+  <text x="44" y="48" fill="#6f675c" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700" letter-spacing="1.8">SELECTION STYLE · PARCHMENT THEME</text>
+  <rect x="35" y="72" width="710" height="370" rx="20" fill="#fffdf7" filter="url(#shadow)"/>
+  <line x1="70" y1="119" x2="710" y2="119" stroke="#e7e1d5" stroke-width="1"/>
+  <text x="710" y="105" text-anchor="end" fill="#0f6b4f" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700">AL-BAQARAH  ·  2</text>
+  <text x="390" y="188" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" fill="#353129" font-family="Amiri, 'Noto Naskh Arabic', 'Traditional Arabic', serif" font-size="37">وَاللَّهُ</text>
+  <text x="390" y="248" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" fill="#353129" font-family="Amiri, 'Noto Naskh Arabic', 'Traditional Arabic', serif" font-size="37">غَفُورٌ رَحِيمٌ</text>
+  <text x="568" y="328" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" fill="#353129" font-family="Amiri, 'Noto Naskh Arabic', 'Traditional Arabic', serif" font-size="42">وَاللَّهُ</text>
+  <text x="390" y="328" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" fill="#0f6b4f" font-family="Amiri, 'Noto Naskh Arabic', 'Traditional Arabic', serif" font-size="42" font-weight="600">غَفُورٌ</text>
+  <text x="206" y="328" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" fill="#353129" font-family="Amiri, 'Noto Naskh Arabic', 'Traditional Arabic', serif" font-size="42">رَحِيمٌ</text>
+  <text x="390" y="357" text-anchor="middle" fill="#827a6f" font-family="Inter, system-ui, sans-serif" font-size="12">Only the selected word changes color — no wash, ring, or underline</text>
+  <rect x="176" y="382" width="428" height="43" rx="21.5" fill="#fff" fill-opacity="0.94" stroke="#d8d2c6"/>
+  <rect x="190" y="390" width="51" height="27" rx="13.5" fill="#0f6b4f"/>
+  <text x="215.5" y="408" text-anchor="middle" fill="#fff" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="700">START</text>
+  <text x="255" y="408" fill="#353129" font-family="Inter, system-ui, sans-serif" font-size="13">2:255 · word 3 — tap the end</text>
+  <text x="44" y="475" fill="#6f675c" font-family="Inter, system-ui, sans-serif" font-size="12">Illustrative preview; exact Mushaf lettering depends on the bundled page font.</text>
+</svg>

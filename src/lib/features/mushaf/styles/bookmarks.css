@@ -1,8 +1,7 @@
-/* Saved strips live in their own layer beneath the words. A selection wash
-   paints inside each word's stacking context, above this layer, so a saved
-   strip never disappears while its words are selected. Each printed line
-   segment gets its own wash; only the selection's first segment carries the
-   tiny ribbon, so a run wrapping onto a second row is not re-marked. */
+/* Saved strips live in their own layer beneath the words, leaving the ink
+   crisp above them. Each printed line segment gets its own wash; only the
+   saved range's first segment carries the tiny ribbon, so a range wrapping onto
+   a second row is not re-marked. */
 .m-bookmark-layer {
   position: absolute;
   inset: 0;
