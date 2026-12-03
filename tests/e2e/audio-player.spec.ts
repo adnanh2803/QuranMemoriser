@@ -71,6 +71,21 @@ test("plays the selected verses from the banner", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Play selected verses" })).toBeVisible()
 })
 
+test("auto-hides the player during playback and can reopen it", async ({ page }) => {
+  await page.locator('.m-word[data-s="1"][data-a="1"].m-end').click()
+  await page.getByRole("button", { name: "Play selected verses" }).click()
+
+  const player = dock(page)
+  await expect(player).toBeVisible()
+  const reopen = page.getByRole("button", { name: "Show recitation player" })
+  await expect(reopen).toBeVisible({ timeout: 10000 })
+  await expect(player).toHaveCount(0)
+
+  await reopen.click()
+  await expect(player).toBeVisible()
+  await expect(page.getByRole("button", { name: "Show recitation player" })).toHaveCount(0)
+})
+
 test("keeps playback compact and follows the current ayah when enabled", async ({ page }) => {
   await page.locator('.m-word[data-s="1"][data-a="1"].m-end').click()
   await page.getByRole("button", { name: "Play selected verses" }).click()
@@ -86,6 +101,7 @@ test("keeps playback compact and follows the current ayah when enabled", async (
   await expect(follow).toHaveAttribute("aria-pressed", "false")
   await page.keyboard.press("ArrowLeft")
   await page.waitForSelector('.sheet[data-page="2"] .mushaf.ready')
+  await page.getByRole("button", { name: "Show recitation player" }).click({ timeout: 10000 })
   await follow.click()
   await expect(follow).toHaveAttribute("aria-pressed", "true")
   await expect(page.locator('.sheet[data-page="2"]')).toHaveCount(0)

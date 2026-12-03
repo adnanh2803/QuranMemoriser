@@ -17,6 +17,35 @@ interface Props {
 
 let { player, surahs, selection, followRecitation, onFollowRecitationChange }: Props = $props()
 let expanded = $state(false)
+let hidden = $state(false)
+let hideTimer: ReturnType<typeof setTimeout> | null = null
+
+const AUTO_HIDE_DELAY_MS = 5000
+
+function scheduleAutoHide(): void {
+  if (hideTimer !== null) clearTimeout(hideTimer)
+  hideTimer = null
+  if (!player.playing || hidden) return
+  hideTimer = setTimeout(() => {
+    hidden = true
+    hideTimer = null
+  }, AUTO_HIDE_DELAY_MS)
+}
+
+$effect(() => {
+  if (player.playing && !hidden) {
+    scheduleAutoHide()
+  } else if (hideTimer !== null) {
+    clearTimeout(hideTimer)
+    hideTimer = null
+  }
+  return () => {
+    if (hideTimer !== null) {
+      clearTimeout(hideTimer)
+      hideTimer = null
+    }
+  }
+})
 
 const selectionInfo = $derived(selection.run === null ? null : selectionSummary(selection))
 
@@ -36,7 +65,21 @@ function formatTime(seconds: number): string {
 </script>
 
 {#if player.active}
+  {#if hidden}
+    <button
+      type="button"
+      class="fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-1/2 z-20 flex h-11 w-11 -translate-x-1/2 items-center justify-center rounded-full border border-hairline/60 bg-surface-raised/95 text-ink shadow-xl backdrop-blur-md sm:bottom-[max(1rem,env(safe-area-inset-bottom))]"
+      onclick={() => (hidden = false)}
+      aria-label="Show recitation player"
+      title="Show recitation player"
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <path d="M5 10v4M9 6v12M13 9v6M17 5v14M21 10v4"></path>
+      </svg>
+    </button>
+  {:else}
   <section
+    onpointerdown={scheduleAutoHide}
     data-player-mode={expanded ? "expanded" : "compact"}
     class="fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-1/2 grid max-h-[calc(100dvh-3rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-[min(48rem,calc(100vw-1rem))] -translate-x-1/2 gap-2 overflow-y-auto overscroll-contain rounded-2xl border border-hairline/60 bg-surface-raised/95 p-3 shadow-xl backdrop-blur-md sm:bottom-[max(1rem,env(safe-area-inset-bottom))]"
     aria-label="Recitation player"
@@ -80,6 +123,17 @@ function formatTime(seconds: number): string {
           {:else}
             <path d="m6 9 6 6 6-6"></path>
           {/if}
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted transition hover:bg-accent-soft hover:text-ink"
+        onclick={() => (hidden = true)}
+        aria-label="Hide recitation player"
+        title="Hide recitation player"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m6 9 6 6 6-6"></path>
         </svg>
       </button>
       <button
@@ -234,4 +288,5 @@ function formatTime(seconds: number): string {
       </div>
     {/if}
   </section>
+  {/if}
 {/if}
