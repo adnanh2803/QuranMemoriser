@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
 import type { SurahSummary } from "../../../domain/schemas"
+import type { SyncEngine } from "../../sync/model/sync.svelte"
 import ReaderMenu from "./ReaderMenu.svelte"
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
   blocked: boolean
   /** The surah on screen, or null until the index loads. */
   surah: SurahSummary | null
+  /** The account and sync engine, for the menu's panel. */
+  sync: SyncEngine
   juz: number | null
   hizb: number | null
   menuOpen: boolean
@@ -35,6 +38,7 @@ let {
   visible,
   blocked,
   surah,
+  sync,
   juz,
   hizb,
   menuOpen,
@@ -139,6 +143,7 @@ let {
   <ReaderMenu
     open={menuOpen}
     visible={visible && !blocked}
+    {sync}
     onClose={onCloseMenu}
     onOpen={onOpenMenu}
     onOpenOfflineAudio={onOpenOfflineAudio}

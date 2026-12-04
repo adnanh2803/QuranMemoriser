@@ -1,7 +1,12 @@
 <script lang="ts">
+import type { SyncEngine } from "../../sync/model/sync.svelte"
+import SyncPanel from "../../sync/components/SyncPanel.svelte"
+
 interface Props {
   open: boolean
   visible: boolean
+  /** The account and sync engine, for the panel at the bottom of the menu. */
+  sync: SyncEngine
   onClose: () => void
   onOpen: () => void
   onOpenOfflineAudio: () => void
@@ -17,6 +22,7 @@ interface Props {
 let {
   open,
   visible,
+  sync,
   onClose,
   onOpen,
   onOpenOfflineAudio,
@@ -26,6 +32,8 @@ let {
   memorisationVisible,
   onToggleMemorisation,
 }: Props = $props()
+
+let syncOpen = $state(false)
 </script>
 
 <header
@@ -143,9 +151,36 @@ let {
           ></span>
         </span>
       </button>
+
+      <button
+        class="flex w-full items-center gap-3 rounded-2xl border border-hairline bg-bg px-3 py-3 text-left shadow-sm transition hover:border-accent/30 hover:bg-accent-soft"
+        onclick={() => {
+          onClose()
+          syncOpen = true
+        }}
+        aria-label="Open account and sync"
+      >
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="8.5" r="3.5"></circle>
+            <path d="M5 20a7 7 0 0 1 14 0"></path>
+          </svg>
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-sm font-medium">Account and sync</span>
+          <span class="block truncate text-xs text-ink-muted">
+            {sync.auth.signedIn ? (sync.auth.email ?? "Signed in") : "Keep progress across your devices"}
+          </span>
+        </span>
+        <svg class="shrink-0 text-ink-muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m9 6 6 6-6 6"></path>
+        </svg>
+      </button>
     </div>
   {/if}
 </header>
+
+<SyncPanel open={syncOpen} {sync} onClose={() => (syncOpen = false)} />
 
 {#if !open && visible}
   <button

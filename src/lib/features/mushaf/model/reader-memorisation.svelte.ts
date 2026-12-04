@@ -43,6 +43,16 @@ export class ReaderMemorisation {
     }
   }
 
+  /** Adopt the marks merged with another device's. */
+  apply(marks: MemorisationMark[]): string | null {
+    try {
+      this.marks = this.repository.replace(marks)
+      return null
+    } catch (error) {
+      return messageOf(error)
+    }
+  }
+
   /** The marks to paint, or none while the reader has hidden them. */
   get visibleMarks(): MemorisationMark[] {
     return this.show ? this.marks : []

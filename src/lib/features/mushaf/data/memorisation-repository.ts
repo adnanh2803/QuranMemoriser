@@ -34,6 +34,8 @@ const markSchema = selectionRunSchema
     ({ start, end }) => compareWordRefs(start, end) <= 0,
     "Memorisation range must be in mushaf order",
   )
+/** A saved mark as the sync layer exchanges it, tombstones excluded. */
+export const markFileSchema = markSchema
 const markListSchema = z.array(markSchema)
 
 export interface MemorisationMark extends SelectionRun {
@@ -90,6 +92,11 @@ export class MemorisationRepository {
 
   clear(): MemorisationMark[] {
     return this.save([])
+  }
+
+  /** Store every mark at once; a sync adopts them together. */
+  replace(marks: MemorisationMark[]): MemorisationMark[] {
+    return this.save(markListSchema.parse(marks))
   }
 
   private save(marks: MemorisationMark[]): MemorisationMark[] {

@@ -3,7 +3,15 @@
   once here and handed to the reader as its environment.
 -->
 <script lang="ts">
+import { onMount } from "svelte"
 import { OfflineAudioRepository } from "./lib/features/audio/data/offline-audio-repository"
+import { AuthEngine } from "./lib/features/sync/model/auth.svelte"
+import { SyncEngine } from "./lib/features/sync/model/sync.svelte"
+import {
+  SyncSessionStore,
+  SyncSettingsStore,
+  SyncSnapshotStore,
+} from "./lib/features/sync/data/sync-storage"
 import MushafReader from "./lib/features/mushaf/components/MushafReader.svelte"
 import { BookmarkRepository } from "./lib/features/mushaf/data/bookmark-repository"
 import { MemorisationRepository } from "./lib/features/mushaf/data/memorisation-repository"
@@ -22,6 +30,21 @@ const fonts = new PageFontRegistry()
 const selection = new SelectionEngine()
 const context = repository.commandContext()
 
+// The account and sync engine outlive the reader: the reader hands it its
+// progress stores once they exist, and it exchanges them while signed in.
+const auth = new AuthEngine(new SyncSettingsStore(), new SyncSessionStore())
+const sync = new SyncEngine({ auth, snapshot: new SyncSnapshotStore() })
+auth.onSignedIn = () => void sync.syncNow()
+
+// A sign-in redirect is finished on load, and coming back online is the moment
+// progress that waited offline can travel.
+onMount(() => {
+  void auth.init().then(() => sync.syncNow())
+  const online = () => void sync.syncNow()
+  window.addEventListener("online", online)
+  return () => window.removeEventListener("online", online)
+})
+
 // The basmalah band and the surah names are drawn on most pages; their
 // typefaces are small and live for the session.
 registerStaticFonts()
@@ -36,5 +59,6 @@ registerStaticFonts()
   {selection}
   {offlineAudio}
   {context}
+  {sync}
 />
 <UpdateBanner />

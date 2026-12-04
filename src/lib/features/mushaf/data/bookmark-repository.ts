@@ -20,6 +20,12 @@ const wordRangeListSchema = z.array(wordRangeSchema)
 
 export interface WordRangeBookmark extends SelectionRun {}
 
+/** Both collections, as a merge from another device adopts them. */
+export interface BookmarkFile {
+  saved: VerseKey[]
+  wordRanges: WordRangeBookmark[]
+}
+
 export function wordRangeBookmarkKey(range: WordRangeBookmark): string {
   return `${range.start.surah}:${range.start.ayah}:${range.start.word}-${range.end.surah}:${range.end.ayah}:${range.end.word}`
 }
@@ -77,6 +83,15 @@ export class BookmarkRepository {
     const bookmarks = new Set(this.list())
     bookmarks.delete(key)
     return this.save(bookmarks)
+  }
+
+  /** Store both collections at once; a sync adopts them together. */
+  replace(saved: VerseKey[], wordRanges: WordRangeBookmark[]): BookmarkFile {
+    const keyList = bookmarkListSchema.parse(saved)
+    const rangeList = wordRangeListSchema.parse(wordRanges)
+    this.storage.setItem(STORAGE_KEY, JSON.stringify(keyList))
+    this.storage.setItem(WORD_RANGE_STORAGE_KEY, JSON.stringify(rangeList))
+    return { saved: keyList, wordRanges: rangeList }
   }
 
   private save(bookmarks: Set<VerseKey>): VerseKey[] {

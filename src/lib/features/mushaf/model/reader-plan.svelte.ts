@@ -15,6 +15,8 @@ export class ReaderPlan {
     reviewCap: DEFAULT_PLAN.reviewCap,
   })
   log = $state<PlanDay[]>([])
+  /** When the plan last changed here; the sync layer keeps the newer one. */
+  private touchedAt = $state(0)
 
   /** Days with any activity; a streak is counted over these. */
   private readonly activeDays = $derived(
@@ -40,13 +42,22 @@ export class ReaderPlan {
 
   load(): string | null {
     try {
-      const file = this.repository.load()
-      this.settings = {
-        surah: file.surah,
-        dailyAyat: file.dailyAyat,
-        reviewCap: file.reviewCap,
-      }
-      this.log = file.log
+      this.apply(this.repository.load())
+      return null
+    } catch (error) {
+      return messageOf(error)
+    }
+  }
+
+  /** The whole plan, as the sync layer exchanges it. */
+  current(): PlanFile {
+    return this.file()
+  }
+
+  /** Adopt a plan merged with another device's, keeping its own timestamp. */
+  adopt(file: PlanFile): string | null {
+    try {
+      this.apply(this.repository.save(file))
       return null
     } catch (error) {
       return messageOf(error)
@@ -88,12 +99,12 @@ export class ReaderPlan {
   }
 
   private file(): PlanFile {
-    return { ...this.settings, log: this.log }
+    return { ...this.settings, log: this.log, updatedAt: this.touchedAt }
   }
 
   private commit(next: PlanFile): string | null {
     try {
-      this.apply(this.repository.save(next))
+      this.apply(this.repository.save({ ...next, updatedAt: Date.now() }))
       return null
     } catch (error) {
       return messageOf(error)
@@ -107,6 +118,7 @@ export class ReaderPlan {
       reviewCap: file.reviewCap,
     }
     this.log = file.log
+    this.touchedAt = file.updatedAt
   }
 }
 

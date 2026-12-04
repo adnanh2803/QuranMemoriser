@@ -61,6 +61,11 @@ A feature owns its UI, state, and data access. Cross-feature imports go through
   measures them over the printed words in `model/memorisation-coverage.ts`;
   `ReaderMemorisation` owns the marks and the coverage read model. No scheduling
   or review state is persisted.
+- **Sync** is a separate feature (`features/sync/`): the local stores stay the
+  source of truth, and `SyncEngine` exchanges what changed since its last
+  snapshot, one row per saved thing, so two devices never overwrite each other's
+  ranges. The Supabase REST client, its tokens and the project settings sit in
+  `data/` behind injected ports; nothing else in the app talks to the network.
 - **Pure helpers** do layout and formatting (`settle.ts`, `sheet-overlays.ts`,
   `playlists.ts`, `reader-helpers.ts`). Prefer adding a helper over growing a
   component.

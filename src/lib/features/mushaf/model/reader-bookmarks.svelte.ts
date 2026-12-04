@@ -38,4 +38,16 @@ export class ReaderBookmarks {
       return error instanceof Error ? error.message : String(error)
     }
   }
+
+  /** Adopt both collections merged with another device's. */
+  apply(saved: VerseKey[], wordRanges: WordRangeBookmark[]): string | null {
+    try {
+      const file = this.repository.replace(saved, wordRanges)
+      this.saved = file.saved
+      this.wordRanges = file.wordRanges
+      return null
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error)
+    }
+  }
 }

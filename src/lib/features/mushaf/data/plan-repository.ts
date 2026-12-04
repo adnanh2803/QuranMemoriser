@@ -11,7 +11,7 @@ import { z } from "zod"
 const STORAGE_KEY = "qm.plan"
 
 /** The newest days kept in the log; older days fall off the end. */
-const MAX_LOG_DAYS = 400
+export const MAX_LOG_DAYS = 400
 
 const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 
@@ -22,6 +22,8 @@ const planFileSchema = z.object({
   dailyAyat: z.number().int().min(1).max(20).default(3),
   /** Learned ranges to review in a day. */
   reviewCap: z.number().int().min(1).max(20).default(5),
+  /** When the plan last changed here, so two devices can pick the newer one. */
+  updatedAt: z.number().int().min(0).default(0),
   log: z
     .array(
       z.object({
@@ -50,7 +52,13 @@ export interface PlanFile extends PlanSettings {
   log: PlanDay[]
 }
 
-export const DEFAULT_PLAN: PlanFile = { surah: null, dailyAyat: 3, reviewCap: 5, log: [] }
+export const DEFAULT_PLAN: PlanFile = {
+  surah: null,
+  dailyAyat: 3,
+  reviewCap: 5,
+  updatedAt: 0,
+  log: [],
+}
 
 /** What a day's activity adds to the log. */
 export interface DayDelta {
@@ -89,6 +97,6 @@ export class PlanRepository {
       reviewed: (current?.reviewed ?? 0) + (delta.reviewed ?? 0),
     })
     log.sort((a, b) => a.date.localeCompare(b.date))
-    return this.save({ ...file, log: log.slice(-MAX_LOG_DAYS) })
+    return this.save({ ...file, log: log.slice(-MAX_LOG_DAYS), updatedAt: Date.now() })
   }
 }

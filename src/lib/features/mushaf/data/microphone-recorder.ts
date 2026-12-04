@@ -7,12 +7,14 @@
  * an object URL in the tab until the range is left.
  */
 
-/** A captured attempt, ready to play back. */
+/** A captured attempt, ready to play back or to keep on another device. */
 export interface VoiceRecording {
   /** Object URL of the captured audio; hand it back to `release` when done. */
   url: string
   /** How long the capture ran, in milliseconds. */
   durationMs: number
+  /** The capture itself, for uploading when sync is on. */
+  blob: Blob
 }
 
 export interface RecorderPort {
@@ -66,7 +68,8 @@ export class MicrophoneRecorder implements RecorderPort {
         () => {
           const blob = new Blob(this.#chunks, { type: recorder.mimeType || "audio/webm" })
           this.teardown()
-          resolve(blob.size === 0 ? null : { url: URL.createObjectURL(blob), durationMs })
+          if (blob.size === 0) resolve(null)
+          else resolve({ url: URL.createObjectURL(blob), durationMs, blob })
         },
         { once: true },
       )

@@ -36,6 +36,21 @@ export class PracticeRecorder {
     return this.#recording !== null
   }
 
+  /** The attempt just captured, for a sync to keep on another device. */
+  get latest(): VoiceRecording | null {
+    return this.#recording
+  }
+
+  /** Play a take made on another device, as if it had just been recorded. */
+  adopt(recording: VoiceRecording): void {
+    if (this.state === "recording") this.port.cancel()
+    this.stopPlayback()
+    if (this.#recording !== null) this.port.release(this.#recording.url)
+    this.#recording = recording
+    this.durationMs = recording.durationMs
+    this.state = "ready"
+  }
+
   /** Ask for the microphone and start capturing a fresh attempt. */
   async start(): Promise<void> {
     if (this.state === "recording") return

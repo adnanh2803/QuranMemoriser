@@ -24,6 +24,7 @@ import type {
 import type { CommandContext, MushafRepository } from "../data/mushaf-repository"
 import type { PageFontRegistry } from "../data/page-fonts"
 import type { PlanRepository } from "../data/plan-repository"
+import type { SyncEngine } from "../../sync/model/sync.svelte"
 import { buildDailyPlan, EMPTY_PLAN, firstPageOf } from "../model/plan-portion"
 import { createPlanActions } from "../model/plan-actions"
 import { playRun } from "../model/practice-audio"
@@ -64,6 +65,7 @@ interface Props {
   bookmarks: BookmarkRepository
   memorisationRepository: MemorisationRepository
   planRepository: PlanRepository
+  sync: SyncEngine
   fonts: PageFontRegistry
   selection: SelectionEngine
   offlineAudio: OfflineAudioRepository
@@ -75,6 +77,7 @@ let {
   bookmarks,
   memorisationRepository,
   planRepository,
+  sync,
   fonts,
   selection,
   offlineAudio,
@@ -138,7 +141,7 @@ const practice = new ReaderPractice({
   onGrade: gradeMark,
   onEnd: stopReviewAudio,
 })
-const voice = new PracticeVoice(() => practice, () => player)
+const voice = new PracticeVoice(() => practice, () => player, sync.takes)
 
 const current = $derived(navigation.current)
 const turnDirection = $derived(navigation.turnDirection)
@@ -301,8 +304,7 @@ const planActions = createPlanActions({
   closePlan: () => (planOpen = false),
   onError: setError,
 })
-
-/* ---- controls ------------------------------------------------------------ */
+sync.attach({ bookmarks: readerBookmarks, memorisation, plan })
 
 /** Every selection gesture lands here: replace, or extend when asked. */
 function select(candidate: RunCandidate, extend: boolean): void {
@@ -352,6 +354,7 @@ function changeTheme(): void {
     visible={controls.visible}
     blocked={dialogOpen}
     surah={currentSurah}
+    {sync}
     {juz}
     {hizb}
     {menuOpen}

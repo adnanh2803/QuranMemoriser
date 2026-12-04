@@ -9,8 +9,13 @@ learned ranges due for review, and runs a review sitting on the page itself:
 the range's words are veiled until you recall them, then graded "Still
 learning" or "Solid". A review can be recorded in your own voice: the range
 stays hidden while you recite into the microphone, then plays back beside the
-revealed text so a missed word is easy to hear. Recordings stay in the tab and
-are never uploaded. Entries are local, with a streak and a day log.
+revealed text so a missed word is easy to hear. Recordings stay on this device
+and are only ever kept on your own account. Entries are local, with a streak and
+a day log.
+Progress can cross devices: connect your own Supabase project, sign in with a
+magic link or Google, and bookmarks, learned ranges with their review dates, the
+plan and your own recitations are exchanged with your other devices. Reading and
+selection keep working offline; nothing is uploaded while signed out.
 The Mushaf view shows one page at a time with swipe-to-turn navigation.
 Translation overlays and audio are not included in v1.
 
@@ -55,6 +60,16 @@ The public build runs on Cloudflare Workers:
 build followed by `wrangler deploy` (Cloudflare's Git integration builds on
 every push to `master`). GitHub Pages deploys separately on `v*` tags through
 `.github/workflows/deploy-pages.yml`.
+
+## Cross-device sync
+
+Sync uses a Supabase project of your own: create one, run
+`supabase/migrations/0001_progress.sql` in its SQL editor (tables, row-level
+security, and a private `recordings` bucket), then set the app's Site URL to this
+app's URL under Authentication → URL Configuration so a magic link returns here.
+Open the reader menu's **Account and sync** card, paste the project URL and its
+**anon public** key from Project Settings → API, and sign in. Both values stay on
+this device; the anon key is public and row-level security protects the rows.
 
 ## Checks
 

@@ -3,7 +3,7 @@ import type { RecorderPort, VoiceRecording } from "../../src/lib/features/mushaf
 import { PracticeRecorder } from "../../src/lib/features/mushaf/model/practice-recorder.svelte"
 
 /** A recorder port that hands back one fixed attempt. */
-function createPort(recording: VoiceRecording | null = { url: "blob:take", durationMs: 4200 }) {
+function createPort(recording: VoiceRecording | null = createTake()) {
   const calls = { start: 0, stop: 0, cancel: 0, released: [] as string[] }
   let supported = true
   const port: RecorderPort = {
@@ -33,6 +33,10 @@ function createPort(recording: VoiceRecording | null = { url: "blob:take", durat
   }
 }
 
+function createTake(): VoiceRecording {
+  return { url: "blob:take", durationMs: 4200, blob: new Blob() }
+}
+
 /** A fake audio element: play resolves and never fires "ended" on its own. */
 function createAudio() {
   const audio = {
@@ -57,7 +61,7 @@ function createAudio() {
   return audio
 }
 
-function model(recording: VoiceRecording | null = { url: "blob:take", durationMs: 4200 }) {
+function model(recording: VoiceRecording | null = createTake()) {
   const { port, calls, refuse } = createPort(recording)
   const audio = createAudio()
   const recorder = new PracticeRecorder(port, () => audio as unknown as HTMLAudioElement)
