@@ -7,7 +7,11 @@
  * Nothing here touches the progress stores — signing in only unlocks syncing.
  */
 import { SupabaseRest } from "../data/supabase-rest"
-import { SyncSessionStore, SyncSettingsStore, type SyncSession } from "../data/sync-storage"
+import {
+  type SyncSession,
+  type SyncSessionStore,
+  type SyncSettingsStore,
+} from "../data/sync-storage"
 
 export class AuthEngine {
   session = $state<SyncSession | null>(null)
