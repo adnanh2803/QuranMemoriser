@@ -402,8 +402,8 @@ function changeTheme(): void {
             <MushafSheet
               page={current}
               chunk={data.chunks.get(current) ?? null}
-              {fit.fitBody}
-              {fit.centreBelow}
+              fitBody={fit.fitBody}
+              centreBelow={fit.centreBelow}
               lineRatio={fit.lineRatio}
               fontSize={fit.fontSize}
               decalScale={fit.decalScale}
