@@ -107,6 +107,13 @@ function disconnect(): void {
         <p class="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800" role="alert">
           {error}
         </p>
+        {#if error.includes("permission denied") || error.includes("row-level security")}
+          <p class="text-[11px] leading-relaxed text-ink-muted">
+            Run <span class="font-mono">supabase/migrations/0001_progress.sql</span> again in the
+            project's SQL editor: its grants and row rules are what let your account reach the
+            tables.
+          </p>
+        {/if}
       {/if}
 
       {#if !auth.configured}

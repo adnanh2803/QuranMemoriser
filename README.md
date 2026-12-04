@@ -71,7 +71,10 @@ row-level security keeps each reader's rows to themselves. Set the project once:
 
 1. Create a project at supabase.com and run
    `supabase/migrations/0001_progress.sql` in its SQL editor (tables, row-level
-   security, and a private `recordings` bucket).
+   security and the grants that let a signed-in reader reach them, and a private
+   `recordings` bucket). Running the file again is safe: it only adds what is
+   missing. Do this after the first sign-in too if the panel reports
+   "permission denied for table progress_items".
 2. Under Authentication → URL Configuration, set the Site URL to this app's URL and
    add `http://localhost:5173` as a redirect URL for local development, so a
    magic link returns to the app. The email provider is on by default; raise its

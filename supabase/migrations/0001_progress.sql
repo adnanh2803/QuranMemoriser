@@ -48,6 +48,18 @@ create policy "own plan" on public.progress_plans
 create policy "own recordings" on public.progress_recordings
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
+-- The row policies above decide which rows a reader may touch; these grants
+-- decide whether the signed-in role may use the table at all. A table created
+-- from the SQL editor has neither, so without them PostgREST answers
+-- "permission denied for table progress_items" before any row is considered.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.progress_items to authenticated;
+grant select, insert, update, delete on public.progress_plans to authenticated;
+grant select, insert, update, delete on public.progress_recordings to authenticated;
+grant all on public.progress_items to service_role;
+grant all on public.progress_plans to service_role;
+grant all on public.progress_recordings to service_role;
+
 -- A private bucket for the reader's own recitations: each file lives under the
 -- reader's id and only that reader may read or write it.
 insert into storage.buckets (id, name, public)
