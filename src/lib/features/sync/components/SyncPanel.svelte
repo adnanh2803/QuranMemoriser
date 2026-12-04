@@ -178,9 +178,11 @@ function disconnect(): void {
               Check your email — the link signs this device in.
             </p>
           {/if}
-          <button type="button" class="text-xs text-ink-muted underline" onclick={disconnect}>
-            Use a different project
-          </button>
+          {#if !auth.builtIn}
+            <button type="button" class="text-xs text-ink-muted underline" onclick={disconnect}>
+              Use a different project
+            </button>
+          {/if}
         </section>
       {:else}
         <section class="space-y-2 rounded-2xl border border-hairline bg-bg px-3 py-3">

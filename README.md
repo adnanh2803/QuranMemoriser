@@ -63,13 +63,25 @@ every push to `master`). GitHub Pages deploys separately on `v*` tags through
 
 ## Cross-device sync
 
-Sync uses a Supabase project of your own: create one, run
-`supabase/migrations/0001_progress.sql` in its SQL editor (tables, row-level
-security, and a private `recordings` bucket), then set the app's Site URL to this
-app's URL under Authentication → URL Configuration so a magic link returns here.
-Open the reader menu's **Account and sync** card, paste the project URL and its
-**anon public** key from Project Settings → API, and sign in. Both values stay on
-this device; the anon key is public and row-level security protects the rows.
+Sync uses one Supabase project for the app, and every reader signs in with their
+own email or Google account: signing in the first time creates that account, and
+row-level security keeps each reader's rows to themselves. Set the project once:
+
+1. Create a project at supabase.com and run
+   `supabase/migrations/0001_progress.sql` in its SQL editor (tables, row-level
+   security, and a private `recordings` bucket).
+2. Under Authentication → URL Configuration, set the Site URL to this app's URL and
+   add `http://localhost:5173` as a redirect URL for local development, so a
+   magic link returns to the app.
+3. Build with the project's URL and its **anon public** key, so readers only ever
+   see a sign-in: add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to the
+   site's build environment (Cloudflare: Workers & Pages → this app → Settings →
+   Build → Variables and secrets), then redeploy. The anon key is the public one
+   Supabase ships in every client; row-level security is what protects the rows.
+
+Without those two variables the **Account and sync** card in the reader menu asks
+for the project URL and anon key on that device instead, which is the way to try a
+project without rebuilding.
 
 ## Checks
 

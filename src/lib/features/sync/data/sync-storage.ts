@@ -43,15 +43,37 @@ export type SyncSnapshot = z.infer<typeof snapshotSchema>
 
 const EMPTY_SNAPSHOT: SyncSnapshot = { lastSyncAt: null, items: {} }
 
+/**
+ * The project the app was built against, so any reader only has to sign in.
+ *
+ * The anon key is the public one Supabase gives every client of the project;
+ * row-level security, not the key, decides who reads which row. Set the two
+ * variables in the site's build environment; a device can still enter its own
+ * project when none was built in.
+ */
+export function builtInSettings(): SyncSettings | null {
+  const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
+  const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+  if (!url || !anonKey) return null
+  const parsed = settingsSchema.safeParse({ url, anonKey })
+  return parsed.success ? parsed.data : null
+}
+
 /** The Supabase project and its public anon key, stored on this device only. */
 export class SyncSettingsStore {
   constructor(private readonly storage: Pick<Storage, "getItem" | "setItem"> = localStorage) {}
 
+  /** The project built into the app, or null when a device must enter one. */
+  get builtIn(): SyncSettings | null {
+    return builtInSettings()
+  }
+
+  /** A project entered on this device, else the one built into the app. */
   load(): SyncSettings | null {
     const raw = this.storage.getItem(SETTINGS_KEY)
-    if (raw === null) return null
+    if (raw === null) return this.builtIn
     const parsed = settingsSchema.safeParse(readJson(raw))
-    return parsed.success ? parsed.data : null
+    return parsed.success ? parsed.data : this.builtIn
   }
 
   /** Store the project URL and its anon key; throws when either is unusable. */

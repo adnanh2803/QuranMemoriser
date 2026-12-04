@@ -37,6 +37,11 @@ export class AuthEngine {
     return this.session !== null
   }
 
+  /** Whether the project is built into the app, so every reader just signs in. */
+  get builtIn(): boolean {
+    return this.settings.builtIn !== null
+  }
+
   get email(): string | null {
     return this.session?.email ?? null
   }
