@@ -16,20 +16,25 @@ import OfflineAudioDialog from "../../audio/components/OfflineAudioDialog.svelte
 import type { OfflineAudioRepository } from "../../audio/data/offline-audio-repository"
 import { AudioPlayer } from "../../audio/model/player.svelte"
 import type { BookmarkRepository } from "../data/bookmark-repository"
-import type { MarkStatus, MemorisationMark } from "../data/memorisation-repository"
-import type { MemorisationRepository } from "../data/memorisation-repository"
+import type {
+  MarkStatus,
+  MemorisationMark,
+  MemorisationRepository,
+} from "../data/memorisation-repository"
 import type { CommandContext, MushafRepository } from "../data/mushaf-repository"
 import type { PageFontRegistry } from "../data/page-fonts"
 import type { PlanRepository } from "../data/plan-repository"
 import { buildDailyPlan, EMPTY_PLAN, firstPageOf } from "../model/plan-portion"
+import { createPlanActions } from "../model/plan-actions"
 import { playRun } from "../model/practice-audio"
+import { PracticeVoice } from "../model/practice-voice"
 import { ReaderBookmarks } from "../model/reader-bookmarks.svelte"
 import { createReaderControls } from "../model/reader-controls.svelte"
 import { ReaderData } from "../model/reader-data.svelte"
 import { createReaderFit } from "../model/reader-fit.svelte"
 import { ReaderFollow } from "../model/reader-follow.svelte"
 import { createReaderGestures } from "../model/reader-gestures.svelte"
-import { planSummaryText, runVerseCount, runVersesLabel, surahOfPage } from "../model/reader-helpers"
+import { planSummaryText, runVersesLabel, surahOfPage } from "../model/reader-helpers"
 import { ReaderMemorisation } from "../model/reader-memorisation.svelte"
 import { ReaderNavigation } from "../model/reader-navigation.svelte"
 import { PAGE_COUNT } from "../model/reader-page"
@@ -43,7 +48,6 @@ import {
   ExtendRun,
   type RunCandidate,
   type SelectionEngine,
-  SelectRun,
   TapRun,
 } from "../model/selection.svelte"
 import AyahList from "./AyahList.svelte"
@@ -129,7 +133,12 @@ const readerBookmarks = new ReaderBookmarks(bookmarks)
 const memorisation = new ReaderMemorisation(memorisationRepository)
 // svelte-ignore state_referenced_locally - repository instance is stable for component lifetime
 const plan = new ReaderPlan(planRepository)
-const practice = new ReaderPractice({ onFocus: focusMark, onGrade: gradeMark, onEnd: stopReviewAudio })
+const practice = new ReaderPractice({
+  onFocus: focusMark,
+  onGrade: gradeMark,
+  onEnd: stopReviewAudio,
+})
+const voice = new PracticeVoice(() => practice, () => player)
 
 const current = $derived(navigation.current)
 const turnDirection = $derived(navigation.turnDirection)
@@ -260,6 +269,7 @@ function focusMark(mark: MemorisationMark): void {
   const page = firstPageOf(ayahs, mark)
   if (page !== null) navigation.showPage(page)
   selection.clear()
+  voice.clearTake()
   if (practice.recite) void playRun(player, context, surahs, mark, setError)
 }
 
@@ -271,44 +281,26 @@ function gradeMark(mark: MemorisationMark, status: MarkStatus): void {
   if (logError) setError(logError)
 }
 
-/** The sitting is over: its recitation has nothing left to follow. */
+/** The sitting is over: its recitation and its take are both finished. */
 function stopReviewAudio(): void {
   if (player.source?.kind === "review") player.stop()
+  voice.clearTake()
 }
 
-function startReview(): void {
-  planOpen = false
-  practice.start(dailyPlan.due)
-}
-
-/** Show the proposed portion with the normal selection dock around it. */
-function openPortion(): void {
-  const run = dailyPlan.portion
-  if (run === null) return
-  planOpen = false
-  const page = firstPageOf(ayahs, run)
-  if (page !== null) showPage(page)
-  dispatchSelection(selection, new SelectRun(run), context)
-}
-
-/** Learn the proposed portion in one tap, and count it for the day. */
-function learnPortion(): void {
-  const run = dailyPlan.portion
-  if (run === null) return
-  const error = memorisation.add(run)
-  if (error) {
-    setError(error)
-    return
-  }
-  const logError = plan.noteLearned(runVerseCount(surahs, run))
-  if (logError) setError(logError)
-}
-
-/** A range marked learned from the selection dock counts for the day too. */
-function noteLearned(run: { start: MemorisationMark["start"]; end: MemorisationMark["end"] }): void {
-  const error = plan.noteLearned(runVerseCount(surahs, run))
-  if (error) setError(error)
-}
+/** The plan's own commands: starting a sitting, showing and learning the portion. */
+const planActions = createPlanActions({
+  plan,
+  memorisation,
+  practice,
+  dailyPlan: () => dailyPlan,
+  surahs: () => data.surahs,
+  ayahs: () => data.ayahs,
+  selection,
+  context,
+  showPage,
+  closePlan: () => (planOpen = false),
+  onError: setError,
+})
 
 /* ---- controls ------------------------------------------------------------ */
 
@@ -379,7 +371,14 @@ function changeTheme(): void {
     onToggleMemorisation={(visible) => memorisation.setShow(visible)}
   />
 
-  <PracticeBar {practice} label={practiceLabel} />
+  <PracticeBar
+    {practice}
+    recorder={voice.recorder}
+    label={practiceLabel}
+    onRecord={() => voice.toggle()}
+    onReveal={() => voice.reveal()}
+    onRecite={(enabled) => voice.setRecite(enabled)}
+  />
 
   <main
     bind:this={viewport}
@@ -435,7 +434,7 @@ function changeTheme(): void {
       onPlay={() => playback.noteStarted()}
       onBookmarks={(keys) => (readerBookmarks.saved = keys)}
       onWordBookmarks={(ranges) => (readerBookmarks.wordRanges = ranges)}
-      onLearned={noteLearned}
+      onLearned={planActions.noteLearned}
     />
   {/if}
   <AudioBar
@@ -481,9 +480,9 @@ function changeTheme(): void {
     today={plan.today}
     {surahs}
     onClose={() => (planOpen = false)}
-    onStartReview={startReview}
-    onOpenPortion={openPortion}
-    onLearnPortion={learnPortion}
+    onStartReview={planActions.startReview}
+    onOpenPortion={planActions.openPortion}
+    onLearnPortion={planActions.learnPortion}
     onChooseSurah={(surah) => {
       const error = plan.setSurah(surah)
       if (error) setError(error)

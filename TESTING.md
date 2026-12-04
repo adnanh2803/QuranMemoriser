@@ -46,6 +46,8 @@ For every user-visible behavior, add an E2E test. Current flows include:
   marks visibility toggle
 - The daily plan: proposed portion, due reviews, the veiled review sitting,
   grading, streak and day log
+- Recording your own recitation during a review, with a fake microphone port
+  (the real one needs a permission prompt, so unit tests never ask for it)
 
 Use `test.use({ serviceWorkers: "block" })` to prove Cache API fallback. Test
 only controls that exist in the app: when a UI control is removed, remove its

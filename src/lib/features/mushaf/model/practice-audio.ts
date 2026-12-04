@@ -35,6 +35,10 @@ export async function playRun(
     }
     player.play(result.tracks, { kind: "review", label: result.label })
   } catch (error) {
-    onError(error instanceof Error ? error.message : String(error))
+    onError(messageOf(error))
   }
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
 }
