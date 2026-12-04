@@ -5,6 +5,7 @@
  * a week. The schedule is not adaptive yet: the status the reader picks is the
  * whole input, which keeps it predictable and one number to change later.
  */
+import { compareWordRefs, type SelectionRun } from "../../../domain/schemas"
 import type { MarkStatus, MemorisationMark } from "../data/memorisation-repository"
 import { daysBetween } from "./plan-dates"
 
@@ -34,4 +35,33 @@ export function dueMarks(
       return (a.reviewedOn ?? "").localeCompare(b.reviewedOn ?? "")
     })
     .slice(0, Math.max(0, cap))
+}
+
+/**
+ * The learned runs of one surah, walked in printed order from the first one due:
+ * revising a surah should not open on a range that is not waiting yet.
+ */
+export function surahReview(
+  marks: readonly MemorisationMark[],
+  surah: number,
+  today: string,
+): MemorisationMark[] {
+  const inSurah = marks
+    .filter((mark) => mark.start.surah === surah)
+    .sort((a, b) => compareWordRefs(a.start, b.start))
+  const firstDue = inSurah.findIndex((mark) => isDue(mark, today))
+  return inSurah.slice(firstDue < 0 ? 0 : firstDue)
+}
+
+/**
+ * The learned runs from a selected range onward, in printed order. A run that
+ * contains the selection counts: the reader pointed into the middle of it.
+ */
+export function reviewFrom(
+  marks: readonly MemorisationMark[],
+  run: SelectionRun,
+): MemorisationMark[] {
+  return marks
+    .filter((mark) => compareWordRefs(mark.end, run.start) >= 0)
+    .sort((a, b) => compareWordRefs(a.start, b.start))
 }

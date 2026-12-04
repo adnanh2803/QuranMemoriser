@@ -46,6 +46,7 @@ For every user-visible behavior, add an E2E test. Current flows include:
   marks visibility toggle
 - The daily plan: proposed portion, due reviews, the veiled review sitting,
   grading, streak and day log
+- Revising a surah from the progress panel, and from the selection dock
 - Recording your own recitation during a review, with a fake microphone port
   (the real one needs a permission prompt, so unit tests never ask for it)
 - Text size: the fitted page is unchanged at 100%, and above it the page is

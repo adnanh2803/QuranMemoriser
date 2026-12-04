@@ -29,6 +29,8 @@ interface Props {
   onWordBookmarks: (ranges: WordRangeBookmark[]) => void
   /** A run was just marked learned, so the day's plan can count it. */
   onLearned: (run: SelectionRun) => void
+  /** Revise the learned ranges from this selection onward, veiled on the page. */
+  onPractise: () => void
 }
 
 let {
@@ -42,6 +44,7 @@ let {
   onBookmarks,
   onWordBookmarks,
   onLearned,
+  onPractise,
 }: Props = $props()
 
 let copied = $state<string | null>(null)
@@ -392,6 +395,21 @@ $effect(() => {
             <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-3.5L6 21V4.75z"></path>
           </svg>
           Bookmark
+        </button>
+        <button
+          type="button"
+          class="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-ink-muted transition hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onclick={onPractise}
+          aria-label="Practise from this selection"
+          title="Revise the learned ranges from here, words veiled"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 13a8 8 0 0 1 13.6-5.7L20 9.5"></path>
+            <path d="M20 4.5v5h-5"></path>
+            <path d="M20 11a8 8 0 0 1-13.6 5.7L4 14.5"></path>
+            <path d="M4 19.5v-5h5"></path>
+          </svg>
+          Practise
         </button>
         <button
           type="button"

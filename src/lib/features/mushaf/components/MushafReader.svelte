@@ -269,6 +269,8 @@ const gestures = createReaderGestures({
 function focusMark(mark: MemorisationMark): void {
   const page = firstPageOf(ayahs, mark)
   if (page !== null) navigation.showPage(page)
+  // A sitting is read on the printed page, so the ayah list steps aside.
+  listView = false
   selection.clear()
   voice.clearTake()
   if (practice.recite) void playRun(player, context, surahs, mark, setError)
@@ -438,6 +440,7 @@ function changeTheme(): void {
       onBookmarks={(keys) => (readerBookmarks.saved = keys)}
       onWordBookmarks={(ranges) => (readerBookmarks.wordRanges = ranges)}
       onLearned={planActions.noteLearned}
+      onPractise={planActions.practiseSelection}
     />
   {/if}
   <AudioBar
@@ -472,7 +475,7 @@ function changeTheme(): void {
     {surahs}
     {coverage}
     onClose={() => (memorisationOpen = false)}
-    onGoSurah={goToSurah}
+    onPractise={planActions.practiseSurah}
   />
   <PlanDialog
     open={planOpen}
@@ -486,13 +489,7 @@ function changeTheme(): void {
     onStartReview={planActions.startReview}
     onOpenPortion={planActions.openPortion}
     onLearnPortion={planActions.learnPortion}
-    onChooseSurah={(surah) => {
-      const error = plan.setSurah(surah)
-      if (error) setError(error)
-    }}
-    onSetDailyAyat={(ayat) => {
-      const error = plan.setDailyAyat(ayat)
-      if (error) setError(error)
-    }}
+    onChooseSurah={planActions.chooseSurah}
+    onSetDailyAyat={planActions.setDailyAyat}
   />
 </div>

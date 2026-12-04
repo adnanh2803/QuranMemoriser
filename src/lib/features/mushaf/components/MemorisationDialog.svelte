@@ -10,10 +10,11 @@ interface Props {
   /** Learned coverage; null until the word index has loaded. */
   coverage: CoverageReport | null
   onClose: () => void
-  onGoSurah: (surah: number) => void
+  /** Revise that surah's learned ranges, due ones first, on the page. */
+  onPractise: (surah: number) => void
 }
 
-let { open, surahs, coverage, onClose, onGoSurah }: Props = $props()
+let { open, surahs, coverage, onClose, onPractise }: Props = $props()
 
 const overall = $derived(coveragePercent(coverage?.overall) ?? 0)
 const words = $derived(coverage?.overall ?? null)
@@ -33,7 +34,7 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 function go(surah: number): void {
-  onGoSurah(surah)
+  onPractise(surah)
   onClose()
 }
 </script>
@@ -112,7 +113,7 @@ function go(surah: number): void {
           <button
             class="block w-full rounded-xl px-3 py-2.5 text-left transition hover:bg-accent-soft"
             onclick={() => go(surah.surah)}
-            aria-label="Go to {surah.name}, {percent} percent learned"
+            aria-label="Revise {surah.name}, {percent} percent learned"
           >
             <span class="flex items-center gap-2">
               <span class="min-w-0 flex-1 truncate text-sm font-medium">

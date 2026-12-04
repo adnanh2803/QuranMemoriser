@@ -9,7 +9,10 @@ learned ranges due for review, and runs a review sitting on the page itself:
 the range's words are veiled until you recall them, then graded "Still
 learning" or "Solid". A review can be recorded in your own voice: the range
 stays hidden while you recite into the microphone, then plays back beside the
-revealed text so a missed word is easy to hear. Recordings stay on this device
+revealed text so a missed word is easy to hear. Tapping a surah in the progress
+panel revises it from its first due range, and **Practise** in the selection
+dock revises from wherever you selected, so a range is chosen on the page before
+the sitting starts. Recordings stay on this device
 and are only ever kept on your own account. Entries are local, with a streak and
 a day log.
 Progress can cross devices: connect your own Supabase project, sign in with a

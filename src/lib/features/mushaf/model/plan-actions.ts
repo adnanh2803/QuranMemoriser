@@ -6,10 +6,11 @@
 import type { AyahMeta, SelectionRun, SurahSummary } from "../../../domain/schemas"
 import type { CommandContext } from "../data/mushaf-repository"
 import { type DailyPlan, firstPageOf } from "./plan-portion"
+import { runVerseCount } from "./reader-helpers"
 import type { ReaderMemorisation } from "./reader-memorisation.svelte"
 import type { ReaderPlan } from "./reader-plan.svelte"
 import type { ReaderPractice } from "./reader-practice.svelte"
-import { runVerseCount } from "./reader-helpers"
+import { reviewFrom, surahReview } from "./review-schedule"
 import { dispatchSelection, SelectRun, type SelectionEngine } from "./selection.svelte"
 
 export interface PlanActionDeps {
@@ -34,6 +35,16 @@ export interface PlanActions {
   learnPortion: () => void
   /** A run marked learned from the selection dock counts for the day too. */
   noteLearned: (run: SelectionRun) => void
+  /**
+   * Revise one surah's learned runs, from the first one due, with the recitation
+   * beside the reader's own voice; a surah with none says how to mark one.
+   */
+  practiseSurah: (surah: number) => void
+  /** Revise the learned runs from the reader's selection onward. */
+  practiseSelection: () => void
+  /** Choose the plan's surah, or its daily ayat; a bad value is reported. */
+  chooseSurah: (surah: number | null) => void
+  setDailyAyat: (ayat: number) => void
 }
 
 export function createPlanActions(deps: PlanActionDeps): PlanActions {
@@ -51,6 +62,39 @@ export function createPlanActions(deps: PlanActionDeps): PlanActions {
 
   function noteLearned(run: SelectionRun): void {
     const error = deps.plan.noteLearned(runVerseCount(deps.surahs(), run))
+    if (error) deps.onError(error)
+  }
+
+  function practiseSurah(surah: number): void {
+    const marks = surahReview(deps.memorisation.marks, surah, deps.plan.today)
+    deps.closePlan()
+    if (marks.length === 0) {
+      const first = deps.ayahs().find((ayah) => ayah.surah === surah)
+      if (first) deps.showPage(first.page)
+      deps.onError("Nothing is learned in this surah yet — select a range, then tap Learned")
+      return
+    }
+    deps.practice.start(marks)
+  }
+
+  function practiseSelection(): void {
+    const run = deps.selection.run
+    if (run === null) return
+    const marks = reviewFrom(deps.memorisation.marks, run)
+    if (marks.length === 0) {
+      deps.onError("No learned ranges from here yet")
+      return
+    }
+    deps.practice.start(marks)
+  }
+
+  function chooseSurah(surah: number | null): void {
+    const error = deps.plan.setSurah(surah)
+    if (error) deps.onError(error)
+  }
+
+  function setDailyAyat(ayat: number): void {
+    const error = deps.plan.setDailyAyat(ayat)
     if (error) deps.onError(error)
   }
 
@@ -72,5 +116,9 @@ export function createPlanActions(deps: PlanActionDeps): PlanActions {
 
     learnPortion,
     noteLearned,
+    practiseSurah,
+    practiseSelection,
+    chooseSurah,
+    setDailyAyat,
   }
 }
