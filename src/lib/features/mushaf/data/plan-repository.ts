@@ -15,7 +15,8 @@ export const MAX_LOG_DAYS = 400
 
 const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 
-const planFileSchema = z.object({
+/** A stored plan as the sync layer exchanges and validates it. */
+export const planFileSchema = z.object({
   /** The surah the plan proposes new ayat from; null until chosen. */
   surah: z.number().int().min(1).max(114).nullable().default(null),
   /** New ayat to learn in a day. */
