@@ -86,4 +86,29 @@ describe("ReaderMemorisation", () => {
     expect(memorisation.marks).toEqual([])
     expect(memorisation.add(RANGE)).toBe("Saved memorisation marks are not valid JSON")
   })
+
+  it("hides the painted marks without dropping them", () => {
+    const memorisation = model()
+    memorisation.add(RANGE)
+    expect(memorisation.show).toBe(true)
+    expect(memorisation.visibleMarks).toEqual([RANGE])
+
+    memorisation.setShow(false)
+    expect(memorisation.visibleMarks).toEqual([])
+    expect(memorisation.marks).toEqual([RANGE])
+    expect(memorisation.has(RANGE)).toBe(true)
+    expect(memorisation.report(SURAHS, LEDGER)?.overall.ratio).toBe(1)
+  })
+
+  it("keeps the hidden state for the next reader", () => {
+    model().setShow(false)
+    expect(model().show).toBe(false)
+  })
+
+  it("starts hidden when the saved preference says so", () => {
+    const storage = createStorage({ "qm.showMemorisation": "false" })
+    const memorisation = new ReaderMemorisation(new MemorisationRepository(storage))
+    memorisation.add(RANGE)
+    expect(memorisation.visibleMarks).toEqual([])
+  })
 })

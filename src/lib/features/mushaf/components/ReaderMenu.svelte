@@ -6,9 +6,21 @@ interface Props {
   onOpen: () => void
   onOpenOfflineAudio: () => void
   onOpenMemorisation: () => void
+  /** Whether learned runs are ruled on the mushaf sheet. */
+  memorisationVisible: boolean
+  onToggleMemorisation: (visible: boolean) => void
 }
 
-let { open, visible, onClose, onOpen, onOpenOfflineAudio, onOpenMemorisation }: Props = $props()
+let {
+  open,
+  visible,
+  onClose,
+  onOpen,
+  onOpenOfflineAudio,
+  onOpenMemorisation,
+  memorisationVisible,
+  onToggleMemorisation,
+}: Props = $props()
 </script>
 
 <header
@@ -77,6 +89,33 @@ let { open, visible, onClose, onOpen, onOpenOfflineAudio, onOpenMemorisation }: 
         <svg class="shrink-0 text-ink-muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m9 6 6 6-6 6"></path>
         </svg>
+      </button>
+
+      <button
+        type="button"
+        class="flex w-full items-center gap-3 rounded-2xl border border-hairline bg-bg px-3 py-3 text-left shadow-sm transition hover:border-accent/30 hover:bg-accent-soft"
+        role="switch"
+        aria-checked={memorisationVisible}
+        onclick={() => onToggleMemorisation(!memorisationVisible)}
+      >
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-sm font-medium">Show learned marks</span>
+          <span class="block text-xs text-ink-muted">Rule memorised passages on the page</span>
+        </span>
+        <span
+          class="relative h-6 w-10 shrink-0 rounded-full transition-colors {memorisationVisible ? 'bg-accent' : 'bg-hairline'}"
+          aria-hidden="true"
+        >
+          <span
+            class="absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-surface shadow transition-transform {memorisationVisible ? 'translate-x-4' : ''}"
+          ></span>
+        </span>
       </button>
     </div>
   {/if}

@@ -398,6 +398,8 @@ function changeTheme(): void {
       }}
       onOpenOfflineAudio={() => openDialog("audio")}
       onOpenMemorisation={() => openDialog("memorisation")}
+      memorisationVisible={memorisation.show}
+      onToggleMemorisation={(visible) => memorisation.setShow(visible)}
     />
   </div>
 
@@ -434,7 +436,7 @@ function changeTheme(): void {
               {ledger}
               bookmarkedKeys={readerBookmarks.saved}
               bookmarkedWordRanges={readerBookmarks.wordRanges}
-              memorisationRanges={memorisation.marks}
+              memorisationRanges={memorisation.visibleMarks}
               onSelect={select}
             />
           </div>

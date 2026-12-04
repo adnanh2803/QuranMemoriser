@@ -67,3 +67,29 @@ test("keeps learned runs after a reload", async ({ page }) => {
   await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
   await expect(page.locator(".m-memorisation-rule").first()).toBeVisible()
 })
+
+test("hides the learned marks from the reader menu and remembers it", async ({ page }) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+  await markFirstAyah(page)
+  await expect(page.locator(".m-memorisation-rule").first()).toBeVisible()
+
+  await revealControls(page)
+  await page.getByRole("button", { name: "Show controls" }).click()
+  const toggle = page.getByRole("switch", { name: /Show learned marks/ })
+  await expect(toggle).toHaveAttribute("aria-checked", "true")
+  await toggle.click()
+  await expect(toggle).toHaveAttribute("aria-checked", "false")
+  await page.getByRole("button", { name: "Close menu" }).click()
+  await expect(page.locator(".m-memorisation-rule")).toHaveCount(0)
+
+  await page.reload({ waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+  await expect(page.locator(".m-memorisation-rule")).toHaveCount(0)
+
+  await revealControls(page)
+  await page.getByRole("button", { name: "Show controls" }).click()
+  await page.getByRole("switch", { name: /Show learned marks/ }).click()
+  await page.getByRole("button", { name: "Close menu" }).click()
+  await expect(page.locator(".m-memorisation-rule").first()).toBeVisible()
+})

@@ -7,9 +7,14 @@ import {
 import type { WordLedger } from "../data/word-ledger"
 import { computeCoverage, type CoverageReport, verseWordCounts } from "./memorisation-coverage"
 
+/** Whether the learned rules are drawn on the sheet; a reader preference. */
+const SHOW_KEY = "qm.showMemorisation"
+
 /** Learned runs and the coverage they add up to, for the reader. */
 export class ReaderMemorisation {
   marks = $state<MemorisationMark[]>([])
+  /** Marks are shown unless the reader has turned them off. */
+  show = $state(localStorage.getItem(SHOW_KEY) !== "false")
 
   // The word grid only changes when the reader's surah index or word ledger is
   // replaced, so it is kept outside the reactive graph and rebuilt on identity.
@@ -26,6 +31,17 @@ export class ReaderMemorisation {
     } catch (error) {
       return error instanceof Error ? error.message : String(error)
     }
+  }
+
+  /** The marks to paint, or none while the reader has hidden them. */
+  get visibleMarks(): MemorisationMark[] {
+    return this.show ? this.marks : []
+  }
+
+  /** Hide or show the painted marks; one preference per device. */
+  setShow(show: boolean): void {
+    this.show = show
+    localStorage.setItem(SHOW_KEY, String(show))
   }
 
   has(mark: SelectionRun): boolean {

@@ -42,7 +42,8 @@ For every user-visible behavior, add an E2E test. Current flows include:
 - Opening-folio centring
 - Device fit (mobile, tablet, desktop)
 - Audio download and offline playback
-- Memorisation marks, sheet rules, surah percentages and the progress panel
+- Memorisation marks, sheet rules, surah percentages, the progress panel and the
+  marks visibility toggle
 
 Use `test.use({ serviceWorkers: "block" })` to prove Cache API fallback. Test
 only controls that exist in the app: when a UI control is removed, remove its
