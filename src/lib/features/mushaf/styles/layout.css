@@ -21,6 +21,22 @@
   padding: 0;
 }
 
+/* A page zoomed above the print's fitted size is larger than the stage, so it
+   is laid out in flow: the stage then pans both ways, and the reader drags the
+   page rather than swiping to another one. */
+.page-stage:has(.page-slide--zoomed) {
+  overflow: auto;
+  touch-action: pan-x pan-y;
+}
+
+.page-slide--zoomed {
+  position: relative;
+  inset: auto;
+  min-height: 100%;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
 .sheet {
   /* A slightly tighter measure gives a bit more type without breaking the fit. */
   /* Lower factor = bigger glyphs, tighter word spacing. The runtime model uses

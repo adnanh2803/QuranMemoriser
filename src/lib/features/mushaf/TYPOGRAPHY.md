@@ -56,6 +56,8 @@ export interface SheetTypography {
   wordGapEm: number
   /** Page mode: justify the measure, or centre every line. */
   align: "justify" | "center"
+  /** The fitted print size, scaled; above 1 the page is dragged to be read. */
+  sizeScale: number
 }
 
 export const DEFAULT_TYPOGRAPHY: Readonly<SheetTypography>
@@ -63,6 +65,7 @@ export function parseTypography(raw: string | null): SheetTypography // clamp + 
 export function normalizeTypography(value: SheetTypography): SheetTypography
 export function clampLineRatio(value: number): number
 export function clampWordGap(value: number): number
+export function clampSizeScale(value: number): number
 export function loadTypography(): SheetTypography
 export function saveTypography(value: SheetTypography): void
 export function typographyStyle(value: SheetTypography): string
@@ -71,7 +74,9 @@ export function typographyStyle(value: SheetTypography): string
 Persistence: one `qm.typography` JSON key, validated and clamped on load, the
 same way `qm.theme` is handled. Values are clamped at the boundary, so a
 hand-edited localStorage entry cannot break layout. `typographyStyle()` writes
-the two CSS variables the sheet reads.
+the CSS variables the sheet reads, plus a `zoom` once the text is enlarged.
+The size is stepped from the reader menu; above the fitted size the slide is
+laid out in flow and the stage pans, so printed line widths never break.
 
 Ranges:
 

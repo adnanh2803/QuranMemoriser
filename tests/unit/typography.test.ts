@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest"
 import {
   clampLineRatio,
+  clampSizeScale,
   clampWordGap,
   DEFAULT_TYPOGRAPHY,
   loadTypography,
   MAX_LINE_RATIO,
+  MAX_SIZE_SCALE,
   MAX_WORD_GAP_EM,
   MIN_LINE_RATIO,
+  MIN_SIZE_SCALE,
   parseTypography,
   saveTypography,
   TYPOGRAPHY_KEY,
@@ -60,27 +63,54 @@ describe("clampWordGap", () => {
 
 describe("typography storage", () => {
   it("round-trips through localStorage", () => {
-    saveTypography({ lineRatio: 1.7, wordGapEm: 0.2, align: "center" })
-    expect(loadTypography()).toEqual({ lineRatio: 1.7, wordGapEm: 0.2, align: "center" })
+    saveTypography({ lineRatio: 1.7, wordGapEm: 0.2, align: "center", sizeScale: 1.3 })
+    expect(loadTypography()).toEqual({
+      lineRatio: 1.7,
+      wordGapEm: 0.2,
+      align: "center",
+      sizeScale: 1.3,
+    })
   })
 
   it("does not trust a hand-edited key", () => {
-    localStorage.setItem(TYPOGRAPHY_KEY, '{"lineRatio":9,"wordGapEm":9,"align":"x"}')
+    localStorage.setItem(TYPOGRAPHY_KEY, '{"lineRatio":9,"wordGapEm":9,"align":"x","sizeScale":9}')
     expect(loadTypography()).toEqual({
       lineRatio: MAX_LINE_RATIO,
       wordGapEm: MAX_WORD_GAP_EM,
       align: "justify",
+      sizeScale: MAX_SIZE_SCALE,
     })
+  })
+
+  it("reads a page saved before text sizes existed as the fitted size", () => {
+    localStorage.setItem(TYPOGRAPHY_KEY, '{"lineRatio":1.8,"wordGapEm":0.2,"align":"justify"}')
+    expect(loadTypography().sizeScale).toBe(1)
   })
 })
 
 describe("typographyStyle", () => {
   it("writes the alignment and gap the sheet reads", () => {
-    expect(typographyStyle({ lineRatio: null, wordGapEm: 0.3, align: "justify" })).toBe(
-      "--m-line-justify:space-between;--m-word-gap:0.3em;",
-    )
-    expect(typographyStyle({ lineRatio: 1.6, wordGapEm: 0, align: "center" })).toBe(
+    const fitted = { lineRatio: 1.6, wordGapEm: 0.3, align: "justify", sizeScale: 1 } as const
+    expect(typographyStyle(fitted)).toBe("--m-line-justify:space-between;--m-word-gap:0.3em;")
+    expect(typographyStyle({ ...fitted, align: "center", wordGapEm: 0 })).toBe(
       "--m-line-justify:center;--m-word-gap:0em;",
     )
+  })
+
+  it("scales the whole page only once it is enlarged", () => {
+    const base = { lineRatio: null, wordGapEm: 0, align: "justify", sizeScale: 1.4 } as const
+    expect(typographyStyle(base)).toContain("zoom:1.4;")
+  })
+})
+
+describe("clampSizeScale", () => {
+  it("keeps the text inside the reader's range", () => {
+    expect(clampSizeScale(0.2)).toBe(MIN_SIZE_SCALE)
+    expect(clampSizeScale(3)).toBe(MAX_SIZE_SCALE)
+  })
+
+  it("snaps to the panel's step", () => {
+    expect(clampSizeScale(1.24)).toBe(1.2)
+    expect(clampSizeScale(1.2000000000000002)).toBe(1.2)
   })
 })

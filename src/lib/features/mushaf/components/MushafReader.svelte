@@ -257,15 +257,13 @@ function turn(by: number): void {
 
 /** Swipes, arrow keys and the post-swipe tap guard, resolved in the model. */
 const gestures = createReaderGestures({
-  isList: () => listView,
+  isList: () => listView || typography.value.sizeScale > 1,
   reveal: () => controls.reveal(),
   touch: () => controls.touch(),
   turn: (by) => turn(by),
   showPage: (page) => showPage(page),
   pageCount: PAGE_COUNT,
 })
-
-/* ---- practice ------------------------------------------------------------ */
 
 /** Bring a reviewed range on screen; with recitation on, it also plays. */
 function focusMark(mark: MemorisationMark): void {
@@ -355,6 +353,7 @@ function changeTheme(): void {
     blocked={dialogOpen}
     surah={currentSurah}
     {sync}
+    {typography}
     {juz}
     {hizb}
     {menuOpen}
@@ -398,6 +397,7 @@ function changeTheme(): void {
         {#key current}
           <div
             class="page-slide"
+            class:page-slide--zoomed={typography.value.sizeScale > 1}
             in:fly={{ x: turnDirection * 96, duration: 240 }}
             out:fly={{ x: -turnDirection * 96, duration: 240 }}
           >

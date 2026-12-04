@@ -17,6 +17,10 @@ export const LINE_RATIO_STEP = 0.05
 export const MAX_WORD_GAP_EM = 0.5
 export const WORD_GAP_STEP = 0.05
 
+export const MIN_SIZE_SCALE = 0.8
+export const MAX_SIZE_SCALE = 1.7
+export const SIZE_STEP = 0.1
+
 export type SheetAlign = "justify" | "center"
 
 export interface SheetTypography {
@@ -26,12 +30,18 @@ export interface SheetTypography {
   wordGapEm: number
   /** Justify the measure, or centre every printed line. */
   align: SheetAlign
+  /**
+   * The print's fitted size, scaled. One is the size the stage fits exactly;
+   * above it the page is larger than the screen and is dragged to be read.
+   */
+  sizeScale: number
 }
 
 export const DEFAULT_TYPOGRAPHY: Readonly<SheetTypography> = Object.freeze({
   lineRatio: null,
   wordGapEm: 0,
   align: "justify",
+  sizeScale: 1,
 })
 
 function clamp(value: number, min: number, max: number): number {
@@ -51,14 +61,20 @@ export function clampWordGap(value: number): number {
   return snap(clamp(value, 0, MAX_WORD_GAP_EM), WORD_GAP_STEP)
 }
 
+export function clampSizeScale(value: number): number {
+  return snap(clamp(value, MIN_SIZE_SCALE, MAX_SIZE_SCALE), SIZE_STEP)
+}
+
 /** A full setting with every value inside its range. */
 export function normalizeTypography(value: SheetTypography): SheetTypography {
   const ratio = value.lineRatio
   const gap = value.wordGapEm
+  const scale = value.sizeScale
   return {
     lineRatio: ratio === null || !Number.isFinite(ratio) ? null : clampLineRatio(ratio),
     wordGapEm: Number.isFinite(gap) ? clampWordGap(gap) : 0,
     align: value.align === "center" ? "center" : "justify",
+    sizeScale: Number.isFinite(scale) ? clampSizeScale(scale) : 1,
   }
 }
 
@@ -79,10 +95,12 @@ export function parseTypography(raw: string | null): SheetTypography {
   const record = parsed as Record<string, unknown>
   const ratio = record.lineRatio
   const gap = record.wordGapEm
+  const scale = record.sizeScale
   return normalizeTypography({
     lineRatio: typeof ratio === "number" && Number.isFinite(ratio) ? ratio : null,
     wordGapEm: typeof gap === "number" && Number.isFinite(gap) ? gap : 0,
     align: record.align === "center" ? "center" : "justify",
+    sizeScale: typeof scale === "number" && Number.isFinite(scale) ? scale : 1,
   })
 }
 
@@ -96,8 +114,14 @@ export function saveTypography(value: SheetTypography): void {
   localStorage.setItem(TYPOGRAPHY_KEY, serializeTypography(value))
 }
 
-/** Inline variables the sheet reads: alignment and the inter-word gap. */
+/**
+ * Inline values the sheet reads: alignment, the inter-word gap, and the zoom.
+ *
+ * The zoom scales the whole printed page — its measure included — so the lines
+ * keep their printed widths and the reader drags a page that no longer fits.
+ */
 export function typographyStyle(value: SheetTypography): string {
   const justify = value.align === "center" ? "center" : "space-between"
-  return `--m-line-justify:${justify};--m-word-gap:${value.wordGapEm}em;`
+  const zoom = value.sizeScale === 1 ? "" : `zoom:${value.sizeScale};`
+  return `--m-line-justify:${justify};--m-word-gap:${value.wordGapEm}em;${zoom}`
 }

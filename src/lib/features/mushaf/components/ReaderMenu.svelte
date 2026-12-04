@@ -1,12 +1,16 @@
 <script lang="ts">
 import type { SyncEngine } from "../../sync/model/sync.svelte"
 import SyncPanel from "../../sync/components/SyncPanel.svelte"
+import type { ReaderTypography } from "../model/reader-typography.svelte"
+import { MAX_SIZE_SCALE, MIN_SIZE_SCALE } from "../model/typography"
 
 interface Props {
   open: boolean
   visible: boolean
   /** The account and sync engine, for the panel at the bottom of the menu. */
   sync: SyncEngine
+  /** The reader's sheet typography, for the text size control. */
+  typography: ReaderTypography
   onClose: () => void
   onOpen: () => void
   onOpenOfflineAudio: () => void
@@ -23,6 +27,7 @@ let {
   open,
   visible,
   sync,
+  typography,
   onClose,
   onOpen,
   onOpenOfflineAudio,
@@ -60,6 +65,44 @@ let syncOpen = $state(false)
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 6 6 18M6 6l12 12"></path>
           </svg>
+        </button>
+      </div>
+
+      {/* The page is printed at one fixed size per stage; above it the page is
+          bigger than the screen and is dragged rather than swiped. */}
+      <div class="flex items-center gap-3 rounded-2xl border border-hairline bg-bg px-3 py-2.5">
+        <span class="min-w-0 flex-1">
+          <span class="block text-sm font-medium">Mushaf text size</span>
+          <span class="block text-xs text-ink-muted">
+            {typography.sizeScale > 1 ? "Drag the page to move around it" : "Fitted to the screen"}
+          </span>
+        </span>
+        <button
+          type="button"
+          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-muted transition hover:bg-accent-soft hover:text-accent disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onclick={() => typography.decreaseSize()}
+          disabled={typography.sizeScale <= MIN_SIZE_SCALE}
+          aria-label="Smaller mushaf text"
+        >
+          −
+        </button>
+        <button
+          type="button"
+          class="w-12 shrink-0 text-center text-xs font-semibold tabular-nums text-ink"
+          onclick={() => typography.resetSize()}
+          aria-label="Reset mushaf text size to fit the screen"
+          title="Back to the size that fits the screen"
+        >
+          {Math.round(typography.sizeScale * 100)}%
+        </button>
+        <button
+          type="button"
+          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-muted transition hover:bg-accent-soft hover:text-accent disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onclick={() => typography.increaseSize()}
+          disabled={typography.sizeScale >= MAX_SIZE_SCALE}
+          aria-label="Larger mushaf text"
+        >
+          +
         </button>
       </div>
 

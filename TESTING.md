@@ -48,6 +48,8 @@ For every user-visible behavior, add an E2E test. Current flows include:
   grading, streak and day log
 - Recording your own recitation during a review, with a fake microphone port
   (the real one needs a permission prompt, so unit tests never ask for it)
+- Text size: the fitted page is unchanged at 100%, and above it the page is
+  dragged rather than swiped (add the enlarged-page case with the control)
 - Account and sync: no E2E unless a test project is configured, since signing in
   goes through an email or Google; `tests/unit/sync-progress.test.ts` covers the
   exchange itself with plain objects, and a `fetch` stand-in would cover the REST

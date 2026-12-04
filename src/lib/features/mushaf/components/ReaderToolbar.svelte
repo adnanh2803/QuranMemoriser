@@ -6,6 +6,7 @@
 <script lang="ts">
 import type { SurahSummary } from "../../../domain/schemas"
 import type { SyncEngine } from "../../sync/model/sync.svelte"
+import type { ReaderTypography } from "../model/reader-typography.svelte"
 import ReaderMenu from "./ReaderMenu.svelte"
 
 interface Props {
@@ -17,6 +18,8 @@ interface Props {
   surah: SurahSummary | null
   /** The account and sync engine, for the menu's panel. */
   sync: SyncEngine
+  /** The reader's sheet typography, for the menu's size control. */
+  typography: ReaderTypography
   juz: number | null
   hizb: number | null
   menuOpen: boolean
@@ -39,6 +42,7 @@ let {
   blocked,
   surah,
   sync,
+  typography,
   juz,
   hizb,
   menuOpen,
@@ -144,6 +148,7 @@ let {
     open={menuOpen}
     visible={visible && !blocked}
     {sync}
+    {typography}
     onClose={onCloseMenu}
     onOpen={onOpenMenu}
     onOpenOfflineAudio={onOpenOfflineAudio}

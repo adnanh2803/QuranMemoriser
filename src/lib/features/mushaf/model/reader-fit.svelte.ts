@@ -55,5 +55,23 @@ export function createReaderFit(sources: FitSources): ReaderFit {
   const lineRatio = $derived(fitState?.lineRatio ?? DEFAULT_LINE_RATIO)
   const fontSize = $derived(fitState?.fontSize ?? null)
   const decalScale = $derived(fitState?.decalScale ?? 1)
-  return { fitBody, centreBelow, lineRatio, fontSize, decalScale }
+  // The numbers are read through getters: a returned plain object would capture
+  // them once, and a resize or a typography change would never reach the sheet.
+  return {
+    get fitBody() {
+      return fitBody
+    },
+    get centreBelow() {
+      return centreBelow
+    },
+    get lineRatio() {
+      return lineRatio
+    },
+    get fontSize() {
+      return fontSize
+    },
+    get decalScale() {
+      return decalScale
+    },
+  }
 }

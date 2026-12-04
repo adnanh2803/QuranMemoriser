@@ -16,7 +16,9 @@ Progress can cross devices: connect your own Supabase project, sign in with a
 magic link or Google, and bookmarks, learned ranges with their review dates, the
 plan and your own recitations are exchanged with your other devices. Reading and
 selection keep working offline; nothing is uploaded while signed out.
-The Mushaf view shows one page at a time with swipe-to-turn navigation.
+The Mushaf view shows one page at a time with swipe-to-turn navigation, and the
+text can be enlarged from the reader menu: above the size that fits the screen
+the page is dragged around itself, so the printed lines keep their widths.
 Translation overlays and audio are not included in v1.
 
 ## Development
