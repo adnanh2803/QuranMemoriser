@@ -36,6 +36,21 @@ export class SupabaseRest {
     return `${this.settings.url}/auth/v1/authorize?${query.toString()}`
   }
 
+  /**
+   * The sign-in providers the project has enabled, from its public settings.
+   *
+   * Asking first keeps a button for a provider that was never enabled in the
+   * dashboard from sending the reader to the endpoint's raw JSON error.
+   */
+  async providers(): Promise<{ google: boolean } | null> {
+    const response = await this.request(`${this.settings.url}/auth/v1/settings`, {
+      headers: this.headers(),
+    })
+    if (!response.ok) return null
+    const body = (await response.json()) as { external?: Record<string, boolean> }
+    return { google: body.external?.google === true }
+  }
+
   /** Read the tokens a sign-in redirect left in the URL's hash, if any. */
   async sessionFromHash(hash: string): Promise<SyncSession | null> {
     const params = new URLSearchParams(hash.replace(/^#/, ""))

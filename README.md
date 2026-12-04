@@ -72,8 +72,15 @@ row-level security keeps each reader's rows to themselves. Set the project once:
    security, and a private `recordings` bucket).
 2. Under Authentication → URL Configuration, set the Site URL to this app's URL and
    add `http://localhost:5173` as a redirect URL for local development, so a
-   magic link returns to the app.
-3. Build with the project's URL and its **anon public** key, so readers only ever
+   magic link returns to the app. The email provider is on by default; raise its
+   rate limit with your own SMTP settings for regular use.
+3. Google is optional and off by default. To offer it, create an OAuth client at
+   Google Cloud Console → APIs & Services → Credentials → OAuth client ID → Web
+   application, with `https://<your-project>.supabase.co/auth/v1/callback` as an
+   authorized redirect URI, then paste its client ID and secret into Supabase under
+   Authentication → Sign In / Providers → Google and enable it. The panel only
+   shows the Google button once the project reports it enabled.
+4. Build with the project's URL and its **anon public** key, so readers only ever
    see a sign-in: add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to the
    site's build environment (Cloudflare: Workers & Pages → this app → Settings →
    Build → Variables and secrets), then redeploy. The anon key is the public one

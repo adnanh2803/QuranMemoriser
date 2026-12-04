@@ -170,9 +170,16 @@ function disconnect(): void {
           >
             Email me a magic link
           </button>
-          <button type="button" class={quietClass} disabled={busy} onclick={google}>
-            Sign in with Google
-          </button>
+          {#if auth.googleEnabled === true}
+            <button type="button" class={quietClass} disabled={busy} onclick={google}>
+              Sign in with Google
+            </button>
+          {:else if auth.googleEnabled === false}
+            <p class="text-[11px] leading-relaxed text-ink-muted">
+              Google is turned off for this project; enable it under
+              Authentication → Providers in Supabase, or use the magic link above.
+            </p>
+          {/if}
           {#if linkSent}
             <p class="text-xs text-accent" role="status">
               Check your email — the link signs this device in.

@@ -19,6 +19,8 @@ export class AuthEngine {
   busy = $state(false)
   /** Whether a project has been connected on this device. */
   configured = $state(false)
+  /** Whether the project enabled Google, or null until that is known. */
+  googleEnabled = $state<boolean | null>(null)
   /** Called once a session exists, so the first sync can follow a sign-in. */
   onSignedIn: () => void = () => {}
 
@@ -55,6 +57,7 @@ export class AuthEngine {
     }
     this.configured = true
     this.client = new SupabaseRest(settings)
+    void this.loadProviders()
     if (await this.finishRedirect()) return
     const saved = this.sessions.load()
     if (saved !== null) this.session = (await this.refreshIfNeeded(saved)) ?? saved
@@ -67,6 +70,7 @@ export class AuthEngine {
     try {
       this.client = new SupabaseRest(this.settings.save(url, anonKey))
       this.configured = true
+      void this.loadProviders()
       await this.finishRedirect()
     } catch (error) {
       this.error = messageOf(error)
@@ -82,6 +86,7 @@ export class AuthEngine {
     this.session = null
     this.client = null
     this.configured = false
+    this.googleEnabled = null
   }
 
   /** Send a magic link to the address; the link returns here signed in. */
@@ -135,8 +140,19 @@ export class AuthEngine {
     return fresh.accessToken
   }
 
-  private async refreshIfNeeded(session: SyncSession): Promise<SyncSession | null> {
-    if (session.expiresAt > Date.now() + 60_000) return null
+  /** Ask the project which providers it enabled, so no button goes nowhere. */
+  private async loadProviders(): Promise<void> {
+    const client = this.client
+    if (client === null) return
+    try {
+      const providers = await client.providers()
+      this.googleEnabled = providers?.google ?? null
+    } catch {
+      this.googleEnabled = null
+    }
+  }
+
+  private async refreshIfNeeded(session: SyncSession): Promise<SyncSession | null> {    if (session.expiresAt > Date.now() + 60_000) return null
     const client = this.client
     if (client === null) return null
     try {
