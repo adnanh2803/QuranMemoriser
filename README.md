@@ -4,6 +4,10 @@ Offline-first Madani Mushaf reader with QCF v1 page-font rendering, verse
 selection, search, surah/juz/page navigation, a virtualized ayah list, local
 bookmarks, and a memorisation tracker that rules learned passages on the page
 and reports coverage per surah; the rules can be hidden from the reader menu.
+A daily plan proposes the next ayat of the surah you are memorising, lists the
+learned ranges due for review, and runs a review sitting on the page itself:
+the range's words are veiled until you recall them, then graded "Still
+learning" or "Solid". Entries are local, with a streak and a day log.
 The Mushaf view shows one page at a time with swipe-to-turn navigation.
 Translation overlays and audio are not included in v1.
 

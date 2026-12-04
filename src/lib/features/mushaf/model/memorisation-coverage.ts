@@ -6,6 +6,10 @@
  * slot count. Marks are turned into global word ordinals and merged into a
  * union before they are measured, so an overlapping mark never counts twice and
  * a percentage is always words learned over words printed.
+ *
+ * The word grid and the merged union are exported: the daily plan asks the same
+ * questions about the same ordinals (is this verse fully learned, where does it
+ * stop), and two ways of counting words would drift apart.
  */
 import { type SurahSummary, type VerseKey, verseKey, type WordRef } from "../../../domain/schemas"
 import type { MemorisationMark } from "../data/memorisation-repository"
@@ -27,9 +31,21 @@ export interface CoverageReport {
 }
 
 /** A run of global word ordinals, both ends inclusive. */
-interface WordInterval {
+export interface WordInterval {
   start: number
   end: number
+}
+
+/** Where every printed word sits, in mushaf order. */
+export interface WordGrid {
+  /** Index of each surah's first verse, by surah number minus one. */
+  verseStart: number[]
+  /** Global ordinal of each verse's first word, by verse index. */
+  wordsBefore: number[]
+  /** Printed words of each verse, by verse index. */
+  wordsPerVerse: readonly number[]
+  /** Printed words in the whole measured Qur'an. */
+  total: number
 }
 
 function coverageOf(memorised: number, total: number): Coverage {
@@ -61,15 +77,56 @@ export function verseWordCounts(
   return counts
 }
 
-/** The union of the marks as word-ordinal intervals, in ascending order. */
-function markIntervals(
+/** Lay the verses out in word ordinal space. */
+export function wordGrid(
+  surahs: readonly SurahSummary[],
+  wordsPerVerse: readonly number[],
+): WordGrid {
+  const verseStart: number[] = []
+  const wordsBefore: number[] = []
+  let verseIndex = 0
+  let wordIndex = 0
+  for (const summary of surahs) {
+    verseStart.push(verseIndex)
+    for (let ayah = 0; ayah < summary.verseCount; ayah += 1) {
+      wordsBefore.push(wordIndex)
+      wordIndex += Math.max(0, wordsPerVerse[verseIndex] ?? 0)
+      verseIndex += 1
+    }
+  }
+  return { verseStart, wordsBefore, wordsPerVerse, total: wordIndex }
+}
+
+/**
+ * The ordinal a printed slot sits at, or null when it cannot be placed.
+ * Words past the verse's last word clamp to it, so a run ending on the
+ * medallion covers the whole verse.
+ */
+export function ordinalOf(
+  grid: WordGrid,
+  surahs: readonly SurahSummary[],
+  ref: WordRef,
+): number | null {
+  const summary = surahs[ref.surah - 1]
+  const first = grid.verseStart[ref.surah - 1]
+  if (summary === undefined || first === undefined || summary.surah !== ref.surah) return null
+  const verse = first + ref.ayah - 1
+  const count = Math.max(0, grid.wordsPerVerse[verse] ?? 0)
+  const base = grid.wordsBefore[verse]
+  if (count === 0 || base === undefined) return null
+  return base + Math.min(Math.max(ref.word, 1), count) - 1
+}
+
+/** The union of the marks as word ordinals, in ascending order. */
+export function wordUnion(
+  grid: WordGrid,
+  surahs: readonly SurahSummary[],
   marks: readonly MemorisationMark[],
-  ordinalOf: (ref: WordRef) => number | null,
 ): WordInterval[] {
   const intervals: WordInterval[] = []
   for (const mark of marks) {
-    const start = ordinalOf(mark.start)
-    const end = ordinalOf(mark.end)
+    const start = ordinalOf(grid, surahs, mark.start)
+    const end = ordinalOf(grid, surahs, mark.end)
     if (start === null || end === null) continue
     intervals.push({ start: Math.min(start, end), end: Math.max(start, end) })
   }
@@ -88,7 +145,11 @@ function markIntervals(
 }
 
 /** How many words of one span the union covers. */
-function coveredWords(union: readonly WordInterval[], from: number, to: number): number {
+export function wordsCovered(
+  union: readonly WordInterval[],
+  from: number,
+  to: number,
+): number {
   let covered = 0
   for (const interval of union) {
     if (interval.end < from) continue
@@ -96,6 +157,14 @@ function coveredWords(union: readonly WordInterval[], from: number, to: number):
     covered += Math.min(interval.end, to) - Math.max(interval.start, from) + 1
   }
   return covered
+}
+
+/** Whether every printed word of one verse sits inside the union. */
+export function verseCovered(grid: WordGrid, union: readonly WordInterval[], verse: number): boolean {
+  const count = Math.max(0, grid.wordsPerVerse[verse] ?? 0)
+  const from = grid.wordsBefore[verse]
+  if (count === 0 || from === undefined) return false
+  return wordsCovered(union, from, from + count - 1) === count
 }
 
 /**
@@ -110,44 +179,21 @@ export function computeCoverage(
   wordsPerVerse: readonly number[],
   marks: readonly MemorisationMark[],
 ): CoverageReport {
-  const verseStart: number[] = []
-  const wordsBefore: number[] = []
-  let verseIndex = 0
-  let wordIndex = 0
-  for (const summary of surahs) {
-    verseStart.push(verseIndex)
-    for (let ayah = 0; ayah < summary.verseCount; ayah += 1) {
-      wordsBefore.push(wordIndex)
-      wordIndex += Math.max(0, wordsPerVerse[verseIndex] ?? 0)
-      verseIndex += 1
-    }
-  }
-
-  const ordinalOf = (ref: WordRef): number | null => {
-    const summary = surahs[ref.surah - 1]
-    const first = verseStart[ref.surah - 1]
-    if (summary === undefined || first === undefined || summary.surah !== ref.surah) return null
-    const verse = first + ref.ayah - 1
-    const count = Math.max(0, wordsPerVerse[verse] ?? 0)
-    const base = wordsBefore[verse]
-    if (count === 0 || base === undefined) return null
-    return base + Math.min(Math.max(ref.word, 1), count) - 1
-  }
-
-  const union = markIntervals(marks, ordinalOf)
+  const grid = wordGrid(surahs, wordsPerVerse)
+  const union = wordUnion(grid, surahs, marks)
   const bySurah = new Map<number, Coverage>()
   let memorisedAll = 0
   let wordsAll = 0
   for (const [index, summary] of surahs.entries()) {
-    const first = verseStart[index] ?? 0
+    const first = grid.verseStart[index] ?? 0
     const last = first + summary.verseCount - 1
     let total = 0
     for (let verse = first; verse <= last; verse += 1) {
-      total += Math.max(0, wordsPerVerse[verse] ?? 0)
+      total += Math.max(0, grid.wordsPerVerse[verse] ?? 0)
     }
     if (total === 0) continue
-    const from = wordsBefore[first] ?? 0
-    const memorised = coveredWords(union, from, from + total - 1)
+    const from = grid.wordsBefore[first] ?? 0
+    const memorised = wordsCovered(union, from, from + total - 1)
     bySurah.set(summary.surah, coverageOf(memorised, total))
     memorisedAll += memorised
     wordsAll += total

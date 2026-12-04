@@ -1,0 +1,18 @@
+/* Review veil: while a learned range is being recalled, its words keep the
+   printed width and place they occupy — the page never reflows — but no ink
+   shows until the reader reveals them. Each word carries its own soft bar, so a
+   run reads as a redacted stretch of the line rather than a missing one. */
+.m-word.m-veiled {
+  color: transparent;
+  background: color-mix(in srgb, var(--ink) 13%, transparent);
+  border-radius: 0.14em;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+/* The verse-end medallion stays visible under the veil: it marks where a verse
+   ends without spelling out a single letter of it. */
+.m-word.m-veiled.m-end {
+  background: none;
+}

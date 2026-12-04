@@ -320,6 +320,24 @@ export class ClearSelection implements SelectionCommand {
   }
 }
 
+/** Select a whole run at once — how the plan hands over a proposed portion. */
+export class SelectRun implements SelectionCommand {
+  readonly name = "select-run"
+
+  constructor(private readonly run: SelectionRun) {}
+
+  execute(engine: SelectionEngine, context: CommandContext): void {
+    applyRunSpan(
+      {
+        start: minWordRef(this.run.start, this.run.end),
+        end: maxWordRef(this.run.start, this.run.end),
+      },
+      engine,
+      context,
+    )
+  }
+}
+
 /** Run a command against the engine, guarding against a missing context. */
 export function dispatchSelection(
   engine: SelectionEngine,

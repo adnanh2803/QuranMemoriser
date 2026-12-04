@@ -12,7 +12,7 @@ export interface AudioTrack {
 
 /** What a playlist was started from, shown under the current ayah. */
 export interface AudioSource {
-  kind: "selection" | "surah" | "juz"
+  kind: "selection" | "review" | "surah" | "juz"
   label: string
 }
 

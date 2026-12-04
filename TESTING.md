@@ -44,6 +44,8 @@ For every user-visible behavior, add an E2E test. Current flows include:
 - Audio download and offline playback
 - Memorisation marks, sheet rules, surah percentages, the progress panel and the
   marks visibility toggle
+- The daily plan: proposed portion, due reviews, the veiled review sitting,
+  grading, streak and day log
 
 Use `test.use({ serviceWorkers: "block" })` to prove Cache API fallback. Test
 only controls that exist in the app: when a UI control is removed, remove its

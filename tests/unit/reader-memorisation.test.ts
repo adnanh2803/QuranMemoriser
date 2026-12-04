@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { SurahSummary } from "../../src/lib/domain/schemas"
+import type { SelectionRun, SurahSummary } from "../../src/lib/domain/schemas"
 import {
   type MemorisationMark,
   MemorisationRepository,
@@ -17,10 +17,14 @@ function createStorage(initial: Record<string, string> = {}): Pick<Storage, "get
   }
 }
 
-const RANGE: MemorisationMark = {
+const RUN: SelectionRun = {
   start: { surah: 1, ayah: 1, word: 1 },
   end: { surah: 1, ayah: 1, word: 5 },
 }
+const TODAY = "2026-12-03"
+const MARK: MemorisationMark = { ...RUN, status: "learning", learnedOn: TODAY, reviewedOn: null }
+/** A fixed clock, so a mark is always dated the same day. */
+const CLOCK = () => new Date(2026, 11, 3)
 
 const SURAHS: SurahSummary[] = [
   {
@@ -44,7 +48,7 @@ const LEDGER: WordLedger = {
 }
 
 function model(repository = new MemorisationRepository(createStorage())): ReaderMemorisation {
-  return new ReaderMemorisation(repository)
+  return new ReaderMemorisation(repository, CLOCK)
 }
 
 describe("ReaderMemorisation", () => {
@@ -56,27 +60,36 @@ describe("ReaderMemorisation", () => {
 
   it("loads the saved marks", () => {
     const repository = new MemorisationRepository(createStorage())
-    repository.add(RANGE)
+    repository.add(RUN, TODAY)
     const memorisation = model(repository)
     expect(memorisation.load()).toBeNull()
-    expect(memorisation.marks).toEqual([RANGE])
-    expect(memorisation.has(RANGE)).toBe(true)
+    expect(memorisation.marks).toEqual([MARK])
+    expect(memorisation.has(RUN)).toBe(true)
   })
 
   it("marks a run and derives its coverage", () => {
     const memorisation = model()
-    expect(memorisation.add(RANGE)).toBeNull()
-    expect(memorisation.marks).toEqual([RANGE])
+    expect(memorisation.add(RUN)).toBeNull()
+    expect(memorisation.marks).toEqual([MARK])
+    expect(memorisation.today).toBe(TODAY)
     const report = memorisation.report(SURAHS, LEDGER)
     expect(report?.overall.ratio).toBe(1)
   })
 
+  it("records a review on the run", () => {
+    const memorisation = model()
+    memorisation.add(RUN)
+    expect(memorisation.review(RUN, "solid")).toBeNull()
+    expect(memorisation.marks[0]?.status).toBe("solid")
+    expect(memorisation.marks[0]?.reviewedOn).toBe(TODAY)
+  })
+
   it("removes a mark it already has", () => {
     const memorisation = model()
-    memorisation.add(RANGE)
-    expect(memorisation.remove(RANGE)).toBeNull()
+    memorisation.add(RUN)
+    expect(memorisation.remove(RUN)).toBeNull()
     expect(memorisation.marks).toEqual([])
-    expect(memorisation.has(RANGE)).toBe(false)
+    expect(memorisation.has(RUN)).toBe(false)
   })
 
   it("returns an error message instead of throwing on corrupt storage", () => {
@@ -84,19 +97,19 @@ describe("ReaderMemorisation", () => {
     const memorisation = model(repository)
     expect(memorisation.load()).toBe("Saved memorisation marks are not valid JSON")
     expect(memorisation.marks).toEqual([])
-    expect(memorisation.add(RANGE)).toBe("Saved memorisation marks are not valid JSON")
+    expect(memorisation.add(RUN)).toBe("Saved memorisation marks are not valid JSON")
   })
 
   it("hides the painted marks without dropping them", () => {
     const memorisation = model()
-    memorisation.add(RANGE)
+    memorisation.add(RUN)
     expect(memorisation.show).toBe(true)
-    expect(memorisation.visibleMarks).toEqual([RANGE])
+    expect(memorisation.visibleMarks).toEqual([MARK])
 
     memorisation.setShow(false)
     expect(memorisation.visibleMarks).toEqual([])
-    expect(memorisation.marks).toEqual([RANGE])
-    expect(memorisation.has(RANGE)).toBe(true)
+    expect(memorisation.marks).toEqual([MARK])
+    expect(memorisation.has(RUN)).toBe(true)
     expect(memorisation.report(SURAHS, LEDGER)?.overall.ratio).toBe(1)
   })
 
@@ -107,8 +120,8 @@ describe("ReaderMemorisation", () => {
 
   it("starts hidden when the saved preference says so", () => {
     const storage = createStorage({ "qm.showMemorisation": "false" })
-    const memorisation = new ReaderMemorisation(new MemorisationRepository(storage))
-    memorisation.add(RANGE)
+    const memorisation = new ReaderMemorisation(new MemorisationRepository(storage), CLOCK)
+    memorisation.add(RUN)
     expect(memorisation.visibleMarks).toEqual([])
   })
 })

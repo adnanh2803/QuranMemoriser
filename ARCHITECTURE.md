@@ -55,7 +55,8 @@ A feature owns its UI, state, and data access. Cross-feature imports go through
   `SelectionCommand` implementations executed with a `CommandContext`; prefer
   this for new interactive behaviours over imperative component handlers.
 - **Engines** hold reactive state (`SelectionEngine`, `AudioPlayer`,
-  `ReaderBookmarks`, `UpdateNotice`). Keep them testable via injected ports.
+  `ReaderBookmarks`, `ReaderMemorisation`, `ReaderPlan`, `ReaderPractice`,
+  `UpdateNotice`). Keep them testable via injected ports.
 - **Memorisation** stores learned word ranges (`MemorisationRepository`) and
   measures them over the printed words in `model/memorisation-coverage.ts`;
   `ReaderMemorisation` owns the marks and the coverage read model. No scheduling

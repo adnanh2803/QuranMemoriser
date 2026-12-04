@@ -1,4 +1,5 @@
 import type { SurahSummary, VerseKey } from "../../../domain/schemas"
+import type { DailyPlan } from "./plan-portion"
 import type { SelectionRun } from "./selection.svelte"
 
 export function wordRangeLabel(range: SelectionRun): string {
@@ -32,4 +33,41 @@ export function wordRangeSurahs(surahs: readonly SurahSummary[], range: Selectio
 
 export function surahOfPage(surahs: readonly SurahSummary[], page: number): SurahSummary | null {
   return surahs.find((item) => page >= item.firstPage && page <= item.lastPage) ?? null
+}
+
+/** How many ayat a printed run touches, across surahs when it crosses one. */
+export function runVerseCount(surahs: readonly SurahSummary[], run: SelectionRun): number {
+  let count = 0
+  for (const summary of surahs) {
+    if (summary.surah < run.start.surah || summary.surah > run.end.surah) continue
+    const from = summary.surah === run.start.surah ? run.start.ayah : 1
+    const to = summary.surah === run.end.surah ? run.end.ayah : summary.verseCount
+    if (to >= from) count += to - from + 1
+  }
+  return count
+}
+
+/** "Al-Fatihah 1:7", or "Al-Baqarah 2:1–2:5", for a run in one or two surahs. */
+export function runVersesLabel(surahs: readonly SurahSummary[], run: SelectionRun): string {
+  const startName = surahNameOf(surahs, run.start.surah)
+  const start = `${run.start.surah}:${run.start.ayah}`
+  if (run.start.surah === run.end.surah) {
+    return run.start.ayah === run.end.ayah
+      ? `${startName} ${start}`
+      : `${startName} ${start}–${run.end.ayah}`
+  }
+  return `${startName} ${start} – ${surahNameOf(surahs, run.end.surah)} ${run.end.surah}:${run.end.ayah}`
+}
+
+/** One line for the menu: the streak, what is due, and what comes next. */
+export function planSummaryText(
+  plan: DailyPlan,
+  streak: number,
+  surahs: readonly SurahSummary[],
+): string {
+  const parts: string[] = []
+  if (streak > 1) parts.push(`${streak}-day streak`)
+  if (plan.due.length > 0) parts.push(`${plan.due.length} to review`)
+  if (plan.portion !== null) parts.push(`${runVersesLabel(surahs, plan.portion)} next`)
+  return parts.length === 0 ? "Set the surah you are memorising" : parts.join(" · ")
 }

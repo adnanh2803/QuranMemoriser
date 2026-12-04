@@ -12,7 +12,7 @@ import {
 import type { BookmarkRepository, WordRangeBookmark } from "../data/bookmark-repository"
 import type { CommandContext, MushafRepository } from "../data/mushaf-repository"
 import type { ReaderMemorisation } from "../model/reader-memorisation.svelte"
-import type { SelectionEngine } from "../model/selection.svelte"
+import type { SelectionEngine, SelectionRun } from "../model/selection.svelte"
 
 interface Props {
   selection: SelectionEngine
@@ -27,6 +27,8 @@ interface Props {
   onPlay: () => void
   onBookmarks: (keys: VerseKey[]) => void
   onWordBookmarks: (ranges: WordRangeBookmark[]) => void
+  /** A run was just marked learned, so the day's plan can count it. */
+  onLearned: (run: SelectionRun) => void
 }
 
 let {
@@ -39,6 +41,7 @@ let {
   onPlay,
   onBookmarks,
   onWordBookmarks,
+  onLearned,
 }: Props = $props()
 
 let copied = $state<string | null>(null)
@@ -176,6 +179,7 @@ function toggleLearned(): void {
     flash(error)
     return
   }
+  onLearned(current)
   const amount = selection.wholeVerses
     ? `${selection.verseCount} ${selection.verseCount === 1 ? "verse" : "verses"}`
     : `${selection.size} ${selection.size === 1 ? "word" : "words"}`

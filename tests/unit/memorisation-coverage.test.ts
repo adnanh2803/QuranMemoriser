@@ -34,6 +34,9 @@ function mark(
   return {
     start: { surah: startSurah, ayah: startAyah, word: startWord },
     end: { surah: endSurah, ayah: endAyah, word: endWord },
+    status: "learning",
+    learnedOn: null,
+    reviewedOn: null,
   }
 }
 

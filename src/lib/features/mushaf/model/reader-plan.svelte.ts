@@ -1,0 +1,115 @@
+import {
+  type PlanDay,
+  type PlanFile,
+  PlanRepository,
+  type PlanSettings,
+  DEFAULT_PLAN,
+} from "../data/plan-repository"
+import { localDate, streakOf } from "./plan-dates"
+
+/** The daily plan's settings and log, kept for the reader across reloads. */
+export class ReaderPlan {
+  settings = $state<PlanSettings>({
+    surah: DEFAULT_PLAN.surah,
+    dailyAyat: DEFAULT_PLAN.dailyAyat,
+    reviewCap: DEFAULT_PLAN.reviewCap,
+  })
+  log = $state<PlanDay[]>([])
+
+  /** Days with any activity; a streak is counted over these. */
+  private readonly activeDays = $derived(
+    this.log.filter((day) => day.learned + day.reviewed > 0).map((day) => day.date),
+  )
+  /** Consecutive active days ending today or yesterday. */
+  readonly streak = $derived(streakOf(this.activeDays, localDate(this.clock())))
+
+  constructor(
+    private readonly repository: PlanRepository,
+    private readonly clock: () => Date = () => new Date(),
+  ) {}
+
+  /** Today, as the log and the schedule date a day. */
+  get today(): string {
+    return localDate(this.clock())
+  }
+
+  /** The log's newest days, oldest first, for the panel's strip. */
+  get recentDays(): PlanDay[] {
+    return this.log.slice(-14)
+  }
+
+  load(): string | null {
+    try {
+      const file = this.repository.load()
+      this.settings = {
+        surah: file.surah,
+        dailyAyat: file.dailyAyat,
+        reviewCap: file.reviewCap,
+      }
+      this.log = file.log
+      return null
+    } catch (error) {
+      return messageOf(error)
+    }
+  }
+
+  setSurah(surah: number | null): string | null {
+    const value = surah === null ? null : Math.min(114, Math.max(1, Math.trunc(surah)))
+    return this.commit({ ...this.file(), surah: value })
+  }
+
+  setDailyAyat(ayat: number): string | null {
+    const value = Math.min(20, Math.max(1, Math.trunc(ayat)))
+    return this.commit({ ...this.file(), dailyAyat: value })
+  }
+
+  /** Count ayat learned into the log and persist it. */
+  noteLearned(verses: number): string | null {
+    if (verses <= 0) return null
+    try {
+      const file = this.repository.record(this.today, { learned: verses })
+      this.apply(file)
+      return null
+    } catch (error) {
+      return messageOf(error)
+    }
+  }
+
+  /** Count one reviewed range into the log and persist it. */
+  noteReviewed(count = 1): string | null {
+    if (count <= 0) return null
+    try {
+      const file = this.repository.record(this.today, { reviewed: count })
+      this.apply(file)
+      return null
+    } catch (error) {
+      return messageOf(error)
+    }
+  }
+
+  private file(): PlanFile {
+    return { ...this.settings, log: this.log }
+  }
+
+  private commit(next: PlanFile): string | null {
+    try {
+      this.apply(this.repository.save(next))
+      return null
+    } catch (error) {
+      return messageOf(error)
+    }
+  }
+
+  private apply(file: PlanFile): void {
+    this.settings = {
+      surah: file.surah,
+      dailyAyat: file.dailyAyat,
+      reviewCap: file.reviewCap,
+    }
+    this.log = file.log
+  }
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}

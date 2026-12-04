@@ -1,11 +1,13 @@
 import type { SelectionRun, SurahSummary, VerseKey } from "../../../domain/schemas"
 import {
+  type MarkStatus,
   type MemorisationMark,
   MemorisationRepository,
   memorisationMarkKey,
 } from "../data/memorisation-repository"
 import type { WordLedger } from "../data/word-ledger"
 import { computeCoverage, type CoverageReport, verseWordCounts } from "./memorisation-coverage"
+import { localDate } from "./plan-dates"
 
 /** Whether the learned rules are drawn on the sheet; a reader preference. */
 const SHOW_KEY = "qm.showMemorisation"
@@ -22,14 +24,22 @@ export class ReaderMemorisation {
   private cachedSurahs: readonly SurahSummary[] | null = null
   private cachedWords: number[] = []
 
-  constructor(private readonly repository: MemorisationRepository) {}
+  constructor(
+    private readonly repository: MemorisationRepository,
+    private readonly clock: () => Date = () => new Date(),
+  ) {}
+
+  /** Today, as the store and the plan date a mark. */
+  get today(): string {
+    return localDate(this.clock())
+  }
 
   load(): string | null {
     try {
       this.marks = this.repository.list()
       return null
     } catch (error) {
-      return error instanceof Error ? error.message : String(error)
+      return messageOf(error)
     }
   }
 
@@ -51,10 +61,10 @@ export class ReaderMemorisation {
 
   add(mark: SelectionRun): string | null {
     try {
-      this.marks = this.repository.add(mark)
+      this.marks = this.repository.add(mark, this.today)
       return null
     } catch (error) {
-      return error instanceof Error ? error.message : String(error)
+      return messageOf(error)
     }
   }
 
@@ -63,18 +73,39 @@ export class ReaderMemorisation {
       this.marks = this.repository.remove(mark)
       return null
     } catch (error) {
-      return error instanceof Error ? error.message : String(error)
+      return messageOf(error)
     }
   }
 
-  /** Coverage of the saved marks, or null until the word index has loaded. */
-  report(surahs: readonly SurahSummary[], ledger: WordLedger | null): CoverageReport | null {
+  /** Record one review: how settled the run is, and when it was seen. */
+  review(mark: SelectionRun, status: MarkStatus): string | null {
+    try {
+      this.marks = this.repository.review(mark, status, this.today)
+      return null
+    } catch (error) {
+      return messageOf(error)
+    }
+  }
+
+  /** Printed words per verse, or null until the surah index and ledger are in. */
+  wordsPerVerse(surahs: readonly SurahSummary[], ledger: WordLedger | null): number[] | null {
     if (ledger === null || surahs.length === 0) return null
     if (ledger !== this.cachedLedger || surahs !== this.cachedSurahs) {
       this.cachedLedger = ledger
       this.cachedSurahs = surahs
       this.cachedWords = verseWordCounts(surahs, (key: VerseKey) => ledger.verseWordCount(key))
     }
-    return computeCoverage(surahs, this.cachedWords, this.marks)
+    return this.cachedWords
   }
+
+  /** Coverage of the saved marks, or null until the word index has loaded. */
+  report(surahs: readonly SurahSummary[], ledger: WordLedger | null): CoverageReport | null {
+    const words = this.wordsPerVerse(surahs, ledger)
+    if (words === null) return null
+    return computeCoverage(surahs, words, this.marks)
+  }
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
 }

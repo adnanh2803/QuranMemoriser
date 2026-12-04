@@ -16,7 +16,12 @@ import type { MemorisationMark } from "../data/memorisation-repository"
 import type { WordIdentity } from "../data/mushaf-repository"
 import type { PageFontRegistry } from "../data/page-fonts"
 import type { WordLedger } from "../data/word-ledger"
-import type { RunCandidate, SelectionEngine, WordRef } from "../model/selection.svelte"
+import type {
+  RunCandidate,
+  SelectionEngine,
+  SelectionRun,
+  WordRef,
+} from "../model/selection.svelte"
 import { SheetRenderSession } from "../model/sheet-render"
 import { type SheetTypography, typographyStyle } from "../model/typography"
 import { isAyahEnd, isPendingRef, refInRanges, startsRun } from "../model/word-decorations"
@@ -46,6 +51,8 @@ interface Props {
   bookmarkedWordRanges: WordRangeBookmark[]
   /** Learned runs, ruled under the words in their own layer. */
   memorisationRanges: MemorisationMark[]
+  /** The range under review, hidden behind a veil until it is revealed. */
+  veiledRun: SelectionRun | null
   onSelect: (candidate: RunCandidate, extend: boolean) => void
 }
 
@@ -65,6 +72,7 @@ let {
   bookmarkedKeys,
   bookmarkedWordRanges,
   memorisationRanges,
+  veiledRun,
   onSelect,
 }: Props = $props()
 const bookmarkedSet = $derived(new Set(bookmarkedKeys))
@@ -239,6 +247,8 @@ const isWordBookmarked = (word: MushafWord): boolean =>
   refInRanges(wordRef(word), bookmarkedWordRanges)
 const isMemorised = (word: MushafWord): boolean =>
   refInRanges(wordRef(word), memorisationRanges)
+const isVeiled = (word: MushafWord): boolean =>
+  veiledRun !== null && refInRanges(wordRef(word), [veiledRun])
 
 /** The first saved word of each printed line: where a strip segment begins. */
 const isBookmarkStart = (words: MushafWord[], index: number): boolean =>
@@ -308,6 +318,7 @@ const isPending = (word: MushafWord): boolean => isPendingRef(wordRef(word), sel
                   class:m-bookmarked={isBookmarked(word)}
                   class:m-word-bookmarked={isWordBookmarked(word)}
                   class:m-memorised={isMemorised(word)}
+                  class:m-veiled={isVeiled(word)}
                   class:m-bookmark-start={isBookmarkStart(line.words, index)}
                   class:m-pending={isPending(word)}
                   data-s={word.s}

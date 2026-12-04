@@ -9,12 +9,14 @@ import { BookmarkRepository } from "./lib/features/mushaf/data/bookmark-reposito
 import { MemorisationRepository } from "./lib/features/mushaf/data/memorisation-repository"
 import { MushafRepository } from "./lib/features/mushaf/data/mushaf-repository"
 import { PageFontRegistry, registerStaticFonts } from "./lib/features/mushaf/data/page-fonts"
+import { PlanRepository } from "./lib/features/mushaf/data/plan-repository"
 import { SelectionEngine } from "./lib/features/mushaf/model/selection.svelte"
 import UpdateBanner from "./lib/pwa/UpdateBanner.svelte"
 
 const repository = new MushafRepository()
 const bookmarks = new BookmarkRepository()
 const memorisationRepository = new MemorisationRepository()
+const planRepository = new PlanRepository()
 const offlineAudio = new OfflineAudioRepository()
 const fonts = new PageFontRegistry()
 const selection = new SelectionEngine()
@@ -29,6 +31,7 @@ registerStaticFonts()
   {repository}
   {bookmarks}
   {memorisationRepository}
+  {planRepository}
   {fonts}
   {selection}
   {offlineAudio}

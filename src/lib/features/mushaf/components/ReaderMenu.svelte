@@ -6,6 +6,9 @@ interface Props {
   onOpen: () => void
   onOpenOfflineAudio: () => void
   onOpenMemorisation: () => void
+  onOpenPlan: () => void
+  /** One line summarising the day: streak, due count, new portion. */
+  planSummary: string
   /** Whether learned runs are ruled on the mushaf sheet. */
   memorisationVisible: boolean
   onToggleMemorisation: (visible: boolean) => void
@@ -18,6 +21,8 @@ let {
   onOpen,
   onOpenOfflineAudio,
   onOpenMemorisation,
+  onOpenPlan,
+  planSummary,
   memorisationVisible,
   onToggleMemorisation,
 }: Props = $props()
@@ -49,6 +54,27 @@ let {
           </svg>
         </button>
       </div>
+
+      <button
+        class="flex w-full items-center gap-3 rounded-2xl border border-hairline bg-bg px-3 py-3 text-left shadow-sm transition hover:border-accent/30 hover:bg-accent-soft"
+        onclick={onOpenPlan}
+        aria-label="Open today's plan"
+      >
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3.5" y="5" width="17" height="15.5" rx="2.5"></rect>
+            <path d="M3.5 9.5h17M8 3.5v3M16 3.5v3"></path>
+            <path d="m8.5 14 2 2 4-4.5"></path>
+          </svg>
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-sm font-medium">Today’s plan</span>
+          <span data-plan-summary class="block truncate text-xs text-ink-muted">{planSummary}</span>
+        </span>
+        <svg class="shrink-0 text-ink-muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m9 6 6 6-6 6"></path>
+        </svg>
+      </button>
 
       <button
         class="flex w-full items-center gap-3 rounded-2xl border border-hairline bg-bg px-3 py-3 text-left shadow-sm transition hover:border-accent/30 hover:bg-accent-soft"
