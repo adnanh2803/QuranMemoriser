@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import type { MemorisationMark } from "../../src/lib/features/mushaf/data/memorisation-repository"
-import type { PlanFile } from "../../src/lib/features/mushaf/data/plan-repository"
+import type { MemorisationMark } from "../../src/lib/features/memorisation/data/memorisation-repository"
+import type { PlanFile } from "../../src/lib/features/memorisation/data/plan-repository"
 import { wordRangeBookmarkKey } from "../../src/lib/features/mushaf/data/bookmark-repository"
 import {
   applyRemote,

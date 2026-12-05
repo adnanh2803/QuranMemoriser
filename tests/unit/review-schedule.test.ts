@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest"
-import type { MemorisationMark } from "../../src/lib/features/mushaf/data/memorisation-repository"
+import type { MemorisationMark } from "../../src/lib/features/memorisation/data/memorisation-repository"
 import {
   REVIEW_DAYS,
   dueMarks,
   isDue,
   reviewFrom,
   surahReview,
-} from "../../src/lib/features/mushaf/model/review-schedule"
+} from "../../src/lib/features/memorisation/model/review-schedule"
 
 function mark(ayah: number, status: "learning" | "solid", reviewedOn: string | null): MemorisationMark {
   return {

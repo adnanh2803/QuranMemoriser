@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest"
 import { type SurahSummary, verseKey } from "../../src/lib/domain/schemas"
-import type { MemorisationMark } from "../../src/lib/features/mushaf/data/memorisation-repository"
+import type { MemorisationMark } from "../../src/lib/features/memorisation/data/memorisation-repository"
 import {
   computeCoverage,
   coveragePercent,
   verseWordCounts,
-} from "../../src/lib/features/mushaf/model/memorisation-coverage"
+} from "../../src/lib/features/memorisation/model/memorisation-coverage"
 
 function surah(number: number, verseCount: number): SurahSummary {
   return {

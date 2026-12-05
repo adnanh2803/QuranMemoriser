@@ -4,14 +4,14 @@
  * so they belong here rather than in the component that renders the button.
  */
 import type { AyahMeta, SelectionRun, SurahSummary } from "../../../domain/schemas"
-import type { CommandContext } from "../data/mushaf-repository"
+import type { CommandContext } from "../../mushaf/data/mushaf-repository"
 import { type DailyPlan, firstPageOf } from "./plan-portion"
-import { runVerseCount } from "./reader-helpers"
+import { runVerseCount } from "../../mushaf/model/reader-helpers"
 import type { ReaderMemorisation } from "./reader-memorisation.svelte"
 import type { ReaderPlan } from "./reader-plan.svelte"
 import type { ReaderPractice } from "./reader-practice.svelte"
 import { reviewFrom, surahReview } from "./review-schedule"
-import { dispatchSelection, SelectRun, type SelectionEngine } from "./selection.svelte"
+import { dispatchSelection, SelectRun, type SelectionEngine } from "../../mushaf/model/selection.svelte"
 
 export interface PlanActionDeps {
   plan: ReaderPlan

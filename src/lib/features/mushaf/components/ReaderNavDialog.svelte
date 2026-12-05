@@ -1,7 +1,7 @@
 <script lang="ts">
 import { tick } from "svelte"
 import type { AyahMeta, MushafMeta, SurahSummary } from "../../../domain/schemas"
-import { type CoverageReport, coveragePercent } from "../model/memorisation-coverage"
+import { type CoverageReport, coveragePercent } from "../../memorisation/model/memorisation-coverage"
 import { PAGE_COUNT } from "../model/reader-page"
 import { surahNameGlyph } from "../model/surah-names"
 import NavItem from "./NavItem.svelte"

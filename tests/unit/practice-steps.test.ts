@@ -4,7 +4,7 @@ import {
   PRACTICE_STEP_LABEL,
   practiceSteps,
   stepGuidance,
-} from "../../src/lib/features/mushaf/model/practice-steps"
+} from "../../src/lib/features/memorisation/model/practice-steps"
 
 describe("currentStep", () => {
   it("recites first when listening is off", () => {

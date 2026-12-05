@@ -11,7 +11,7 @@ import {
 } from "../../audio/model/selection-playback"
 import type { BookmarkRepository, WordRangeBookmark } from "../data/bookmark-repository"
 import type { CommandContext, MushafRepository } from "../data/mushaf-repository"
-import type { ReaderMemorisation } from "../model/reader-memorisation.svelte"
+import type { ReaderMemorisation } from "../../memorisation/model/reader-memorisation.svelte"
 import type { SelectionEngine, SelectionRun } from "../model/selection.svelte"
 
 interface Props {

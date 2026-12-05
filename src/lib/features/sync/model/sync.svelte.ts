@@ -9,11 +9,11 @@
  * on both is last writer wins, since each row carries one timestamp.
  */
 import type { SelectionRun } from "../../../domain/schemas"
-import type { VoiceRecording } from "../../mushaf/data/microphone-recorder"
-import type { TakeSync } from "../../mushaf/model/practice-voice"
+import type { VoiceRecording } from "../../memorisation/data/microphone-recorder"
+import type { TakeSync } from "../../memorisation/model/practice-voice"
 import type { ReaderBookmarks } from "../../mushaf/model/reader-bookmarks.svelte"
-import type { ReaderMemorisation } from "../../mushaf/model/reader-memorisation.svelte"
-import type { ReaderPlan } from "../../mushaf/model/reader-plan.svelte"
+import type { ReaderMemorisation } from "../../memorisation/model/reader-memorisation.svelte"
+import type { ReaderPlan } from "../../memorisation/model/reader-plan.svelte"
 import {
   applyRemote,
   type LocalProgress,

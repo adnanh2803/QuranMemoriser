@@ -4,7 +4,7 @@ import {
   localDate,
   shiftDay,
   streakOf,
-} from "../../src/lib/features/mushaf/model/plan-dates"
+} from "../../src/lib/features/memorisation/model/plan-dates"
 
 describe("localDate", () => {
   it("names the day in the device's own timezone", () => {

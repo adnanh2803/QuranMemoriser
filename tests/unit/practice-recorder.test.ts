@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import type { RecorderPort, VoiceRecording } from "../../src/lib/features/mushaf/data/microphone-recorder"
-import { PracticeRecorder } from "../../src/lib/features/mushaf/model/practice-recorder.svelte"
+import type { RecorderPort, VoiceRecording } from "../../src/lib/features/memorisation/data/microphone-recorder"
+import { PracticeRecorder } from "../../src/lib/features/memorisation/model/practice-recorder.svelte"
 
 /** A recorder port that hands back one fixed attempt. */
 function createPort(recording: VoiceRecording | null = createTake()) {

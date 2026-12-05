@@ -5,7 +5,7 @@
  * a page that has already been replaced can never paint into a new sheet.
  */
 import type { PageFontRegistry } from "../data/page-fonts"
-import { updateMemorisationLayer } from "./memorisation-overlays"
+import { updateMemorisationLayer } from "../../memorisation/model/memorisation-overlays"
 import { resetSettledLines, settleLines } from "./settle"
 import { updateBookmarkLayer } from "./sheet-overlays"
 

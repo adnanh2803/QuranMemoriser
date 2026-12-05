@@ -16,15 +16,22 @@ import OfflineAudioDialog from "../../audio/components/OfflineAudioDialog.svelte
 import type { OfflineAudioRepository } from "../../audio/data/offline-audio-repository"
 import { AudioPlayer } from "../../audio/model/player.svelte"
 import type { BookmarkRepository } from "../data/bookmark-repository"
-import type { MemorisationMark, MemorisationRepository } from "../data/memorisation-repository"
+import type {
+  MemorisationMark,
+  MemorisationRepository,
+} from "../../memorisation/data/memorisation-repository"
 import type { CommandContext, MushafRepository } from "../data/mushaf-repository"
 import type { PageFontRegistry } from "../data/page-fonts"
-import type { PlanRepository } from "../data/plan-repository"
+import type { PlanRepository } from "../../memorisation/data/plan-repository"
 import type { SyncEngine } from "../../sync/model/sync.svelte"
-import { buildDailyPlan, EMPTY_PLAN, firstPageOf } from "../model/plan-portion"
-import { createPlanActions } from "../model/plan-actions"
-import { createPracticeHooks, listenTo } from "../model/practice-audio"
-import { PracticeVoice } from "../model/practice-voice"
+import {
+  buildDailyPlan,
+  EMPTY_PLAN,
+  firstPageOf,
+} from "../../memorisation/model/plan-portion"
+import { createPlanActions } from "../../memorisation/model/plan-actions"
+import { createPracticeHooks, listenTo } from "../../memorisation/model/practice-audio"
+import { PracticeVoice } from "../../memorisation/model/practice-voice"
 import { ReaderBookmarks } from "../model/reader-bookmarks.svelte"
 import { createReaderControls } from "../model/reader-controls.svelte"
 import { ReaderData } from "../model/reader-data.svelte"
@@ -32,12 +39,11 @@ import { createReaderFit } from "../model/reader-fit.svelte"
 import { ReaderFollow } from "../model/reader-follow.svelte"
 import { createReaderGestures } from "../model/reader-gestures.svelte"
 import { planSummaryText, runVersesLabel, surahOfPage } from "../model/reader-helpers"
-import { ReaderMemorisation } from "../model/reader-memorisation.svelte"
 import { ReaderNavigation } from "../model/reader-navigation.svelte"
 import { PAGE_COUNT } from "../model/reader-page"
-import { ReaderPlan } from "../model/reader-plan.svelte"
+import { ReaderPlan } from "../../memorisation/model/reader-plan.svelte"
 import { ReaderPlayback } from "../model/reader-playback.svelte"
-import { ReaderPractice } from "../model/reader-practice.svelte"
+import { ReaderPractice } from "../../memorisation/model/reader-practice.svelte"
 import { cycleTheme } from "../model/reader-theme"
 import { ReaderTypography } from "../model/reader-typography.svelte"
 import {
@@ -48,10 +54,10 @@ import {
   TapRun,
 } from "../model/selection.svelte"
 import AyahList from "./AyahList.svelte"
-import MemorisationDialog from "./MemorisationDialog.svelte"
+import MemorisationDialog from "../../memorisation/components/MemorisationDialog.svelte"
 import MushafSheet from "./MushafSheet.svelte"
-import PlanDialog from "./PlanDialog.svelte"
-import PracticeBar from "./PracticeBar.svelte"
+import PlanDialog from "../../memorisation/components/PlanDialog.svelte"
+import PracticeBar from "../../memorisation/components/PracticeBar.svelte"
 import ReaderNavDialog from "./ReaderNavDialog.svelte"
 import ReaderToolbar from "./ReaderToolbar.svelte"
 import SelectionBanner from "./SelectionBanner.svelte"

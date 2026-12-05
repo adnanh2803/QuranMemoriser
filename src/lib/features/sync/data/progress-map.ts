@@ -23,13 +23,13 @@ import {
   markFileSchema,
   type MemorisationMark,
   memorisationMarkKey,
-} from "../../mushaf/data/memorisation-repository"
+} from "../../memorisation/data/memorisation-repository"
 import {
   MAX_LOG_DAYS,
   type PlanDay,
   type PlanFile,
   planFileSchema,
-} from "../../mushaf/data/plan-repository"
+} from "../../memorisation/data/plan-repository"
 
 export type ItemKind = "bookmark" | "word-bookmark" | "mark"
 

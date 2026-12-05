@@ -12,7 +12,7 @@ const arabicNumber = new Intl.NumberFormat("ar-EG")
 <script lang="ts">
 import type { MushafWord, PageChunk, VerseKey } from "../../../domain/schemas"
 import type { WordRangeBookmark } from "../data/bookmark-repository"
-import type { MemorisationMark } from "../data/memorisation-repository"
+import type { MemorisationMark } from "../../memorisation/data/memorisation-repository"
 import type { WordIdentity } from "../data/mushaf-repository"
 import type { PageFontRegistry } from "../data/page-fonts"
 import type { WordLedger } from "../data/word-ledger"

@@ -3,9 +3,9 @@ import type { SelectionRun, SurahSummary } from "../../src/lib/domain/schemas"
 import {
   type MemorisationMark,
   MemorisationRepository,
-} from "../../src/lib/features/mushaf/data/memorisation-repository"
+} from "../../src/lib/features/memorisation/data/memorisation-repository"
 import type { WordLedger } from "../../src/lib/features/mushaf/data/word-ledger"
-import { ReaderMemorisation } from "../../src/lib/features/mushaf/model/reader-memorisation.svelte"
+import { ReaderMemorisation } from "../../src/lib/features/memorisation/model/reader-memorisation.svelte"
 
 function createStorage(initial: Record<string, string> = {}): Pick<Storage, "getItem" | "setItem"> {
   const items = new Map(Object.entries(initial))

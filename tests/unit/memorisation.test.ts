@@ -5,7 +5,7 @@ import {
   type MemorisationMark,
   MemorisationRepository,
   memorisationMarkKey,
-} from "../../src/lib/features/mushaf/data/memorisation-repository"
+} from "../../src/lib/features/memorisation/data/memorisation-repository"
 
 function createStorage(initial: Record<string, string> = {}): Pick<Storage, "getItem" | "setItem"> {
   const items = new Map(Object.entries(initial))

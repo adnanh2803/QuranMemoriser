@@ -5,7 +5,7 @@ import {
   MemorisationRepository,
   memorisationMarkKey,
 } from "../data/memorisation-repository"
-import type { WordLedger } from "../data/word-ledger"
+import type { WordLedger } from "../../mushaf/data/word-ledger"
 import { computeCoverage, type CoverageReport, verseWordCounts } from "./memorisation-coverage"
 import { localDate } from "./plan-dates"
 
