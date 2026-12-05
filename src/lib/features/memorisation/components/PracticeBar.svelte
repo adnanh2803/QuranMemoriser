@@ -37,6 +37,8 @@ interface Props {
 let { practice, recorder, label, onListen, onRecord, onReveal, onRecite }: Props = $props()
 
 const steps = $derived(practiceSteps(practice.recite))
+/** A learning sitting shows the range and one Learned action, with no steps. */
+const learning = $derived(practice.mode === "learn")
 const step = $derived<PracticeStep>(
   currentStep({
     listenFirst: practice.recite,
@@ -82,6 +84,7 @@ function stepState(target: PracticeStep): "done" | "current" | "todo" {
       </button>
     </header>
 
+    {#if !learning}
     <ol class="flex items-center gap-1.5" aria-label="Steps">
       {#each steps as item (item)}
         {@const state = stepState(item)}
@@ -105,9 +108,24 @@ function stepState(target: PracticeStep): "done" | "current" | "todo" {
         {/if}
       {/each}
     </ol>
+    {/if}
 
-    <p class="text-xs leading-relaxed text-ink-muted" role="status">{stepGuidance(step)}</p>
+    <p class="text-xs leading-relaxed text-ink-muted" role="status">
+      {learning
+        ? "Recite it from memory, aloud. When it is fluent, mark it learned."
+        : stepGuidance(step)}
+    </p>
 
+    {#if learning}
+      <button
+        type="button"
+        class={primary}
+        onclick={() => practice.learn()}
+        aria-label="Mark as learned"
+      >
+        Learned
+      </button>
+    {:else}
     <div class="flex flex-wrap items-center gap-2">
       {#if step === "listen"}
         <button type="button" class={primary} onclick={onListen} aria-label="Listen to the reciter">
@@ -176,6 +194,8 @@ function stepState(target: PracticeStep): "done" | "current" | "todo" {
         </button>
       {/if}
     </div>
+
+    {/if}
 
     <footer class="flex flex-wrap items-center gap-1.5 border-t border-hairline pt-2">
       <button

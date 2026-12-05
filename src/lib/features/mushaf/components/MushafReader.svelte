@@ -141,6 +141,7 @@ const memorisation = new ReaderMemorisation(memorisationRepository)
 const plan = new ReaderPlan(planRepository)
 const practice = new ReaderPractice({
   onFocus: focusMark,
+  onLearn: (run) => planActions.learnRun(run),
   ...createPracticeHooks({
     memorisation,
     plan,

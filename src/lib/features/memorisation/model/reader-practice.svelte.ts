@@ -6,6 +6,7 @@
  * a range on screen and recording a grade belong to the reader, so they arrive as
  * hooks and the session needs no browser APIs of its own.
  */
+import type { SelectionRun } from "../../../domain/schemas"
 import type { MarkStatus, MemorisationMark } from "../data/memorisation-repository"
 
 /** Whether the range's recitation plays while its words are hidden. */
@@ -16,6 +17,8 @@ export interface PracticeHooks {
   onFocus: (mark: MemorisationMark) => void
   /** The reader graded a range; the store and the log are written here. */
   onGrade: (mark: MemorisationMark, status: MarkStatus) => void
+  /** A range was just learned in a learning sitting, and counts for the day. */
+  onLearn: (run: SelectionRun) => void
   /** The sitting ended — the last range done, or the reader stopped it. */
   onEnd: () => void
 }
@@ -28,6 +31,8 @@ export class ReaderPractice {
   /** The reciter has been heard for this range, so a listen-first flow moves on. */
   listened = $state(false)
   recite = $state(localStorage.getItem(RECITE_KEY) === "true")
+  /** A sitting over a portion being learned, rather than revised. */
+  mode = $state<"review" | "learn">("review")
   /** What the finished sitting graded; null while one is running. */
   summary = $state<{ solid: number; learning: number } | null>(null)
 
@@ -62,6 +67,21 @@ export class ReaderPractice {
     this.revealed = false
     this.listened = false
     this.summary = null
+    this.mode = "review"
+    this.focus()
+  }
+
+  /**
+   * Learn a portion: it is shown rather than veiled, so the reader recites along
+   * with it, and one tap saves it as learned for tomorrow.
+   */
+  startLearn(run: SelectionRun): void {
+    this.queue = [run]
+    this.index = 0
+    this.revealed = true
+    this.listened = false
+    this.summary = null
+    this.mode = "learn"
     this.focus()
   }
 
@@ -100,6 +120,15 @@ export class ReaderPractice {
   /** Dismiss the finished sitting's summary. */
   clearSummary(): void {
     this.summary = null
+  }
+
+  /** The portion was recited: save it as learned and leave the sitting. */
+  learn(): void {
+    const mark = this.current
+    if (mark === null || this.mode !== "learn") return
+    this.hooks.onLearn(mark)
+    this.summary = { solid: 0, learning: 1 }
+    this.finish()
   }
 
   /** Close the sitting, keeping what it graded for the summary. */

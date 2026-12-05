@@ -42,6 +42,8 @@ export interface PlanActions {
   practiseSurah: (surah: number) => void
   /** Revise the learned runs from the reader's selection onward. */
   practiseSelection: () => void
+  /** Learn the range just recited in a learning sitting, and count it. */
+  learnRun: (run: SelectionRun) => void
   /** Choose the plan's surah, or its daily ayat; a bad value is reported. */
   chooseSurah: (surah: number | null) => void
   setDailyAyat: (ayat: number) => void
@@ -96,10 +98,23 @@ export function createPlanActions(deps: PlanActionDeps): PlanActions {
     // A selection anywhere inside a learned range revises that range: the reader
     // points at the passage, so the range that holds it is what comes up.
     const marks = reviewFrom(deps.memorisation.marks, run)
-    // Nothing learned here yet: Learned on the dock is what makes the range
-    // revisable, so Practise leaves the page alone rather than scolding.
-    if (marks.length === 0) return
+    // Nothing learned yet in sight: Practise starts a learning sitting over the
+    // selection itself, so pressing it always does something.
+    if (marks.length === 0) {
+      deps.practice.startLearn(run)
+      return
+    }
     deps.practice.start(marks)
+  }
+
+  /** Learn the range just recited in a learning sitting, and count it. */
+  function learnRun(run: SelectionRun): void {
+    const error = deps.memorisation.add(run)
+    if (error) {
+      deps.onError(error)
+      return
+    }
+    noteLearned(run)
   }
 
   function chooseSurah(surah: number | null): void {
@@ -132,6 +147,7 @@ export function createPlanActions(deps: PlanActionDeps): PlanActions {
     noteLearned,
     practiseSurah,
     practiseSelection,
+    learnRun,
     chooseSurah,
     setDailyAyat,
   }
