@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { compareWordRefs, type SelectionRun, selectionRunSchema } from "../../../domain/schemas"
-import { wordRangeBookmarkKey } from "./bookmark-repository"
+import { wordRangeBookmarkKey } from "../../mushaf/data/bookmark-repository"
 
 /**
  * The memorisation store: the contiguous printed runs a reader has learned.

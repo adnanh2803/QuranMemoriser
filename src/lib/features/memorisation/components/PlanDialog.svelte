@@ -10,7 +10,7 @@ import type { SurahSummary } from "../../../domain/schemas"
 import type { PlanDay, PlanSettings } from "../data/plan-repository"
 import { daysBetween, shiftDay } from "../model/plan-dates"
 import type { DailyPlan } from "../model/plan-portion"
-import { runVersesLabel } from "../model/reader-helpers"
+import { runVersesLabel } from "../../mushaf/model/reader-helpers"
 
 interface Props {
   open: boolean
