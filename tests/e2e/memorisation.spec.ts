@@ -78,10 +78,12 @@ test("revises a learned surah from the progress panel", async ({ page }) => {
 
   const bar = page.getByRole("region", { name: "Review practice" })
   await expect(bar).toBeVisible()
+  await expect(bar.getByRole("status")).toContainText("Recite from memory")
   await expect(page.locator(".m-word.m-veiled").first()).toBeVisible()
 
   await bar.getByRole("button", { name: "Reveal the range" }).click()
   await expect(page.locator(".m-word.m-veiled")).toHaveCount(0)
+  await expect(bar.getByRole("button", { name: "Mark as solid" })).toBeVisible()
   await expect(bar.getByRole("button", { name: "Still learning" })).toBeVisible()
 })
 

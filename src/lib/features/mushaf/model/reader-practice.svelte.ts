@@ -2,9 +2,9 @@
  * One sitting of review: a queue of learned runs, the current one veiled on the
  * sheet, and the reader's verdict on each.
  *
- * The engine owns only the queue and the veil. Bringing a range on screen and
- * recording a grade belong to the reader, so they arrive as hooks and the
- * session needs no browser APIs of its own.
+ * The engine owns only the queue, the veil and the step the reader is on. Bringing
+ * a range on screen and recording a grade belong to the reader, so they arrive as
+ * hooks and the session needs no browser APIs of its own.
  */
 import type { MarkStatus, MemorisationMark } from "../data/memorisation-repository"
 
@@ -25,6 +25,8 @@ export class ReaderPractice {
   index = $state(0)
   /** True once the reader asked to see the range; the next range veils again. */
   revealed = $state(false)
+  /** The reciter has been heard for this range, so a listen-first flow moves on. */
+  listened = $state(false)
   recite = $state(localStorage.getItem(RECITE_KEY) === "true")
 
   constructor(private readonly hooks: PracticeHooks) {}
@@ -56,11 +58,17 @@ export class ReaderPractice {
     this.queue = [...queue]
     this.index = 0
     this.revealed = false
+    this.listened = false
     this.focus()
   }
 
   reveal(): void {
     this.revealed = true
+  }
+
+  /** The reciter finished the range; a listen-first flow moves on to reciting. */
+  markListened(): void {
+    this.listened = true
   }
 
   /** Record the verdict on the current range and move to the next one. */
@@ -81,6 +89,7 @@ export class ReaderPractice {
     this.queue = []
     this.index = 0
     this.revealed = false
+    this.listened = false
     this.hooks.onEnd()
   }
 
@@ -100,6 +109,7 @@ export class ReaderPractice {
     }
     this.index = next
     this.revealed = false
+    this.listened = false
     this.focus()
   }
 

@@ -16,18 +16,14 @@ import OfflineAudioDialog from "../../audio/components/OfflineAudioDialog.svelte
 import type { OfflineAudioRepository } from "../../audio/data/offline-audio-repository"
 import { AudioPlayer } from "../../audio/model/player.svelte"
 import type { BookmarkRepository } from "../data/bookmark-repository"
-import type {
-  MarkStatus,
-  MemorisationMark,
-  MemorisationRepository,
-} from "../data/memorisation-repository"
+import type { MemorisationMark, MemorisationRepository } from "../data/memorisation-repository"
 import type { CommandContext, MushafRepository } from "../data/mushaf-repository"
 import type { PageFontRegistry } from "../data/page-fonts"
 import type { PlanRepository } from "../data/plan-repository"
 import type { SyncEngine } from "../../sync/model/sync.svelte"
 import { buildDailyPlan, EMPTY_PLAN, firstPageOf } from "../model/plan-portion"
 import { createPlanActions } from "../model/plan-actions"
-import { playRun } from "../model/practice-audio"
+import { createPracticeHooks, listenTo } from "../model/practice-audio"
 import { PracticeVoice } from "../model/practice-voice"
 import { ReaderBookmarks } from "../model/reader-bookmarks.svelte"
 import { createReaderControls } from "../model/reader-controls.svelte"
@@ -138,8 +134,13 @@ const memorisation = new ReaderMemorisation(memorisationRepository)
 const plan = new ReaderPlan(planRepository)
 const practice = new ReaderPractice({
   onFocus: focusMark,
-  onGrade: gradeMark,
-  onEnd: stopReviewAudio,
+  ...createPracticeHooks({
+    memorisation,
+    plan,
+    player,
+    clearTake: () => voice.clearTake(),
+    onError: setError,
+  }),
 })
 const voice = new PracticeVoice(() => practice, () => player, sync.takes)
 
@@ -273,21 +274,15 @@ function focusMark(mark: MemorisationMark): void {
   listView = false
   selection.clear()
   voice.clearTake()
-  if (practice.recite) void playRun(player, context, surahs, mark, setError)
+  if (practice.recite) void listenToCurrent()
 }
 
-/** Record one verdict and keep the reader's day in step. */
-function gradeMark(mark: MemorisationMark, status: MarkStatus): void {
-  const markError = memorisation.review(mark, status)
-  if (markError) setError(markError)
-  const logError = plan.noteReviewed()
-  if (logError) setError(logError)
-}
-
-/** The sitting is over: its recitation and its take are both finished. */
-function stopReviewAudio(): void {
-  if (player.source?.kind === "review") player.stop()
-  voice.clearTake()
+/** Play the current range through the reciter, then let the flow move on. */
+function listenToCurrent(): void {
+  const mark = practice.current
+  if (mark === null) return
+  voice.silence()
+  void listenTo(player, context, surahs, mark, setError, () => practice.markListened())
 }
 
 /** The plan's own commands: starting a sitting, showing and learning the portion. */
@@ -379,6 +374,7 @@ function changeTheme(): void {
     {practice}
     recorder={voice.recorder}
     label={practiceLabel}
+    onListen={listenToCurrent}
     onRecord={() => voice.toggle()}
     onReveal={() => voice.reveal()}
     onRecite={(enabled) => voice.setRecite(enabled)}

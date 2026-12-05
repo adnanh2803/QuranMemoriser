@@ -1,16 +1,22 @@
 <!--
-  The review bar: one learned range at a time, recalled with the page in front
-  of the reader. The words stay veiled until revealed; grading moves on.
+  The review bar, one step at a time: Listen (when listening first is on),
+  Recite, Check. Each step names what to do, shows the primary action for it,
+  and keeps the secondary actions in one quiet group.
 
-  The reader can record their own recitation while the words are hidden, then
-  play it back beside the revealed text and hear where it went wrong.
-
+  The words stay veiled until Reveal; grading happens in Check, and moves on.
   It sits under the toolbar rather than over the bottom edge, which the
   selection dock and the recitation player already share.
 -->
 <script lang="ts">
 import type { PracticeRecorder } from "../model/practice-recorder.svelte"
 import type { ReaderPractice } from "../model/reader-practice.svelte"
+import {
+  currentStep,
+  PRACTICE_STEP_LABEL,
+  type PracticeStep,
+  practiceSteps,
+  stepGuidance,
+} from "../model/practice-steps"
 
 interface Props {
   practice: ReaderPractice
@@ -18,6 +24,8 @@ interface Props {
   recorder: PracticeRecorder
   /** The current range in words: "Al-Fatihah 1:1–7". */
   label: string
+  /** Play the range through the reciter; the reader silences the recorder first. */
+  onListen: () => void
   /** Start or stop capturing; the reader silences the reciter first. */
   onRecord: () => void
   /** Revealing finishes a capture before the text appears. */
@@ -26,126 +34,171 @@ interface Props {
   onRecite: (enabled: boolean) => void
 }
 
-let { practice, recorder, label, onRecord, onReveal, onRecite }: Props = $props()
+let { practice, recorder, label, onListen, onRecord, onReveal, onRecite }: Props = $props()
 
+const steps = $derived(practiceSteps(practice.recite))
+const step = $derived<PracticeStep>(
+  currentStep({
+    listenFirst: practice.recite,
+    listened: practice.listened,
+    revealed: practice.revealed,
+  }),
+)
 const recording = $derived(recorder.state === "recording")
 const seconds = $derived((recorder.durationMs / 1000).toFixed(1))
-const actionClass =
+
+const primary =
+  "inline-flex min-h-10 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-white transition hover:opacity-90 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+const secondary =
   "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-ink-muted transition hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+
+function stepState(target: PracticeStep): "done" | "current" | "todo" {
+  const order = steps.indexOf(target)
+  const at = steps.indexOf(step)
+  if (order < at) return "done"
+  if (order === at) return "current"
+  return "todo"
+}
 </script>
 
 {#if practice.active}
   <section
     aria-label="Review practice"
-    class="mx-2 mb-1 flex flex-wrap items-center gap-1.5 rounded-xl border border-hairline bg-surface-raised/95 px-2.5 py-2 shadow-sm backdrop-blur-md"
+    class="mx-2 mb-1 flex flex-col gap-2 rounded-xl border border-hairline bg-surface-raised/95 px-3 py-2.5 shadow-sm backdrop-blur-md"
   >
-    <span
-      class="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold tracking-wide text-accent uppercase"
-      >Review</span
-    >
-    <span class="shrink-0 text-xs tabular-nums text-ink-muted"
-      >{practice.position}/{practice.size}</span
-    >
-    <span class="min-w-0 flex-1 truncate text-sm font-medium" title={label}>{label}</span>
-
-    {#if practice.revealed}
+    <header class="flex min-w-0 items-center gap-2">
+      <span
+        class="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold tracking-wide text-accent uppercase"
+        >Review {practice.position}/{practice.size}</span
+      >
+      <span class="min-w-0 flex-1 truncate text-sm font-semibold" title={label}>{label}</span>
       <button
         type="button"
-        class={actionClass}
-        onclick={() => practice.grade("learning")}
-        aria-label="Still learning"
-        title="Review this range again tomorrow"
+        class={secondary}
+        onclick={() => practice.end()}
+        aria-label="End review"
       >
-        Again
+        End
+      </button>
+    </header>
+
+    <ol class="flex items-center gap-1.5" aria-label="Steps">
+      {#each steps as item (item)}
+        {@const state = stepState(item)}
+        <li
+          class="flex items-center gap-1.5 text-xs {state === 'todo' ? 'text-ink-muted/60' : 'text-ink'}"
+          aria-current={state === "current" ? "step" : undefined}
+        >
+          <span
+            class="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold {state ===
+            'current'
+              ? 'bg-accent text-white'
+              : state === 'done'
+                ? 'bg-accent-soft text-accent'
+                : 'bg-hairline text-ink-muted'}"
+            aria-hidden="true">{state === "done" ? "✓" : steps.indexOf(item) + 1}</span
+          >
+            {PRACTICE_STEP_LABEL[item]}
+        </li>
+        {#if item !== steps[steps.length - 1]}
+          <span class="h-px w-4 bg-hairline" aria-hidden="true"></span>
+        {/if}
+      {/each}
+    </ol>
+
+    <p class="text-xs leading-relaxed text-ink-muted" role="status">{stepGuidance(step)}</p>
+
+    <div class="flex flex-wrap items-center gap-2">
+      {#if step === "listen"}
+        <button type="button" class={primary} onclick={onListen} aria-label="Listen to the reciter">
+          Listen
+        </button>
+        <button
+          type="button"
+          class={secondary}
+          onclick={() => practice.markListened()}
+          aria-label="Skip listening"
+        >
+          I know it, skip listening
+        </button>
+      {:else if step === "recite"}
+        {#if recorder.supported}
+          <button
+            type="button"
+            class={primary}
+            onclick={onRecord}
+            aria-label={recording ? "Stop recording" : "Record my recitation"}
+            aria-pressed={recording}
+          >
+            <span
+              class="mr-1.5 inline-block h-2 w-2 rounded-full {recording ? 'animate-pulse bg-white' : 'bg-white/70'}"
+              aria-hidden="true"
+            ></span>
+            {recording ? `Stop · ${seconds}s` : recorder.hasRecording ? "Record again" : "Record"}
+          </button>
+        {/if}
+        <button
+          type="button"
+          class={recorder.supported ? secondary : primary}
+          onclick={onReveal}
+          aria-label="Reveal the range"
+        >
+          {recorder.hasRecording ? "Reveal and compare" : "Reveal without recording"}
+        </button>
+      {:else}
+        {#if recorder.hasRecording}
+          <button
+            type="button"
+            class={secondary}
+            onclick={() => recorder.togglePlayback()}
+            aria-label={recorder.playing ? "Pause my recitation" : "Play my recitation"}
+          >
+            {recorder.playing ? "Pause mine" : `Play mine · ${seconds}s`}
+          </button>
+        {/if}
+        <button
+          type="button"
+          class={secondary}
+          onclick={() => practice.grade("learning")}
+          aria-label="Still learning"
+          title="Review this range again tomorrow"
+        >
+          Still learning
+        </button>
+        <button
+          type="button"
+          class={primary}
+          onclick={() => practice.grade("solid")}
+          aria-label="Mark as solid"
+          title="Next review in a week"
+        >
+          Solid
+        </button>
+      {/if}
+    </div>
+
+    <footer class="flex flex-wrap items-center gap-1.5 border-t border-hairline pt-2">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={practice.recite}
+        aria-label="Listen first"
+        class="{secondary} {practice.recite ? 'bg-accent-soft text-accent' : ''}"
+        onclick={() => onRecite(!practice.recite)}
+      >
+        Listen first {practice.recite ? "on" : "off"}
       </button>
       <button
         type="button"
-        class="inline-flex min-h-9 items-center rounded-lg bg-accent px-3 text-xs font-semibold text-white transition hover:opacity-90 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        onclick={() => practice.grade("solid")}
-        aria-label="Mark as solid"
-        title="Next review in a week"
+        class={secondary}
+        onclick={() => practice.skip()}
+        aria-label="Skip this range"
       >
-        Solid
+        Skip range
       </button>
-    {:else}
-      <button
-        type="button"
-        class="inline-flex min-h-9 items-center rounded-lg bg-accent px-3 text-xs font-semibold text-white transition hover:opacity-90 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        onclick={onReveal}
-        aria-label="Reveal the range"
-      >
-        Reveal
-      </button>
-    {/if}
-
-    {#if recorder.supported}
-      <button
-        type="button"
-        class={actionClass}
-        class:text-red-700={recording}
-        onclick={onRecord}
-        aria-label={recording ? "Stop recording" : "Record my recitation"}
-        aria-pressed={recording}
-        title={recording ? "Stop and keep this attempt" : "Record yourself reciting"}
-      >
-        <span
-          class="h-2 w-2 rounded-full {recording ? 'animate-pulse bg-red-600' : 'bg-red-600/60'}"
-          aria-hidden="true"
-        ></span>
-        {recording ? "Stop" : recorder.hasRecording ? "Re-record" : "Record"}
-      </button>
-    {/if}
-
-    {#if recorder.hasRecording}
-      <button
-        type="button"
-        class={actionClass}
-        onclick={() => recorder.togglePlayback()}
-        aria-label={recorder.playing ? "Pause my recitation" : "Play my recitation"}
-        title="Listen to your own recitation"
-      >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          {#if recorder.playing}
-            <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"></path>
-          {:else}
-            <path d="M8 5.5v13a1 1 0 0 0 1.54.84l10-6.5a1 1 0 0 0 0-1.68l-10-6.5A1 1 0 0 0 8 5.5z"></path>
-          {/if}
-        </svg>
-        Mine <span class="tabular-nums opacity-70">{seconds}s</span>
-      </button>
-    {/if}
-
-    <button
-      type="button"
-      class={actionClass}
-      onclick={() => practice.skip()}
-      aria-label="Skip this range"
-    >
-      Skip
-    </button>
-    <button
-      type="button"
-      role="switch"
-      aria-checked={practice.recite}
-      aria-label="Recite while hidden"
-      class="inline-flex min-h-9 items-center rounded-lg px-2 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent {practice.recite
-        ? 'bg-accent-soft text-accent'
-        : 'text-ink-muted hover:bg-accent-soft hover:text-ink'}"
-      onclick={() => onRecite(!practice.recite)}
-    >
-      Recite
-    </button>
-    <button
-      type="button"
-      class={actionClass}
-      onclick={() => practice.end()}
-      aria-label="End practice"
-    >
-      End
-    </button>
-
-    {#if recorder.error}
-      <span class="w-full text-[11px] text-red-700" role="status">{recorder.error}</span>
-    {/if}
+      {#if recorder.error}
+        <span class="w-full text-[11px] text-red-700" role="alert">{recorder.error}</span>
+      {/if}
+    </footer>
   </section>
 {/if}

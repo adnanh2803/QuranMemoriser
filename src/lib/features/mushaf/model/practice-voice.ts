@@ -55,11 +55,14 @@ export class PracticeVoice {
 
   /** Recitation and the reader's voice do not run together. */
   setRecite(enabled: boolean): void {
-    if (enabled) {
-      this.recorder.stopPlayback()
-      if (this.recorder.state === "recording") void this.stopRecording()
-    }
+    if (enabled) this.silence()
     this.practice().setRecite(enabled)
+  }
+
+  /** Stop the reader's own playback and any capture before the reciter plays. */
+  silence(): void {
+    this.recorder.stopPlayback()
+    if (this.recorder.state === "recording") void this.stopRecording()
   }
 
   /** The sitting moved to another range: the take goes with the one it was on. */
