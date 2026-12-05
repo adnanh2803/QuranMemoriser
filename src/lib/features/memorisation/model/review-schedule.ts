@@ -54,14 +54,18 @@ export function surahReview(
 }
 
 /**
- * The learned runs from a selected range onward, in printed order. A run that
- * contains the selection counts: the reader pointed into the middle of it.
+ * The learned runs that hold the selected range, in printed order. A selection
+ * anywhere inside a learned run counts: the reader pointed at the passage, so the
+ * range that holds it comes up.
  */
 export function reviewFrom(
   marks: readonly MemorisationMark[],
   run: SelectionRun,
 ): MemorisationMark[] {
   return marks
-    .filter((mark) => compareWordRefs(mark.end, run.start) >= 0)
+    .filter(
+      (mark) =>
+        compareWordRefs(mark.start, run.end) <= 0 && compareWordRefs(mark.end, run.start) >= 0,
+    )
     .sort((a, b) => compareWordRefs(a.start, b.start))
 }

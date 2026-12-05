@@ -65,26 +65,40 @@ export function createPlanActions(deps: PlanActionDeps): PlanActions {
     if (error) deps.onError(error)
   }
 
+  /**
+   * Revise a surah from its first due range. A surah with nothing learned is
+   * not an error: the plan moves to it, its next new portion is shown, and that
+   * portion is selected, so the Learned action is already waiting on the page.
+   */
   function practiseSurah(surah: number): void {
     const marks = surahReview(deps.memorisation.marks, surah, deps.plan.today)
     deps.closePlan()
-    if (marks.length === 0) {
-      const first = deps.ayahs().find((ayah) => ayah.surah === surah)
-      if (first) deps.showPage(first.page)
-      deps.onError("Nothing is learned in this surah yet — select a range, then tap Learned")
+    if (marks.length > 0) {
+      deps.practice.start(marks)
       return
     }
-    deps.practice.start(marks)
+    const chosen = deps.plan.setSurah(surah)
+    if (chosen) deps.onError(chosen)
+    const portion = deps.dailyPlan().portion
+    if (portion === null) {
+      const first = deps.ayahs().find((ayah) => ayah.surah === surah)
+      if (first) deps.showPage(first.page)
+      return
+    }
+    const page = firstPageOf(deps.ayahs(), portion)
+    if (page !== null) deps.showPage(page)
+    dispatchSelection(deps.selection, new SelectRun(portion), deps.context)
   }
 
   function practiseSelection(): void {
     const run = deps.selection.run
     if (run === null) return
+    // A selection anywhere inside a learned range revises that range: the reader
+    // points at the passage, so the range that holds it is what comes up.
     const marks = reviewFrom(deps.memorisation.marks, run)
-    if (marks.length === 0) {
-      deps.onError("No learned ranges from here yet")
-      return
-    }
+    // Nothing learned here yet: Learned on the dock is what makes the range
+    // revisable, so Practise leaves the page alone rather than scolding.
+    if (marks.length === 0) return
     deps.practice.start(marks)
   }
 
