@@ -28,6 +28,8 @@ export class ReaderPractice {
   /** The reciter has been heard for this range, so a listen-first flow moves on. */
   listened = $state(false)
   recite = $state(localStorage.getItem(RECITE_KEY) === "true")
+  /** What the finished sitting graded; null while one is running. */
+  summary = $state<{ solid: number; learning: number } | null>(null)
 
   constructor(private readonly hooks: PracticeHooks) {}
 
@@ -59,6 +61,7 @@ export class ReaderPractice {
     this.index = 0
     this.revealed = false
     this.listened = false
+    this.summary = null
     this.focus()
   }
 
@@ -76,6 +79,9 @@ export class ReaderPractice {
     const mark = this.current
     if (mark === null) return
     this.hooks.onGrade(mark, status)
+    const summary = this.summary ?? { solid: 0, learning: 0 }
+    summary[status] += 1
+    this.summary = summary
     this.advance()
   }
 
@@ -84,8 +90,20 @@ export class ReaderPractice {
     this.advance()
   }
 
+  /** Leave the sitting: the reader stopped it, so nothing is left to show. */
   end(): void {
     if (!this.active && this.queue.length === 0) return
+    this.summary = null
+    this.finish()
+  }
+
+  /** Dismiss the finished sitting's summary. */
+  clearSummary(): void {
+    this.summary = null
+  }
+
+  /** Close the sitting, keeping what it graded for the summary. */
+  private finish(): void {
     this.queue = []
     this.index = 0
     this.revealed = false
@@ -104,7 +122,7 @@ export class ReaderPractice {
   private advance(): void {
     const next = this.index + 1
     if (next >= this.queue.length) {
-      this.end()
+      this.finish()
       return
     }
     this.index = next

@@ -201,4 +201,23 @@ function stepState(target: PracticeStep): "done" | "current" | "todo" {
       {/if}
     </footer>
   </section>
+{:else if practice.summary}
+  <!-- The day's list is done: what the sitting graded, before the panel closes. -->
+  <section
+    aria-label="Sitting summary"
+    class="mx-2 mb-1 flex flex-wrap items-center gap-2 rounded-xl border border-hairline bg-surface-raised/95 px-3 py-2 shadow-sm backdrop-blur-md"
+  >
+    <span class="min-w-0 flex-1 text-sm font-medium">
+      {practice.summary.solid + practice.summary.learning} checked ·
+      {practice.summary.solid} solid, {practice.summary.learning} still learning
+    </span>
+    <button
+      type="button"
+      class={primary}
+      onclick={() => practice.clearSummary()}
+      aria-label="Dismiss the sitting summary"
+    >
+      Done
+    </button>
+  </section>
 {/if}
