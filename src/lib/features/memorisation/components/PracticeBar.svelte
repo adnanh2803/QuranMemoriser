@@ -66,7 +66,7 @@ function stepState(target: PracticeStep): "done" | "current" | "todo" {
 {#if practice.active}
   <section
     aria-label="Review practice"
-    class="mx-2 mb-1 flex flex-col gap-2 rounded-xl border border-hairline bg-surface-raised/95 px-3 py-2.5 shadow-sm backdrop-blur-md"
+    class="fixed inset-x-0 bottom-0 z-20 mx-2 mb-[max(0.25rem,env(safe-area-inset-bottom))] flex flex-col gap-2 rounded-xl border border-hairline bg-surface-raised/95 px-3 py-2.5 shadow-lg backdrop-blur-md"
   >
     <header class="flex min-w-0 items-center gap-2">
       <span
@@ -257,7 +257,7 @@ function stepState(target: PracticeStep): "done" | "current" | "todo" {
   <!-- The day's list is done: what the sitting graded, before the panel closes. -->
   <section
     aria-label="Sitting summary"
-    class="mx-2 mb-1 flex flex-wrap items-center gap-2 rounded-xl border border-hairline bg-surface-raised/95 px-3 py-2 shadow-sm backdrop-blur-md"
+    class="fixed inset-x-0 bottom-0 z-20 mx-2 mb-[max(0.25rem,env(safe-area-inset-bottom))] flex flex-wrap items-center gap-2 rounded-xl border border-hairline bg-surface-raised/95 px-3 py-2 shadow-lg backdrop-blur-md"
   >
     <span class="min-w-0 flex-1 text-sm font-medium">
       {practice.summary.solid + practice.summary.learning} checked ·
