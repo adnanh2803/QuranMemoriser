@@ -30,3 +30,11 @@
   filter: none;
   opacity: 1;
 }
+
+/* A range under review keeps the page's own ink too, so the sitting reads the
+   ayat on screen rather than a wash of blurred neighbours. */
+.mushaf.focus-selection .m-word.m-practice {
+  color: var(--mushaf-ink);
+  filter: none;
+  opacity: 1;
+}

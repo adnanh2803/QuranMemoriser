@@ -421,7 +421,7 @@ function changeTheme(): void {
               {ledger}
               bookmarkedKeys={readerBookmarks.saved}
               bookmarkedWordRanges={readerBookmarks.wordRanges}
-              focusSelection={selection.focus}
+              focusRun={selection.focus ? selection.run : practice.blur ? practice.current : null}
               memorisationRanges={memorisation.visibleMarks}
               veiledRun={practice.veiled}
               onSelect={select}

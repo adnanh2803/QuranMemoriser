@@ -49,8 +49,8 @@ interface Props {
   ledger: WordLedger | null
   bookmarkedKeys: VerseKey[]
   bookmarkedWordRanges: WordRangeBookmark[]
-  /** Blur every word but the selection, and read it in the page's own ink. */
-  focusSelection: boolean
+  /** Blur the rest of the page but this run, and read it in the page's ink. */
+  focusRun: SelectionRun | null
   /** Learned runs, ruled under the words in their own layer. */
   memorisationRanges: MemorisationMark[]
   /** The range under review, hidden behind a veil until it is revealed. */
@@ -73,7 +73,7 @@ let {
   ledger,
   bookmarkedKeys,
   bookmarkedWordRanges,
-  focusSelection,
+  focusRun,
   memorisationRanges,
   veiledRun,
   onSelect,
@@ -252,6 +252,8 @@ const isMemorised = (word: MushafWord): boolean =>
   refInRanges(wordRef(word), memorisationRanges)
 const isVeiled = (word: MushafWord): boolean =>
   veiledRun !== null && refInRanges(wordRef(word), [veiledRun])
+const isPractice = (word: MushafWord): boolean =>
+  focusRun !== null && refInRanges(wordRef(word), [focusRun])
 
 /** The first saved word of each printed line: where a strip segment begins. */
 const isBookmarkStart = (words: MushafWord[], index: number): boolean =>
@@ -275,7 +277,7 @@ const isPending = (word: MushafWord): boolean => isPendingRef(wordRef(word), sel
     <div
       class="mushaf"
       class:ready
-      class:focus-selection={focusSelection}
+      class:focus-selection={focusRun !== null}
       class:opening-folio={page <= 2}
       class:has-opening={hasOpening}
       bind:this={box}
@@ -318,6 +320,7 @@ const isPending = (word: MushafWord): boolean => isPendingRef(wordRef(word), sel
                   class="m-word"
                   class:m-end={isEnd(word)}
                   class:m-selected={isSelected(word)}
+                  class:m-practice={isPractice(word)}
                   class:m-playing={isPlaying(word)}
                   class:m-bookmarked={isBookmarked(word)}
                   class:m-word-bookmarked={isWordBookmarked(word)}

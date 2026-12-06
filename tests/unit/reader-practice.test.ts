@@ -61,6 +61,14 @@ describe("ReaderPractice", () => {
     expect(practice.position).toBe(1)
   })
 
+  it("remembers blurring the rest of the page", () => {
+    const practice = model()
+    expect(practice.blur).toBe(false)
+    practice.setBlur(true)
+    expect(practice.blur).toBe(true)
+    expect(model().blur).toBe(true)
+  })
+
   it("has nowhere to step back to once the sitting ended", () => {
     const practice = model()
     practice.start([MARK])

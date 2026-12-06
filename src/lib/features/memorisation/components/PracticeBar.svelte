@@ -298,6 +298,16 @@ function stepState(target: PracticeStep): "done" | "current" | "todo" {
       </button>
       <button
         type="button"
+        role="switch"
+        aria-checked={practice.blur}
+        aria-label="Blur the rest of the page"
+        class="{secondary} {practice.blur ? 'bg-accent-soft text-accent' : ''}"
+        onclick={() => practice.setBlur(!practice.blur)}
+      >
+        Blur rest {practice.blur ? "on" : "off"}
+      </button>
+      <button
+        type="button"
         class={secondary}
         onclick={() => practice.skip()}
         aria-label="Skip this range"

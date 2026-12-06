@@ -76,6 +76,30 @@ test("reports learned coverage in the panel and on the surah list", async ({ pag
   await expect(hizbRow.locator("[data-memorisation-percent]")).not.toHaveText("0%")
 })
 
+test("blurs the rest of the page around a range under review", async ({ page }) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+  await markFirstAyah(page)
+
+  const dialog = await openProgress(page)
+  await dialog.getByRole("button", { name: /^Revise Al-Fatihah/ }).click()
+  const bar = page.getByRole("region", { name: "Review practice" })
+
+  const blur = bar.getByRole("switch", { name: "Blur the rest of the page" })
+  await blur.click()
+  await expect(page.locator(".mushaf.focus-selection")).toHaveCount(1)
+  const filterOf = async (ayah: string) =>
+    page
+      .locator(`.m-word.m-end[data-s="1"][data-a="${ayah}"]`)
+      .first()
+      .evaluate((word) => getComputedStyle(word).filter)
+  expect(await filterOf("1")).toBe("none")
+  expect(await filterOf("2")).toContain("blur")
+
+  await blur.click()
+  await expect(page.locator(".mushaf.focus-selection")).toHaveCount(0)
+})
+
 test("keeps learned runs after a reload", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" })
   await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')

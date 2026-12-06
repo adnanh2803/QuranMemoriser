@@ -12,6 +12,9 @@ import type { MarkGrade, MemorisationMark } from "../data/memorisation-repositor
 /** Whether the range's recitation plays while its words are hidden. */
 const RECITE_KEY = "qm.practiceRecite"
 
+/** Whether the rest of the page is blurred around the range on screen. */
+const BLUR_KEY = "qm.practiceBlur"
+
 /** What a finished sitting did: each grade's count, and what it learned. */
 export interface PracticeSummary {
   checked: Record<MarkGrade, number>
@@ -37,6 +40,8 @@ export class ReaderPractice {
   /** The reciter has been heard for this range, so a listen-first flow moves on. */
   listened = $state(false)
   recite = $state(localStorage.getItem(RECITE_KEY) === "true")
+  /** Blur every other word of the page while a range is on screen. */
+  blur = $state(localStorage.getItem(BLUR_KEY) === "true")
   /** A sitting over a portion being learned, rather than revised. */
   mode = $state<"review" | "learn">("review")
   /** What the finished sitting graded; null while one is running. */
@@ -167,6 +172,12 @@ export class ReaderPractice {
     localStorage.setItem(RECITE_KEY, String(recite))
     // Turning it on mid-range starts the recitation without hiding the words.
     if (recite) this.focus()
+  }
+
+  /** Blur the rest of the page around the range, remembered per device. */
+  setBlur(blur: boolean): void {
+    this.blur = blur
+    localStorage.setItem(BLUR_KEY, String(blur))
   }
 
   private advance(): void {
