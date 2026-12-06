@@ -224,10 +224,10 @@ $effect(() => {
     title="Show the review bar"
   >
     <span
-      class="rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] tracking-wide text-accent uppercase"
+      class="shrink-0 rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] whitespace-nowrap text-accent uppercase"
       >{learning ? "Learn" : "Review"} {practice.position}/{practice.size}</span
     >
-    <span class="max-w-[45vw] truncate text-[11px] font-medium text-ink-muted">{label}</span>
+    <span class="min-w-0 max-w-[45vw] truncate text-[11px] font-medium text-ink-muted">{label}</span>
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="m6 15 6-6 6 6"></path>
     </svg>
