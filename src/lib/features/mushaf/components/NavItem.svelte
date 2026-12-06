@@ -71,9 +71,9 @@ let {
           data-memorisation-percent={learned}
           title="{learned} of the words learned"
         >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"></path>
-            <path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"></path>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M11.2 4.6A5.7 5.7 0 0 0 7.5 3.5H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h2.5c1.5 0 2.7.4 3.7 1.3z"></path>
+            <path d="M12.8 4.6a5.7 5.7 0 0 1 3.7-1.1H19a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-2.5c-1.5 0-2.7.4-3.7 1.3z"></path>
           </svg>
           {learned}
         </span>
