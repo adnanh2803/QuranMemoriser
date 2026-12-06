@@ -3,7 +3,8 @@
   Recite, Check. Each step names what to do, with its icon, shows the primary
   action for it, and keeps the secondary actions in one quiet group.
 
-  The words stay veiled until Reveal; grading happens in Check, and moves on.
+  The words stay veiled until Reveal; grading happens in Check. Both steps can
+  step back to the one before, so a range that went wrong is recited again.
   The bar floats in the dock frame, which drags it to a freer spot and folds it
   into a pill, so it never has to keep much of the mushaf.
 -->
@@ -83,6 +84,21 @@ function stepState(target: PracticeStep): "done" | "current" | "todo" {
   return "todo"
 }
 </script>
+
+{#snippet back(target: string)}
+  <button
+    type="button"
+    class={secondary}
+    onclick={() => practice.back()}
+    aria-label={target}
+    title={target}
+  >
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M15 5l-7 7 7 7"></path>
+    </svg>
+    Back
+  </button>
+{/snippet}
 
 {#if practice.active}
   <PracticeDockFrame {practice} {learning} {label} onEnd={() => practice.end()}>
@@ -183,6 +199,9 @@ function stepState(target: PracticeStep): "done" | "current" | "todo" {
             I know it, skip listening
           </button>
         {:else if step === "recite"}
+          {#if practice.listened}
+            {@render back("Back to listening")}
+          {/if}
           {#if recorder.supported}
             <button
               type="button"
@@ -218,6 +237,7 @@ function stepState(target: PracticeStep): "done" | "current" | "todo" {
             </button>
           {/if}
         {:else}
+          {@render back("Back to reciting")}
           {#if recorder.hasRecording}
             <button
               type="button"

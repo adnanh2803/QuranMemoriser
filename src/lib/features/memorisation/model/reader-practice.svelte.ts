@@ -100,6 +100,21 @@ export class ReaderPractice {
     this.listened = true
   }
 
+  /**
+   * Step back one: a check returns to reciting with the take kept, so the reader
+   * can reveal it again, and reciting returns to listening while the sitting
+   * listens first.
+   */
+  back(): void {
+    if (!this.active) return
+    if (this.revealed) {
+      this.revealed = false
+      this.focus()
+      return
+    }
+    if (this.listened) this.listened = false
+  }
+
   /** Record the verdict on the current range and move to the next one. */
   grade(grade: MarkGrade): void {
     const mark = this.current

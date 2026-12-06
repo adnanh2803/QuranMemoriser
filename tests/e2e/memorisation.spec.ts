@@ -105,6 +105,12 @@ test("revises a learned surah from the progress panel", async ({ page }) => {
   await expect(bar.getByRole("button", { name: "Mark as solid" })).toBeVisible()
   await expect(bar.getByRole("button", { name: "Good" })).toBeVisible()
   await expect(bar.getByRole("button", { name: "Needs work" })).toBeVisible()
+
+  await bar.getByRole("button", { name: "Back to reciting" }).click()
+  await expect(page.locator(".m-word.m-veiled").first()).toBeVisible()
+  await bar.getByRole("button", { name: "Reveal the range" }).click()
+  await expect(page.locator(".m-word.m-veiled")).toHaveCount(0)
+  await expect(bar.getByRole("button", { name: "Mark as solid" })).toBeVisible()
 })
 
 test("moves the review bar, and folds it out of the way", async ({ page }) => {

@@ -138,7 +138,6 @@ function hizbStartPage(hizb: number): number {
 function selectTab(next: NavTab): void {
   tab = next
   query = ""
-  searchInput?.focus()
   void scrollToActive()
 }
 
@@ -156,6 +155,8 @@ $effect(() => {
   if (wasOpen) return
   wasOpen = true
   query = ""
+  // The sheet opens ready to search; switching tabs keeps the keyboard down.
+  searchInput?.focus()
   void scrollToActive()
 })
 
