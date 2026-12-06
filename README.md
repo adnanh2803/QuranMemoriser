@@ -10,6 +10,8 @@ step at a time: optionally **Listen** to the reciter, then **Recite** from memor
 (the range stays veiled; you can record yourself), then **Check** — reveal the text,
 play your recording beside it, and grade the range "Needs work", "Good" or
 "Solid" — the grade sets when it comes back, from tomorrow out to a month.
+The review bar floats over the page: drag it by its grip to a freer spot, or fold
+it into a small pill, and it stays that way for the next sitting.
 Recordings stay on this device and are only ever kept on your own account.
 Tapping a surah in the progress panel revises it from its first due range, and
 **Practise** in the selection dock revises from wherever you selected, so a range

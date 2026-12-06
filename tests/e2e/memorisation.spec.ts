@@ -88,6 +88,34 @@ test("revises a learned surah from the progress panel", async ({ page }) => {
   await expect(bar.getByRole("button", { name: "Needs work" })).toBeVisible()
 })
 
+test("moves the review bar, and folds it out of the way", async ({ page }) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+  await markFirstAyah(page)
+
+  const dialog = await openProgress(page)
+  await dialog.getByRole("button", { name: /^Revise Al-Fatihah/ }).click()
+  const bar = page.getByRole("region", { name: "Review practice" })
+  await expect(bar).toBeVisible()
+
+  const from = await bar.boundingBox()
+  const grip = await bar.getByRole("button", { name: "Move review bar" }).boundingBox()
+  if (!from || !grip) throw new Error("the review bar is not drawn")
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(grip.x + grip.width / 2, grip.y - 180, { steps: 8 })
+  await page.mouse.up()
+  const moved = await bar.boundingBox()
+  expect(moved?.y ?? from.y).toBeLessThan(from.y - 100)
+
+  await bar.getByRole("button", { name: "Fold the review bar away" }).click()
+  const pill = page.getByRole("button", { name: "Show the review bar" })
+  await expect(pill).toBeVisible()
+  await expect(bar).toHaveCount(0)
+  await pill.click()
+  await expect(bar).toBeVisible()
+})
+
 test("hides the learned marks from the reader menu and remembers it", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" })
   await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
