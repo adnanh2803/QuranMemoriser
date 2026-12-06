@@ -38,8 +38,8 @@ let dragOrigin: {
   top: number
 } | null = null
 
-const quiet =
-  "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-ink-muted transition hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+const iconButton =
+  "flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-muted transition hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
 
 // A new sitting opens the bar in full, so its first step is never hidden; folding
 // is what the reader wants for this sitting, and the next one starts again.
@@ -148,7 +148,7 @@ $effect(() => {
   <section
     bind:this={dockElement}
     aria-label="Review practice"
-    class="fixed z-20 flex w-[calc(100%-1rem)] flex-col gap-2 rounded-xl border border-hairline bg-surface-raised/95 px-3 py-2.5 shadow-lg backdrop-blur-md"
+    class="fixed z-20 flex w-[calc(100%-1rem)] flex-col gap-2 rounded-xl border border-hairline bg-surface-raised px-3 py-2.5 shadow-lg"
     style:left={dock.position ? `${dock.position.left}px` : "50%"}
     style:top={dock.position ? `${dock.position.top}px` : undefined}
     style:bottom={dock.position ? "auto" : "max(0.25rem,env(safe-area-inset-bottom))"}
@@ -182,11 +182,20 @@ $effect(() => {
         class="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold tracking-wide text-accent uppercase"
         >{learning ? "Learn" : "Review"} {practice.position}/{practice.size}</span
       >
-      <span class="min-w-0 flex-1 truncate text-sm font-semibold" title={label}>{label}</span>
-      <button type="button" class={quiet} onclick={onEnd} aria-label="End review">End</button>
       <button
         type="button"
-        class={quiet}
+        class="{iconButton} ml-auto"
+        onclick={onEnd}
+        aria-label="End review"
+        title="End review"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="m7 7 10 10M17 7 7 17"></path>
+        </svg>
+      </button>
+      <button
+        type="button"
+        class={iconButton}
         onclick={() => dock.fold()}
         aria-label="Fold the review bar away"
         title="Fold the review bar away"
@@ -196,6 +205,8 @@ $effect(() => {
         </svg>
       </button>
     </header>
+
+    <p class="min-w-0 truncate text-sm font-semibold" title={label}>{label}</p>
 
     {@render children()}
   </section>
@@ -216,6 +227,7 @@ $effect(() => {
       class="rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] tracking-wide text-accent uppercase"
       >{learning ? "Learn" : "Review"} {practice.position}/{practice.size}</span
     >
+    <span class="max-w-[45vw] truncate text-[11px] font-medium text-ink-muted">{label}</span>
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="m6 15 6-6 6 6"></path>
     </svg>
