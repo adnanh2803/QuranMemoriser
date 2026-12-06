@@ -2,7 +2,7 @@
 import type { SyncEngine } from "../../sync/model/sync.svelte"
 import SyncPanel from "../../sync/components/SyncPanel.svelte"
 import type { ReaderTypography } from "../model/reader-typography.svelte"
-import { MAX_SIZE_SCALE, MIN_SIZE_SCALE } from "../model/typography"
+import { MAX_SIZE_SCALE } from "../model/typography"
 
 interface Props {
   open: boolean
@@ -77,15 +77,6 @@ let syncOpen = $state(false)
             {typography.sizeScale > 1 ? "Drag the page to move around it" : "Fitted to the screen"}
           </span>
         </span>
-        <button
-          type="button"
-          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-muted transition hover:bg-accent-soft hover:text-accent disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          onclick={() => typography.decreaseSize()}
-          disabled={typography.sizeScale <= MIN_SIZE_SCALE}
-          aria-label="Smaller mushaf text"
-        >
-          −
-        </button>
         <button
           type="button"
           class="w-12 shrink-0 text-center text-xs font-semibold tabular-nums text-ink"

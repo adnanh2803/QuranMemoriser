@@ -71,7 +71,7 @@ function stepState(target: PracticeStep): "done" | "current" | "todo" {
     <header class="flex min-w-0 items-center gap-2">
       <span
         class="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold tracking-wide text-accent uppercase"
-        >Review {practice.position}/{practice.size}</span
+        >{learning ? "Learn" : "Review"} {practice.position}/{practice.size}</span
       >
       <span class="min-w-0 flex-1 truncate text-sm font-semibold" title={label}>{label}</span>
       <button

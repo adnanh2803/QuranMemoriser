@@ -17,7 +17,8 @@ export const LINE_RATIO_STEP = 0.05
 export const MAX_WORD_GAP_EM = 0.5
 export const WORD_GAP_STEP = 0.05
 
-export const MIN_SIZE_SCALE = 0.8
+/** The print size the stage fits is the floor: the page is never shrunk. */
+export const MIN_SIZE_SCALE = 1
 export const MAX_SIZE_SCALE = 1.7
 export const SIZE_STEP = 0.1
 
