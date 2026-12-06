@@ -22,7 +22,21 @@ const RUN: SelectionRun = {
   end: { surah: 1, ayah: 1, word: 5 },
 }
 const TODAY = "2026-12-03"
-const MARK: MemorisationMark = { ...RUN, status: "learning", learnedOn: TODAY, reviewedOn: null }
+/** Where a freshly learned run sits: the first rung, due the next day. */
+const AT = { stage: 0, dueOn: "2026-12-04" }
+const MARK: MemorisationMark = {
+  ...RUN,
+  grade: "good",
+  stage: 0,
+  dueOn: "2026-12-04",
+  learnedOn: TODAY,
+  checkedOn: null,
+  lapses: 0,
+}
+const OTHER: SelectionRun = {
+  start: { surah: 2, ayah: 1, word: 1 },
+  end: { surah: 2, ayah: 2, word: 3 },
+}
 
 describe("MemorisationRepository", () => {
   it("starts empty", () => {
@@ -31,8 +45,8 @@ describe("MemorisationRepository", () => {
 
   it("adds a mark once, dated for today, and removes it", () => {
     const repository = new MemorisationRepository(createStorage())
-    expect(repository.add(RUN, TODAY)).toEqual([MARK])
-    expect(repository.add(RUN, TODAY)).toEqual([MARK])
+    expect(repository.add(RUN, AT, TODAY)).toEqual([MARK])
+    expect(repository.add(RUN, AT, TODAY)).toEqual([MARK])
     expect(repository.list()).toEqual([MARK])
     expect(repository.remove(RUN)).toEqual([])
     expect(repository.list()).toEqual([])
@@ -42,7 +56,7 @@ describe("MemorisationRepository", () => {
     const storage = createStorage()
     const memorisation = new MemorisationRepository(storage)
     const bookmarks = new BookmarkRepository(storage)
-    memorisation.add(RUN, TODAY)
+    memorisation.add(RUN, AT, TODAY)
     bookmarks.addWordRange(RUN)
     expect(memorisation.list()).toEqual([MARK])
     bookmarks.removeWordRange(RUN)
@@ -51,49 +65,76 @@ describe("MemorisationRepository", () => {
 
   it("clears every mark", () => {
     const repository = new MemorisationRepository(createStorage())
-    const other: SelectionRun = {
-      start: { surah: 2, ayah: 1, word: 1 },
-      end: { surah: 2, ayah: 2, word: 3 },
-    }
-    repository.add(RUN, TODAY)
-    repository.add(other, TODAY)
+    repository.add(RUN, AT, TODAY)
+    repository.add(OTHER, AT, TODAY)
     expect(repository.clear()).toEqual([])
     expect(repository.list()).toEqual([])
   })
 
-  it("records a review without moving the mark", () => {
+  it("records a check without moving the mark", () => {
     const repository = new MemorisationRepository(createStorage())
-    repository.add(RUN, TODAY)
-    const reviewed = repository.review(RUN, "solid", "2026-12-10")
-    expect(reviewed).toEqual([{ ...MARK, status: "solid", reviewedOn: "2026-12-10" }])
+    repository.add(RUN, AT, TODAY)
+    const checked = repository.check(
+      RUN,
+      { grade: "solid", stage: 2, dueOn: "2026-12-17", lapse: false },
+      "2026-12-10",
+    )
+    expect(checked).toEqual([
+      { ...MARK, grade: "solid", stage: 2, dueOn: "2026-12-17", checkedOn: "2026-12-10" },
+    ])
     expect(repository.list()[0]?.learnedOn).toBe(TODAY)
   })
 
-  it("leaves other marks alone when one is reviewed", () => {
+  it("counts a restart as a lapse", () => {
     const repository = new MemorisationRepository(createStorage())
-    const other: SelectionRun = {
-      start: { surah: 2, ayah: 1, word: 1 },
-      end: { surah: 2, ayah: 1, word: 2 },
-    }
-    repository.add(RUN, TODAY)
-    repository.add(other, TODAY)
-    const marks = repository.review(RUN, "solid", "2026-12-10")
-    expect(marks).toHaveLength(2)
-    expect(marks.find((mark) => mark.start.surah === 2)?.status).toBe("learning")
+    repository.add(RUN, AT, TODAY)
+    repository.check(
+      RUN,
+      { grade: "needs-work", stage: 0, dueOn: "2026-12-11", lapse: true },
+      "2026-12-10",
+    )
+    const mark = repository.list()[0]
+    expect(mark?.grade).toBe("needs-work")
+    expect(mark?.stage).toBe(0)
+    expect(mark?.lapses).toBe(1)
   })
 
-  it("treats marks saved before the schedule existed as solid and due", () => {
+  it("leaves other marks alone when one is checked", () => {
+    const repository = new MemorisationRepository(createStorage())
+    repository.add(RUN, AT, TODAY)
+    repository.add(OTHER, AT, TODAY)
+    const marks = repository.check(
+      RUN,
+      { grade: "solid", stage: 2, dueOn: "2026-12-17", lapse: false },
+      "2026-12-10",
+    )
+    expect(marks).toHaveLength(2)
+    expect(marks.find((mark) => mark.start.surah === 2)?.grade).toBe("good")
+  })
+
+  it("restarts a range saved still learning before the ladder", () => {
     const repository = new MemorisationRepository(
-      createStorage({ "qm.memorisation": JSON.stringify([RUN]) }),
+      createStorage({
+        "qm.memorisation": JSON.stringify([
+          { ...RUN, status: "learning", reviewedOn: "2026-12-01" },
+        ]),
+      }),
     )
     expect(repository.list()).toEqual([
-      { ...RUN, status: "solid", learnedOn: null, reviewedOn: null },
+      { ...MARK, grade: "needs-work", dueOn: null, learnedOn: null, checkedOn: "2026-12-01" },
     ])
+  })
+
+  it("stands a range saved solid on the second rung", () => {
+    const repository = new MemorisationRepository(
+      createStorage({ "qm.memorisation": JSON.stringify([{ ...RUN, status: "solid" }]) }),
+    )
+    expect(repository.list()).toEqual([{ ...MARK, stage: 2, dueOn: null, learnedOn: null }])
   })
 
   it("rejects a reversed mark", () => {
     const repository = new MemorisationRepository(createStorage())
-    expect(() => repository.add({ start: RUN.end, end: RUN.start }, TODAY)).toThrow()
+    expect(() => repository.add({ start: RUN.end, end: RUN.start }, AT, TODAY)).toThrow()
   })
 
   it("rejects malformed saved marks", () => {

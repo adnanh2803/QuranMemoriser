@@ -7,10 +7,18 @@
 -->
 <script lang="ts">
 import type { SurahSummary } from "../../../domain/schemas"
+import type { MarkGrade } from "../data/memorisation-repository"
 import type { PlanDay, PlanSettings } from "../data/plan-repository"
 import { daysBetween, shiftDay } from "../model/plan-dates"
 import type { DailyPlan } from "../model/plan-portion"
 import { runVersesLabel } from "../../mushaf/model/reader-helpers"
+
+/** A grade as the list reads it. */
+const GRADE_LABEL: Record<MarkGrade, string> = {
+  "needs-work": "needs work",
+  good: "good",
+  solid: "solid",
+}
 
 interface Props {
   open: boolean
@@ -59,12 +67,12 @@ const progress = $derived(
   plan.surahVerseCount > 0 ? Math.round((plan.surahLearned / plan.surahVerseCount) * 100) : 0,
 )
 
-/** "today", "yesterday", "3 days ago" for a reviewed range. */
-function lastSeen(reviewedOn: string | null): string {
-  if (reviewedOn === null) return "not reviewed yet"
-  const days = daysBetween(reviewedOn, today)
-  if (days <= 0) return "reviewed today"
-  return days === 1 ? "reviewed yesterday" : `reviewed ${days} days ago`
+/** "today", "yesterday", "3 days ago" for the last check of a range. */
+function lastSeen(checkedOn: string | null): string {
+  if (checkedOn === null) return "not checked yet"
+  const days = daysBetween(checkedOn, today)
+  if (days <= 0) return "checked today"
+  return days === 1 ? "checked yesterday" : `checked ${days} days ago`
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -207,8 +215,8 @@ function onKeydown(event: KeyboardEvent): void {
           </div>
           {#if plan.due.length === 0}
             <p class="mt-2 text-xs leading-relaxed text-ink-muted">
-              Nothing due today. Learned ranges come back the day after they are learned, then a
-              week after they are marked solid.
+              Nothing due today. Learned ranges come back the day after they are learned, then
+              later as each check is graded well.
             </p>
           {:else}
             <ul class="mt-1">
@@ -216,7 +224,7 @@ function onKeydown(event: KeyboardEvent): void {
                 <li class="flex items-baseline justify-between gap-2 border-b border-hairline/70 py-1.5 last:border-0">
                   <span class="min-w-0 truncate text-sm">{runVersesLabel(surahs, mark)}</span>
                   <span class="shrink-0 text-[11px] text-ink-muted">
-                    {mark.status === "solid" ? "solid" : "learning"} · {lastSeen(mark.reviewedOn)}
+                    {GRADE_LABEL[mark.grade]} · {lastSeen(mark.checkedOn)}
                   </span>
                 </li>
               {/each}

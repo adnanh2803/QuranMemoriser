@@ -34,9 +34,12 @@ function mark(
   return {
     start: { surah: startSurah, ayah: startAyah, word: startWord },
     end: { surah: endSurah, ayah: endAyah, word: endWord },
-    status: "learning",
+    grade: "good",
+    stage: 0,
+    dueOn: null,
     learnedOn: null,
-    reviewedOn: null,
+    checkedOn: null,
+    lapses: 0,
   }
 }
 

@@ -1,12 +1,13 @@
 import type { SelectionRun, SurahSummary, VerseKey } from "../../../domain/schemas"
 import {
-  type MarkStatus,
+  type MarkGrade,
   type MemorisationMark,
   MemorisationRepository,
   memorisationMarkKey,
 } from "../data/memorisation-repository"
 import type { WordLedger } from "../../mushaf/data/word-ledger"
 import { computeCoverage, type CoverageReport, verseWordCounts } from "./memorisation-coverage"
+import { dueOnAfter, firstStage, stageAfter } from "./ladder"
 import { localDate } from "./plan-dates"
 
 /** Whether the learned rules are drawn on the sheet; a reader preference. */
@@ -69,9 +70,15 @@ export class ReaderMemorisation {
     return this.marks.some((item) => memorisationMarkKey(item) === key)
   }
 
+  /** Learn a run today, on the first rung of the ladder. */
   add(mark: SelectionRun): string | null {
+    const stage = firstStage()
     try {
-      this.marks = this.repository.add(mark, this.today)
+      this.marks = this.repository.add(
+        mark,
+        { stage, dueOn: dueOnAfter(this.today, stage) },
+        this.today,
+      )
       return null
     } catch (error) {
       return messageOf(error)
@@ -87,10 +94,26 @@ export class ReaderMemorisation {
     }
   }
 
-  /** Record one review: how settled the run is, and when it was seen. */
-  review(mark: SelectionRun, status: MarkStatus): string | null {
+  /**
+   * Record one check: how well the range was recalled, the rung it leaves and
+   * the day it next wants checking.
+   */
+  check(mark: SelectionRun, grade: MarkGrade): string | null {
+    const key = memorisationMarkKey(mark)
+    const saved = this.marks.find((item) => memorisationMarkKey(item) === key)
+    if (saved === undefined) return null
+    const stage = stageAfter(saved.stage, grade)
     try {
-      this.marks = this.repository.review(mark, status, this.today)
+      this.marks = this.repository.check(
+        mark,
+        {
+          grade,
+          stage,
+          dueOn: dueOnAfter(this.today, stage),
+          lapse: grade === "needs-work",
+        },
+        this.today,
+      )
       return null
     } catch (error) {
       return messageOf(error)

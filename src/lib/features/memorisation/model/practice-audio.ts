@@ -9,7 +9,7 @@
 import type { SurahSummary } from "../../../domain/schemas"
 import type { AudioPlayer } from "../../audio/model/player.svelte"
 import { buildRunPlaylist, runCoversWholeVerses } from "../../audio/model/run-playlist"
-import type { MarkStatus, MemorisationMark } from "../data/memorisation-repository"
+import type { MarkGrade, MemorisationMark } from "../data/memorisation-repository"
 import type { CommandContext } from "../../mushaf/data/mushaf-repository"
 import type { PracticeHooks } from "./reader-practice.svelte"
 import { runVersesLabel } from "../../mushaf/model/reader-helpers"
@@ -72,16 +72,17 @@ export interface PracticeWiringDeps {
 }
 
 /**
- * The practice engine's grade and end hooks. Grading writes the range's status
- * and the day's log; ending a sitting stops the reciter it started and drops
- * the take. Bringing a range on screen stays with the reader, which owns the page.
+ * The practice engine's grade and end hooks. Grading records the range's verdict,
+ * the rung it leaves and the day's log; ending a sitting stops the reciter it
+ * started and drops the take. Bringing a range on screen stays with the reader,
+ * which owns the page.
  */
 export function createPracticeHooks(
   deps: PracticeWiringDeps,
 ): Pick<PracticeHooks, "onGrade" | "onEnd"> {
   return {
-    onGrade: (mark: MemorisationMark, status: MarkStatus) => {
-      const markError = deps.memorisation.review(mark, status)
+    onGrade: (mark: MemorisationMark, grade: MarkGrade) => {
+      const markError = deps.memorisation.check(mark, grade)
       if (markError) deps.onError(markError)
       const logError = deps.plan.noteReviewed()
       if (logError) deps.onError(logError)

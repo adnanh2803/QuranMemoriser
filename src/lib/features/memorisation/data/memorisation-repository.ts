@@ -10,38 +10,68 @@ import { wordRangeBookmarkKey } from "../../mushaf/data/bookmark-repository"
  * coverage maths all speak the language they already know. Only the intent
  * differs, which is why the range key is shared rather than re-derived.
  *
- * Each mark also carries what its review wants next: a status, the day it was
- * learned and the day it was last reviewed. Marks saved before the plan
- * existed parse as solid and undated, which reads as "due now".
+ * Each mark also carries its place on the review ladder: the grade of its last
+ * check, the rung it stands on, and the day it next wants checking. A mark
+ * saved before the ladder existed stored a two-value status and a review day
+ * instead; it is read once and mapped onto the ladder (a still-learning range
+ * restarts, a solid one stands on the second rung), so nothing is lost.
  */
 const STORAGE_KEY = "qm.memorisation"
 
-/** How settled a learned run is; drives how soon it comes back for review. */
-export type MarkStatus = "learning" | "solid"
+/** How well a range was recalled; drives how soon it comes back. */
+export type MarkGrade = "needs-work" | "good" | "solid"
 
 /** A local calendar day, as the plan logs and schedules it. */
 const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 
-const markSchema = selectionRunSchema
+const rawMarkSchema = selectionRunSchema
   .extend({
-    status: z.enum(["learning", "solid"]).default("solid"),
+    /** The verdict of the last check. */
+    grade: z.enum(["needs-work", "good", "solid"]).default("good"),
+    /** How far along the ladder; 0 is the day after learning. */
+    stage: z.number().int().min(0).default(0),
+    /** The day it next wants checking; null reads as due now. */
+    dueOn: daySchema.nullable().default(null),
     /** The day the run was learned; null for marks saved before schedules. */
     learnedOn: daySchema.nullable().default(null),
-    /** The day it was last reviewed; null when it never was. */
-    reviewedOn: daySchema.nullable().default(null),
+    /** The day it was last checked; null when it never was. */
+    checkedOn: daySchema.nullable().default(null),
+    /** How often a check restarted the run at the first rung. */
+    lapses: z.number().int().min(0).default(0),
+    /** Before the ladder, the verdict and the review day were stored as these. */
+    status: z.enum(["learning", "solid"]).optional(),
+    reviewedOn: daySchema.nullable().optional(),
   })
   .refine(
     ({ start, end }) => compareWordRefs(start, end) <= 0,
     "Memorisation range must be in mushaf order",
   )
+
+/** The rung a range saved as solid before the ladder stood on. */
+const LEGACY_SOLID_STAGE = 2
+
+/** A saved mark, with a range saved before the ladder mapped onto it. */
+const markSchema = rawMarkSchema.transform((record) => {
+  const { status, reviewedOn, ...mark } = record
+  if (status === undefined && reviewedOn === undefined) return mark
+  return {
+    ...mark,
+    grade: status === "learning" ? ("needs-work" as const) : mark.grade,
+    stage: status === "learning" ? 0 : LEGACY_SOLID_STAGE,
+    checkedOn: reviewedOn ?? mark.checkedOn,
+  }
+})
 /** A saved mark as the sync layer exchanges it, tombstones excluded. */
-export const markFileSchema = markSchema
+export const markFileSchema = rawMarkSchema
 const markListSchema = z.array(markSchema)
 
 export interface MemorisationMark extends SelectionRun {
-  status: MarkStatus
+  grade: MarkGrade
+  stage: number
+  dueOn: string | null
   learnedOn: string | null
-  reviewedOn: string | null
+  checkedOn: string | null
+  lapses: number
 }
 
 /** The stored identity of a mark: two equal runs are the same mark. */
@@ -65,10 +95,14 @@ export class MemorisationRepository {
     return markListSchema.parse(value)
   }
 
-  /** Learn a run today; a run already saved keeps its own schedule. */
-  add(run: SelectionRun, today: string): MemorisationMark[] {
+  /** Learn a run today at the rung and day the reader set for it. */
+  add(
+    run: SelectionRun,
+    at: { stage: number; dueOn: string },
+    today: string,
+  ): MemorisationMark[] {
     const saved = this.list()
-    const parsed = markSchema.parse({ ...run, status: "learning", learnedOn: today })
+    const parsed = markSchema.parse({ ...run, ...at, learnedOn: today })
     const key = memorisationMarkKey(parsed)
     if (saved.some((item) => memorisationMarkKey(item) === key)) return saved
     saved.push(parsed)
@@ -80,12 +114,28 @@ export class MemorisationRepository {
     return this.save(this.list().filter((item) => memorisationMarkKey(item) !== key))
   }
 
-  /** Record one review of a saved run: its status and date move on. */
-  review(run: SelectionRun, status: MarkStatus, today: string): MemorisationMark[] {
+  /**
+   * Record one check of a saved run: its verdict, the rung it leaves and the
+   * day it next wants checking. A restart counts a lapse.
+   */
+  check(
+    run: SelectionRun,
+    change: { grade: MarkGrade; stage: number; dueOn: string; lapse: boolean },
+    today: string,
+  ): MemorisationMark[] {
     const key = memorisationMarkKey(run)
     return this.save(
       this.list().map((item) =>
-        memorisationMarkKey(item) === key ? { ...item, status, reviewedOn: today } : item,
+        memorisationMarkKey(item) === key
+          ? {
+              ...item,
+              grade: change.grade,
+              stage: change.stage,
+              dueOn: change.dueOn,
+              checkedOn: today,
+              lapses: item.lapses + (change.lapse ? 1 : 0),
+            }
+          : item,
       ),
     )
   }

@@ -84,7 +84,8 @@ test("revises a learned surah from the progress panel", async ({ page }) => {
   await bar.getByRole("button", { name: "Reveal the range" }).click()
   await expect(page.locator(".m-word.m-veiled")).toHaveCount(0)
   await expect(bar.getByRole("button", { name: "Mark as solid" })).toBeVisible()
-  await expect(bar.getByRole("button", { name: "Still learning" })).toBeVisible()
+  await expect(bar.getByRole("button", { name: "Good" })).toBeVisible()
+  await expect(bar.getByRole("button", { name: "Needs work" })).toBeVisible()
 })
 
 test("hides the learned marks from the reader menu and remembers it", async ({ page }) => {

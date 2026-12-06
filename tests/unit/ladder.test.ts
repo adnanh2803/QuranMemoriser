@@ -29,12 +29,18 @@ describe("daysFor", () => {
 describe("stageAfter", () => {
   it("restarts a range that was not recalled", () => {
     expect(firstStage()).toBe(0)
-    expect(stageAfter(4, "learning")).toBe(0)
+    expect(stageAfter(4, "needs-work")).toBe(0)
   })
 
   it("climbs one rung after a good check, up to the last", () => {
-    expect(stageAfter(0, "solid")).toBe(1)
-    expect(stageAfter(3, "solid")).toBe(4)
+    expect(stageAfter(0, "good")).toBe(1)
+    expect(stageAfter(3, "good")).toBe(4)
+    expect(stageAfter(MAX_STAGE, "good")).toBe(MAX_STAGE)
+  })
+
+  it("climbs two rungs after a clean check", () => {
+    expect(stageAfter(0, "solid")).toBe(2)
+    expect(stageAfter(3, "solid")).toBe(5)
     expect(stageAfter(MAX_STAGE, "solid")).toBe(MAX_STAGE)
   })
 })

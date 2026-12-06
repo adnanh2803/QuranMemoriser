@@ -195,9 +195,12 @@ export function markPayload(mark: MemorisationMark): Record<string, unknown> {
   return {
     start: mark.start,
     end: mark.end,
-    status: mark.status,
+    grade: mark.grade,
+    stage: mark.stage,
+    dueOn: mark.dueOn,
     learnedOn: mark.learnedOn,
-    reviewedOn: mark.reviewedOn,
+    checkedOn: mark.checkedOn,
+    lapses: mark.lapses,
   }
 }
 

@@ -8,7 +8,8 @@ A daily plan proposes the next ayat of the surah you are memorising, lists the
 learned ranges due for review, and runs a review sitting on the page itself, one
 step at a time: optionally **Listen** to the reciter, then **Recite** from memory
 (the range stays veiled; you can record yourself), then **Check** — reveal the text,
-play your recording beside it, and grade the range "Still learning" or "Solid".
+play your recording beside it, and grade the range "Needs work", "Good" or
+"Solid" — the grade sets when it comes back, from tomorrow out to a month.
 Recordings stay on this device and are only ever kept on your own account.
 Tapping a surah in the progress panel revises it from its first due range, and
 **Practise** in the selection dock revises from wherever you selected, so a range

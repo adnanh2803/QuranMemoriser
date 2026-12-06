@@ -22,7 +22,17 @@ const RUN: SelectionRun = {
   end: { surah: 1, ayah: 1, word: 5 },
 }
 const TODAY = "2026-12-03"
-const MARK: MemorisationMark = { ...RUN, status: "learning", learnedOn: TODAY, reviewedOn: null }
+/** Where a freshly learned run sits: the first rung, due the next day. */
+const AT = { stage: 0, dueOn: "2026-12-04" }
+const MARK: MemorisationMark = {
+  ...RUN,
+  grade: "good",
+  stage: 0,
+  dueOn: "2026-12-04",
+  learnedOn: TODAY,
+  checkedOn: null,
+  lapses: 0,
+}
 /** A fixed clock, so a mark is always dated the same day. */
 const CLOCK = () => new Date(2026, 11, 3)
 
@@ -60,7 +70,7 @@ describe("ReaderMemorisation", () => {
 
   it("loads the saved marks", () => {
     const repository = new MemorisationRepository(createStorage())
-    repository.add(RUN, TODAY)
+    repository.add(RUN, AT, TODAY)
     const memorisation = model(repository)
     expect(memorisation.load()).toBeNull()
     expect(memorisation.marks).toEqual([MARK])
@@ -76,12 +86,37 @@ describe("ReaderMemorisation", () => {
     expect(report?.overall.ratio).toBe(1)
   })
 
-  it("records a review on the run", () => {
+  it("records a check on the run", () => {
     const memorisation = model()
     memorisation.add(RUN)
-    expect(memorisation.review(RUN, "solid")).toBeNull()
-    expect(memorisation.marks[0]?.status).toBe("solid")
-    expect(memorisation.marks[0]?.reviewedOn).toBe(TODAY)
+    expect(memorisation.check(RUN, "good")).toBeNull()
+    expect(memorisation.marks[0]?.grade).toBe("good")
+    expect(memorisation.marks[0]?.stage).toBe(1)
+    expect(memorisation.marks[0]?.dueOn).toBe("2026-12-05")
+    expect(memorisation.marks[0]?.checkedOn).toBe(TODAY)
+  })
+
+  it("stretches the gap after a clean check", () => {
+    const memorisation = model()
+    memorisation.add(RUN)
+    memorisation.check(RUN, "solid")
+    expect(memorisation.marks[0]?.stage).toBe(2)
+    expect(memorisation.marks[0]?.dueOn).toBe("2026-12-07")
+  })
+
+  it("restarts a range that was not recalled, and counts the lapse", () => {
+    const memorisation = model()
+    memorisation.add(RUN)
+    memorisation.check(RUN, "solid")
+    memorisation.check(RUN, "needs-work")
+    expect(memorisation.marks[0]?.grade).toBe("needs-work")
+    expect(memorisation.marks[0]?.stage).toBe(0)
+    expect(memorisation.marks[0]?.dueOn).toBe("2026-12-04")
+    expect(memorisation.marks[0]?.lapses).toBe(1)
+  })
+
+  it("holds the schedule of a range it has not learned", () => {
+    expect(model().check(RUN, "good")).toBeNull()
   })
 
   it("removes a mark it already has", () => {

@@ -7,16 +7,22 @@
  * hooks and the session needs no browser APIs of its own.
  */
 import type { SelectionRun } from "../../../domain/schemas"
-import type { MarkStatus, MemorisationMark } from "../data/memorisation-repository"
+import type { MarkGrade, MemorisationMark } from "../data/memorisation-repository"
 
 /** Whether the range's recitation plays while its words are hidden. */
 const RECITE_KEY = "qm.practiceRecite"
+
+/** What a finished sitting did: each grade's count, and what it learned. */
+export interface PracticeSummary {
+  checked: Record<MarkGrade, number>
+  learned: number
+}
 
 export interface PracticeHooks {
   /** Bring a range on screen and, with recitation on, start its audio. */
   onFocus: (mark: MemorisationMark) => void
   /** The reader graded a range; the store and the log are written here. */
-  onGrade: (mark: MemorisationMark, status: MarkStatus) => void
+  onGrade: (mark: MemorisationMark, grade: MarkGrade) => void
   /** A range was just learned in a learning sitting, and counts for the day. */
   onLearn: (run: SelectionRun) => void
   /** The sitting ended — the last range done, or the reader stopped it. */
@@ -34,7 +40,7 @@ export class ReaderPractice {
   /** A sitting over a portion being learned, rather than revised. */
   mode = $state<"review" | "learn">("review")
   /** What the finished sitting graded; null while one is running. */
-  summary = $state<{ solid: number; learning: number } | null>(null)
+  summary = $state<PracticeSummary | null>(null)
 
   constructor(private readonly hooks: PracticeHooks) {}
 
@@ -95,12 +101,12 @@ export class ReaderPractice {
   }
 
   /** Record the verdict on the current range and move to the next one. */
-  grade(status: MarkStatus): void {
+  grade(grade: MarkGrade): void {
     const mark = this.current
     if (mark === null) return
-    this.hooks.onGrade(mark, status)
-    const summary = this.summary ?? { solid: 0, learning: 0 }
-    summary[status] += 1
+    this.hooks.onGrade(mark, grade)
+    const summary = this.summary ?? emptySummary()
+    summary.checked[grade] += 1
     this.summary = summary
     this.advance()
   }
@@ -127,7 +133,7 @@ export class ReaderPractice {
     const mark = this.current
     if (mark === null || this.mode !== "learn") return
     this.hooks.onLearn(mark)
-    this.summary = { solid: 0, learning: 1 }
+    this.summary = { ...emptySummary(), learned: 1 }
     this.finish()
   }
 
@@ -164,4 +170,9 @@ export class ReaderPractice {
     const mark = this.current
     if (mark !== null) this.hooks.onFocus(mark)
   }
+}
+
+/** A sitting that has not graded anything yet. */
+function emptySummary(): PracticeSummary {
+  return { checked: { "needs-work": 0, good: 0, solid: 0 }, learned: 0 }
 }

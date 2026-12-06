@@ -9,7 +9,7 @@
  * The rung is kept on the mark itself, so the schedule is one number to read and
  * one place to change when the ladder is tuned.
  */
-import type { MarkStatus } from "../data/memorisation-repository"
+import type { MarkGrade } from "../data/memorisation-repository"
 import { shiftDay } from "./plan-dates"
 
 export const LADDER_DAYS = [1, 2, 4, 7, 14, 30] as const
@@ -25,11 +25,13 @@ export function daysFor(stage: number): number {
 
 /**
  * Where a check leaves the rung. A range that was not recalled restarts at the
- * first rung, however far along it was; a good check climbs one rung.
+ * first rung, however far along it was; a good check climbs one rung, and a
+ * clean one two, stretching the next gap a little.
  */
-export function stageAfter(stage: number, status: MarkStatus): number {
-  if (status === "learning") return 0
-  return Math.min(stage + 1, MAX_STAGE)
+export function stageAfter(stage: number, grade: MarkGrade): number {
+  if (grade === "needs-work") return 0
+  const climb = grade === "solid" ? 2 : 1
+  return Math.min(stage + climb, MAX_STAGE)
 }
 
 /** The day a range checked today wants checking again. */

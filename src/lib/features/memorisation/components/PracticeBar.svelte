@@ -8,8 +8,9 @@
   selection dock and the recitation player already share.
 -->
 <script lang="ts">
+import type { MarkGrade } from "../data/memorisation-repository"
 import type { PracticeRecorder } from "../model/practice-recorder.svelte"
-import type { ReaderPractice } from "../model/reader-practice.svelte"
+import type { PracticeSummary, ReaderPractice } from "../model/reader-practice.svelte"
 import {
   currentStep,
   PRACTICE_STEP_LABEL,
@@ -48,6 +49,24 @@ const step = $derived<PracticeStep>(
 )
 const recording = $derived(recorder.state === "recording")
 const seconds = $derived((recorder.durationMs / 1000).toFixed(1))
+
+/** The grades in the Check step, worst to best. */
+const GRADES: { grade: MarkGrade; label: string }[] = [
+  { grade: "needs-work", label: "Needs work" },
+  { grade: "good", label: "Good" },
+  { grade: "solid", label: "Solid" },
+]
+
+/** What the finished sitting did: "6 checked · 3 solid, 2 good, 1 needs work". */
+function summaryLine(summary: PracticeSummary | null): string {
+  if (summary === null) return ""
+  const checked = GRADES.reduce((total, item) => total + summary.checked[item.grade], 0)
+  if (checked === 0) return `${summary.learned} learned`
+  const counts = GRADES.filter((item) => summary.checked[item.grade] > 0)
+    .map((item) => `${summary.checked[item.grade]} ${item.label.toLowerCase()}`)
+    .join(", ")
+  return `${checked} checked · ${counts}`
+}
 
 const primary =
   "inline-flex min-h-10 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-white transition hover:opacity-90 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -209,18 +228,27 @@ function stepState(target: PracticeStep): "done" | "current" | "todo" {
         <button
           type="button"
           class={secondary}
-          onclick={() => practice.grade("learning")}
-          aria-label="Still learning"
-          title="Review this range again tomorrow"
+          onclick={() => practice.grade("needs-work")}
+          aria-label="Needs work"
+          title="Start the range again tomorrow"
         >
-          Still learning
+          Needs work
+        </button>
+        <button
+          type="button"
+          class={secondary}
+          onclick={() => practice.grade("good")}
+          aria-label="Good"
+          title="Come back a little later"
+        >
+          Good
         </button>
         <button
           type="button"
           class={primary}
           onclick={() => practice.grade("solid")}
           aria-label="Mark as solid"
-          title="Next review in a week"
+          title="Come back much later"
         >
           Solid
         </button>
@@ -260,8 +288,7 @@ function stepState(target: PracticeStep): "done" | "current" | "todo" {
     class="fixed inset-x-0 bottom-0 z-20 mx-2 mb-[max(0.25rem,env(safe-area-inset-bottom))] flex flex-wrap items-center gap-2 rounded-xl border border-hairline bg-surface-raised/95 px-3 py-2 shadow-lg backdrop-blur-md"
   >
     <span class="min-w-0 flex-1 text-sm font-medium">
-      {practice.summary.solid + practice.summary.learning} checked ·
-      {practice.summary.solid} solid, {practice.summary.learning} still learning
+      {summaryLine(practice.summary)}
     </span>
     <button
       type="button"

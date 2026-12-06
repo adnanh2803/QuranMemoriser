@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest"
-import type { MemorisationMark } from "../../src/lib/features/memorisation/data/memorisation-repository"
+import type {
+  MarkGrade,
+  MemorisationMark,
+} from "../../src/lib/features/memorisation/data/memorisation-repository"
 import type { PlanFile } from "../../src/lib/features/memorisation/data/plan-repository"
 import { wordRangeBookmarkKey } from "../../src/lib/features/mushaf/data/bookmark-repository"
 import {
@@ -17,15 +20,18 @@ import {
 function mark(
   startWord: number,
   endWord: number,
-  status: "learning" | "solid" = "learning",
-  reviewedOn: string | null = null,
+  grade: MarkGrade = "good",
+  dueOn: string | null = null,
 ): MemorisationMark {
   return {
     start: { surah: 1, ayah: 1, word: startWord },
     end: { surah: 1, ayah: 2, word: endWord },
-    status,
+    grade,
+    stage: 0,
+    dueOn,
     learnedOn: "2026-01-01",
-    reviewedOn,
+    checkedOn: null,
+    lapses: 0,
   }
 }
 
@@ -51,10 +57,10 @@ describe("localItems", () => {
     ].sort())
   })
 
-  it("carries a mark's status and dates in its payload", () => {
+  it("carries a mark's grade and days in its payload", () => {
     const items = localItems({ ...EMPTY, marks: [mark(1, 3, "solid", "2026-01-05")] })
     const item = [...items.values()][0]
-    expect(item?.payload).toMatchObject({ status: "solid", reviewedOn: "2026-01-05" })
+    expect(item?.payload).toMatchObject({ grade: "solid", dueOn: "2026-01-05" })
   })
 })
 
@@ -91,7 +97,7 @@ describe("applyRemote", () => {
     const merged = applyRemote({ ...EMPTY, bookmarks: ["1:1"] }, rows)
     expect(merged.bookmarks).toEqual(["1:1", "2:255"])
     expect(merged.marks).toHaveLength(1)
-    expect(merged.marks[0]?.status).toBe("learning")
+    expect(merged.marks[0]?.grade).toBe("good")
   })
 
   it("takes a removal from another device", () => {

@@ -21,7 +21,7 @@ import { dueMarks } from "./review-schedule"
 
 /** What the Today panel shows, computed from the stores on every open. */
 export interface DailyPlan {
-  /** Learned runs due today, longest waiting first. */
+  /** Learned runs due today, the worst graded first. */
   due: MemorisationMark[]
   /** The next run to learn, or null when the day's allowance is spent. */
   portion: SelectionRun | null
