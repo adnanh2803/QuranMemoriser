@@ -119,6 +119,38 @@ function stepState(target: PracticeStep): "done" | "current" | "todo" {
     {#if learning}
       <button
         type="button"
+        class={secondary}
+        onclick={onListen}
+        aria-label="Listen to the reciter"
+      >
+        Listen
+      </button>
+      {#if recorder.supported}
+        <button
+          type="button"
+          class={secondary}
+          onclick={onRecord}
+          aria-label={recorder.state === "recording" ? "Stop recording" : "Record my recitation"}
+        >
+          {recorder.state === "recording"
+            ? "Stop"
+            : recorder.hasRecording
+              ? "Re-record"
+              : "Record"}
+        </button>
+      {/if}
+      {#if recorder.hasRecording}
+        <button
+          type="button"
+          class={secondary}
+          onclick={() => recorder.togglePlayback()}
+          aria-label={recorder.playing ? "Pause my recitation" : "Play my recitation"}
+        >
+          {recorder.playing ? "Pause" : "Mine"}
+        </button>
+      {/if}
+      <button
+        type="button"
         class={primary}
         onclick={() => practice.learn()}
         aria-label="Mark as learned"

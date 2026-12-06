@@ -1,0 +1,43 @@
+/**
+ * The hifz review ladder: when a learned range wants checking again.
+ *
+ * Published hifz practice walks a range from the day after it is learned — 1, 2,
+ * 4, 7, 14 and 30 days, then monthly (`Quran Memorizer`, `Hifzly`). A failed
+ * check restarts the range at the first rung; a good one climbs a rung, and a
+ * clean one may climb two, "stretching the next gap a little".
+ *
+ * The rung is kept on the mark itself, so the schedule is one number to read and
+ * one place to change when the ladder is tuned.
+ */
+import type { MarkStatus } from "../data/memorisation-repository"
+import { shiftDay } from "./plan-dates"
+
+export const LADDER_DAYS = [1, 2, 4, 7, 14, 30] as const
+/** Beyond the ladder, a range comes back once a month. */
+export const MONTHLY_DAYS = 30
+/** The last rung a check can reach: twelve months out. */
+export const MAX_STAGE = 6
+
+/** Days until the range is due, at its rung. */
+export function daysFor(stage: number): number {
+  return LADDER_DAYS[stage] ?? MONTHLY_DAYS
+}
+
+/**
+ * Where a check leaves the rung. A range that was not recalled restarts at the
+ * first rung, however far along it was; a good check climbs one rung.
+ */
+export function stageAfter(stage: number, status: MarkStatus): number {
+  if (status === "learning") return 0
+  return Math.min(stage + 1, MAX_STAGE)
+}
+
+/** The day a range checked today wants checking again. */
+export function dueOnAfter(today: string, stage: number): string {
+  return shiftDay(today, daysFor(stage))
+}
+
+/** The rung a range starts on when it is learned. */
+export function firstStage(): number {
+  return 0
+}
