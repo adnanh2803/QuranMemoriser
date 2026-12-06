@@ -1,42 +1,31 @@
 import { describe, expect, it } from "vitest"
 import {
-  currentStep,
   PRACTICE_STEP_LABEL,
   practiceSteps,
   stepGuidance,
 } from "../../src/lib/features/memorisation/model/practice-steps"
 
-describe("currentStep", () => {
-  it("recites first when listening is off", () => {
-    expect(currentStep({ listenFirst: false, listened: false, revealed: false })).toBe("recite")
-  })
-
-  it("listens before reciting when listening first is on", () => {
-    expect(currentStep({ listenFirst: true, listened: false, revealed: false })).toBe("listen")
-  })
-
-  it("moves on to reciting once the reciter has been heard", () => {
-    expect(currentStep({ listenFirst: true, listened: true, revealed: false })).toBe("recite")
-  })
-
-  it("checks once the range is revealed, whatever came before", () => {
-    expect(currentStep({ listenFirst: true, listened: false, revealed: true })).toBe("check")
-    expect(currentStep({ listenFirst: false, listened: false, revealed: true })).toBe("check")
-  })
-})
-
 describe("practiceSteps", () => {
-  it("includes listening only when it is on", () => {
-    expect(practiceSteps(false)).toEqual(["recite", "check"])
-    expect(practiceSteps(true)).toEqual(["listen", "recite", "check"])
+  it("looks at the range, repeats it, records it, then compares", () => {
+    expect(practiceSteps()).toEqual(["blur", "repeat", "record", "compare"])
   })
 })
 
 describe("step copy", () => {
-  it("names a label and a next action for every step", () => {
-    expect(PRACTICE_STEP_LABEL).toEqual({ listen: "Listen", recite: "Recite", check: "Check" })
-    expect(stepGuidance("listen")).toContain("Listen")
-    expect(stepGuidance("recite")).toContain("Recite")
-    expect(stepGuidance("check")).toContain("grade")
+  it("names a label and a line for every step", () => {
+    expect(PRACTICE_STEP_LABEL).toEqual({
+      blur: "Look",
+      repeat: "Repeat",
+      record: "Record",
+      compare: "Compare",
+    })
+    expect(stepGuidance("blur", 3)).toContain("Look")
+    expect(stepGuidance("repeat", 5)).toContain("5 times")
+    expect(stepGuidance("record", 3)).toContain("hidden")
+    expect(stepGuidance("compare", 3)).toContain("grade")
+  })
+
+  it("counts a single recitation as one time", () => {
+    expect(stepGuidance("repeat", 1)).toContain("1 time")
   })
 })

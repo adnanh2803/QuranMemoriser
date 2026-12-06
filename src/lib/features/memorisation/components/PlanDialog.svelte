@@ -36,6 +36,7 @@ interface Props {
   onLearnPortion: () => void
   onChooseSurah: (surah: number) => void
   onSetDailyAyat: (ayat: number) => void
+  onSetRepeats: (repeats: number) => void
 }
 
 let {
@@ -52,6 +53,7 @@ let {
   onLearnPortion,
   onChooseSurah,
   onSetDailyAyat,
+  onSetRepeats,
 }: Props = $props()
 
 const surah = $derived(settings.surah === null ? null : (surahs[settings.surah - 1] ?? null))
@@ -245,6 +247,19 @@ function onKeydown(event: KeyboardEvent): void {
               >
                 {#each [1, 2, 3, 4, 5, 7, 10] as ayat (ayat)}
                   <option value={ayat}>{ayat}</option>
+                {/each}
+              </select>
+            </label>
+            <label class="flex items-center gap-2 text-sm">
+              <span class="text-ink-muted">Repeats</span>
+              <select
+                class="rounded-lg border border-hairline bg-surface px-2 py-1 text-sm tabular-nums"
+                aria-label="Repeats a sitting"
+                value={settings.repeats}
+                onchange={(event) => onSetRepeats(Number(event.currentTarget.value))}
+              >
+                {#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as count (count)}
+                  <option value={count}>{count}</option>
                 {/each}
               </select>
             </label>

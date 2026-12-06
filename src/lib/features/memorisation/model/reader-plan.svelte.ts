@@ -12,6 +12,7 @@ export class ReaderPlan {
   settings = $state<PlanSettings>({
     surah: DEFAULT_PLAN.surah,
     dailyAyat: DEFAULT_PLAN.dailyAyat,
+    repeats: DEFAULT_PLAN.repeats,
     reviewCap: DEFAULT_PLAN.reviewCap,
   })
   log = $state<PlanDay[]>([])
@@ -74,6 +75,11 @@ export class ReaderPlan {
     return this.commit({ ...this.file(), dailyAyat: value })
   }
 
+  setRepeats(repeats: number): string | null {
+    const value = Math.min(10, Math.max(1, Math.trunc(repeats)))
+    return this.commit({ ...this.file(), repeats: value })
+  }
+
   /** Count ayat learned into the log and persist it. */
   noteLearned(verses: number): string | null {
     if (verses <= 0) return null
@@ -115,6 +121,7 @@ export class ReaderPlan {
     this.settings = {
       surah: file.surah,
       dailyAyat: file.dailyAyat,
+      repeats: file.repeats,
       reviewCap: file.reviewCap,
     }
     this.log = file.log

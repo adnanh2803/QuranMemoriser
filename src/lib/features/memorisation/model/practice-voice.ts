@@ -1,10 +1,10 @@
 /**
  * The reader's own voice during a review sitting.
  *
- * One take per range: the words are hidden while it is recorded, and playing it
- * back beside the revealed text is where the mistakes show. Recitation and the
- * reader's voice never run together, and a take belongs to the range it was
- * made on, so moving on drops it.
+ * One take per range: the range is hidden while it is recorded, and the take is
+ * played beside the range once it is blurred again, which is where the mistakes
+ * show. Recitation and the reader's voice never run together, and a take belongs
+ * to the range it was made on, so moving on drops it.
  *
  * With sync on, a finished take is handed to `TakeSync`, and a range with no
  * take here can pick up the one made on another device.
@@ -46,13 +46,6 @@ export class PracticeVoice {
     void this.recorder.start()
   }
 
-  /** Revealing finishes the take, so the text appears beside a whole attempt. */
-  reveal(): void {
-    if (this.recorder.state === "recording") void this.stopRecording()
-    this.practice().reveal()
-    void this.loadTake()
-  }
-
   /** Recitation and the reader's voice do not run together. */
   setRecite(enabled: boolean): void {
     if (enabled) this.silence()
@@ -76,6 +69,10 @@ export class PracticeVoice {
     const take = this.recorder.latest
     const mark = this.practice().current
     if (this.takes !== null && take !== null && mark !== null) this.takes.save(mark, take)
+    if (!this.recorder.hasRecording) return
+    // A take made elsewhere fills in for the range, then it is compared.
+    await this.loadTake()
+    this.practice().toCompare()
   }
 
   private async loadTake(): Promise<void> {

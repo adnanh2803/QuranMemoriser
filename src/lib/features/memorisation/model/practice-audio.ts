@@ -45,9 +45,9 @@ export async function playRun(
 }
 
 /**
- * Listen to the reciter for the current range, then mark the listening done.
- * The flow moves on once the reciter has started, so a reader who skips the
- * audio is never held up by it.
+ * Listen to the reciter for the current range, then let the sitting know it was
+ * heard. The flow moves on once the reciter has started, so a reader who skips
+ * the audio is never held up by it.
  */
 export async function listenTo(
   player: AudioPlayer,
@@ -55,7 +55,7 @@ export async function listenTo(
   surahs: readonly SurahSummary[],
   run: SelectionRun,
   onError: (message: string) => void,
-  onListened: () => void,
+  onListened: () => void = () => {},
 ): Promise<void> {
   await playRun(player, context, surahs, run, onError)
   if (player.source?.kind === "review") onListened()
@@ -79,13 +79,16 @@ export interface PracticeWiringDeps {
  */
 export function createPracticeHooks(
   deps: PracticeWiringDeps,
-): Pick<PracticeHooks, "onGrade" | "onEnd"> {
+): Pick<PracticeHooks, "onGrade" | "onLeave" | "onEnd"> {
   return {
     onGrade: (mark: MemorisationMark, grade: MarkGrade) => {
       const markError = deps.memorisation.check(mark, grade)
       if (markError) deps.onError(markError)
       const logError = deps.plan.noteReviewed()
       if (logError) deps.onError(logError)
+    },
+    onLeave: () => {
+      deps.clearTake()
     },
     onEnd: () => {
       if (deps.player.source?.kind === "review") deps.player.stop()

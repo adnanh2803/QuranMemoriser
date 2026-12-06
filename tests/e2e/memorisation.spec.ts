@@ -76,7 +76,7 @@ test("reports learned coverage in the panel and on the surah list", async ({ pag
   await expect(hizbRow.locator("[data-memorisation-percent]")).not.toHaveText("0%")
 })
 
-test("blurs the rest of the page around a range under review", async ({ page }) => {
+test("reviews a learned range: looked at, repeated, hidden, compared", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" })
   await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
   await markFirstAyah(page)
@@ -84,10 +84,12 @@ test("blurs the rest of the page around a range under review", async ({ page }) 
   const dialog = await openProgress(page)
   await dialog.getByRole("button", { name: /^Revise Al-Fatihah/ }).click()
   const bar = page.getByRole("region", { name: "Review practice" })
+  await expect(bar).toBeVisible()
 
-  const blur = bar.getByRole("switch", { name: "Blur the rest of the page" })
-  await blur.click()
+  // The range is looked at first, with the rest of the page blurred.
+  await expect(bar.getByRole("status")).toContainText("Look at the range")
   await expect(page.locator(".mushaf.focus-selection")).toHaveCount(1)
+  await expect(page.locator(".m-word.m-veiled")).toHaveCount(0)
   const filterOf = async (ayah: string) =>
     page
       .locator(`.m-word.m-end[data-s="1"][data-a="${ayah}"]`)
@@ -96,8 +98,30 @@ test("blurs the rest of the page around a range under review", async ({ page }) 
   expect(await filterOf("1")).toBe("none")
   expect(await filterOf("2")).toContain("blur")
 
-  await blur.click()
-  await expect(page.locator(".mushaf.focus-selection")).toHaveCount(0)
+  // Recite it through the plan's repeats; the last one hides the range.
+  await bar.getByRole("button", { name: "Recite from memory" }).click()
+  const count = bar.getByRole("button", { name: "Count one recitation" })
+  await expect(count).toContainText("0/3")
+  await count.click()
+  await expect(count).toContainText("1/3")
+  await expect(page.locator(".m-word.m-veiled")).toHaveCount(0)
+  await count.click()
+  await count.click()
+  await expect(page.locator(".m-word.m-veiled").first()).toBeVisible()
+
+  // The range is compared, blurred again, beside the reader's own recitation.
+  await bar.getByRole("button", { name: "Skip recording" }).click()
+  await expect(page.locator(".m-word.m-veiled")).toHaveCount(0)
+  await expect(page.locator(".mushaf.focus-selection")).toHaveCount(1)
+  await expect(bar.getByRole("button", { name: "Mark as solid" })).toBeVisible()
+  await expect(bar.getByRole("button", { name: "Good" })).toBeVisible()
+  await expect(bar.getByRole("button", { name: "Needs work" })).toBeVisible()
+
+  // Stepping back returns to recording, where the range is hidden again.
+  await bar.getByRole("button", { name: "Back to recording" }).click()
+  await expect(page.locator(".m-word.m-veiled").first()).toBeVisible()
+  await bar.getByRole("button", { name: "Skip recording" }).click()
+  await expect(bar.getByRole("button", { name: "Mark as solid" })).toBeVisible()
 })
 
 test("keeps learned runs after a reload", async ({ page }) => {
@@ -121,20 +145,8 @@ test("revises a learned surah from the progress panel", async ({ page }) => {
 
   const bar = page.getByRole("region", { name: "Review practice" })
   await expect(bar).toBeVisible()
-  await expect(bar.getByRole("status")).toContainText("Recite from memory")
-  await expect(page.locator(".m-word.m-veiled").first()).toBeVisible()
-
-  await bar.getByRole("button", { name: "Reveal the range" }).click()
-  await expect(page.locator(".m-word.m-veiled")).toHaveCount(0)
-  await expect(bar.getByRole("button", { name: "Mark as solid" })).toBeVisible()
-  await expect(bar.getByRole("button", { name: "Good" })).toBeVisible()
-  await expect(bar.getByRole("button", { name: "Needs work" })).toBeVisible()
-
-  await bar.getByRole("button", { name: "Back to reciting" }).click()
-  await expect(page.locator(".m-word.m-veiled").first()).toBeVisible()
-  await bar.getByRole("button", { name: "Reveal the range" }).click()
-  await expect(page.locator(".m-word.m-veiled")).toHaveCount(0)
-  await expect(bar.getByRole("button", { name: "Mark as solid" })).toBeVisible()
+  await expect(bar.getByRole("status")).toContainText("Look at the range")
+  await expect(page.locator(".mushaf.focus-selection")).toHaveCount(1)
 })
 
 test("moves the review bar, and folds it out of the way", async ({ page }) => {

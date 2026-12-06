@@ -6,14 +6,14 @@ bookmarks, and a memorisation tracker that rules learned passages on the page
 and reports coverage per surah; the rules can be hidden from the reader menu.
 A daily plan proposes the next ayat of the surah you are memorising, lists the
 learned ranges due for review, and runs a review sitting on the page itself, one
-step at a time: optionally **Listen** to the reciter, then **Recite** from memory
-(the range stays veiled; you can record yourself), then **Check** — reveal the text,
-play your recording beside it, and grade the range "Needs work", "Good" or
-"Solid" — the grade sets when it comes back, from tomorrow out to a month.
-The review bar floats over the page: drag it by its grip to a freer spot, or fold
-it into a small pill, and it stays that way for the next sitting. **Blur rest** in
-its footer blurs every other word of the page around the range under review, the
-way the selection dock blurs around a selection.
+step at a time: the range is looked at with the rest of the page blurred, recited
+from memory as many times as the plan asks, then recorded while it is hidden, and
+last compared beside your own recitation — blurred again — and graded "Needs work",
+"Good" or "Solid". The grade sets when it comes back, from tomorrow out to a month,
+and how many times a range is recited before recording is set with the plan's daily
+target. The review bar floats over the page: drag it by its grip to a freer spot, or
+fold it into a small pill, and it stays that way for the next sitting. Each range is
+brought to the top of the sheet first, so the bar never sits over the words.
 Recordings stay on this device and are only ever kept on your own account.
 Tapping a surah in the progress panel revises it from its first due range, and
 **Practise** in the selection dock revises from wherever you selected, so a range

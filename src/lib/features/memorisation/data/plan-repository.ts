@@ -21,6 +21,8 @@ export const planFileSchema = z.object({
   surah: z.number().int().min(1).max(114).nullable().default(null),
   /** New ayat to learn in a day. */
   dailyAyat: z.number().int().min(1).max(20).default(3),
+  /** Times a range is recited in a sitting before it is recorded. */
+  repeats: z.number().int().min(1).max(10).default(3),
   /** Learned ranges to review in a day. */
   reviewCap: z.number().int().min(1).max(20).default(5),
   /** When the plan last changed here, so two devices can pick the newer one. */
@@ -46,6 +48,7 @@ export interface PlanDay {
 export interface PlanSettings {
   surah: number | null
   dailyAyat: number
+  repeats: number
   reviewCap: number
 }
 
@@ -56,6 +59,7 @@ export interface PlanFile extends PlanSettings {
 export const DEFAULT_PLAN: PlanFile = {
   surah: null,
   dailyAyat: 3,
+  repeats: 3,
   reviewCap: 5,
   updatedAt: 0,
   log: [],

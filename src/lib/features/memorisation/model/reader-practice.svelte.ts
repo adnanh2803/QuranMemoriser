@@ -1,10 +1,10 @@
 /**
- * One sitting of review: a queue of learned runs, the current one veiled on the
- * sheet, and the reader's verdict on each.
+ * One sitting of review: a queue of learned runs, the step the reader is on, and
+ * their verdict on each.
  *
- * The engine owns only the queue, the veil and the step the reader is on. Bringing
- * a range on screen and recording a grade belong to the reader, so they arrive as
- * hooks and the session needs no browser APIs of its own.
+ * The engine owns only the queue, the step and the repeat count. Bringing a range
+ * on screen, recording the reader's voice and grading belong to the reader, so
+ * they arrive as hooks and the session needs no browser APIs of its own.
  */
 import type { SelectionRun } from "../../../domain/schemas"
 import type { MarkGrade, MemorisationMark } from "../data/memorisation-repository"
@@ -12,8 +12,7 @@ import type { MarkGrade, MemorisationMark } from "../data/memorisation-repositor
 /** Whether the range's recitation plays while its words are hidden. */
 const RECITE_KEY = "qm.practiceRecite"
 
-/** Whether the rest of the page is blurred around the range on screen. */
-const BLUR_KEY = "qm.practiceBlur"
+export type PracticeStage = "blur" | "repeat" | "record" | "compare"
 
 /** What a finished sitting did: each grade's count, and what it learned. */
 export interface PracticeSummary {
@@ -24,6 +23,8 @@ export interface PracticeSummary {
 export interface PracticeHooks {
   /** Bring a range on screen and, with recitation on, start its audio. */
   onFocus: (mark: MemorisationMark) => void
+  /** The sitting moves to another range: the take goes with the one it was on. */
+  onLeave: () => void
   /** The reader graded a range; the store and the log are written here. */
   onGrade: (mark: MemorisationMark, grade: MarkGrade) => void
   /** A range was just learned in a learning sitting, and counts for the day. */
@@ -35,13 +36,13 @@ export interface PracticeHooks {
 export class ReaderPractice {
   queue = $state<MemorisationMark[]>([])
   index = $state(0)
-  /** True once the reader asked to see the range; the next range veils again. */
-  revealed = $state(false)
-  /** The reciter has been heard for this range, so a listen-first flow moves on. */
-  listened = $state(false)
+  /** The step of the sitting; a range is looked at before it is recited. */
+  stage = $state<PracticeStage>("blur")
+  /** How many times the range has been recited in the repeat step. */
+  repeats = $state(0)
+  /** How many times the plan asks the range to be recited. */
+  target = $state(0)
   recite = $state(localStorage.getItem(RECITE_KEY) === "true")
-  /** Blur every other word of the page while a range is on screen. */
-  blur = $state(localStorage.getItem(BLUR_KEY) === "true")
   /** A sitting over a portion being learned, rather than revised. */
   mode = $state<"review" | "learn">("review")
   /** What the finished sitting graded; null while one is running. */
@@ -57,9 +58,9 @@ export class ReaderPractice {
     return this.active ? (this.queue[this.index] ?? null) : null
   }
 
-  /** The run the sheet hides: the current range until it is revealed. */
+  /** The run the sheet hides: the current range while it is being recorded. */
   get veiled(): MemorisationMark | null {
-    return this.revealed ? null : this.current
+    return this.mode === "review" && this.stage === "record" ? this.current : null
   }
 
   get position(): number {
@@ -70,13 +71,14 @@ export class ReaderPractice {
     return this.queue.length
   }
 
-  /** Begin a sitting over these ranges; the first one comes on screen. */
-  start(queue: MemorisationMark[]): void {
+  /** Begin a sitting over these ranges; the first one comes on screen blurred. */
+  start(queue: MemorisationMark[], target: number): void {
     if (queue.length === 0) return
     this.queue = [...queue]
     this.index = 0
-    this.revealed = false
-    this.listened = false
+    this.stage = "blur"
+    this.repeats = 0
+    this.target = Math.max(1, Math.trunc(target))
     this.summary = null
     this.mode = "review"
     this.focus()
@@ -89,41 +91,57 @@ export class ReaderPractice {
   startLearn(run: SelectionRun): void {
     this.queue = [run]
     this.index = 0
-    this.revealed = true
-    this.listened = false
+    this.stage = "blur"
+    this.repeats = 0
+    this.target = 1
     this.summary = null
     this.mode = "learn"
     this.focus()
   }
 
-  reveal(): void {
-    this.revealed = true
+  /** The range has been looked at: recite it before it is hidden. */
+  beginRepeat(): void {
+    if (this.stage !== "blur") return
+    this.stage = "repeat"
+    this.repeats = 0
   }
 
-  /** The reciter finished the range; a listen-first flow moves on to reciting. */
-  markListened(): void {
-    this.listened = true
+  /** Count one recitation; the last one hides the range and starts recording. */
+  reciteOnce(): void {
+    if (this.stage !== "repeat") return
+    this.repeats += 1
+    if (this.repeats >= this.target) this.toRecord()
   }
 
-  /**
-   * Step back one: a check returns to reciting with the take kept, so the reader
-   * can reveal it again, and reciting returns to listening while the sitting
-   * listens first.
-   */
+  /** Hide the range so the reader can record it from memory. */
+  toRecord(): void {
+    if (this.stage !== "repeat" && this.stage !== "record") return
+    this.stage = "record"
+  }
+
+  /** Bring the blurred range back beside the reader's own recitation. */
+  toCompare(): void {
+    if (this.stage !== "record") return
+    this.stage = "compare"
+  }
+
+  /** Step back: comparing returns to recording, and recording to repeating. */
   back(): void {
     if (!this.active) return
-    if (this.revealed) {
-      this.revealed = false
-      this.focus()
+    if (this.stage === "compare") {
+      this.stage = "record"
       return
     }
-    if (this.listened) this.listened = false
+    if (this.stage === "record") {
+      this.stage = "repeat"
+      this.repeats = 0
+    }
   }
 
   /** Record the verdict on the current range and move to the next one. */
   grade(grade: MarkGrade): void {
     const mark = this.current
-    if (mark === null) return
+    if (mark === null || this.stage !== "compare") return
     this.hooks.onGrade(mark, grade)
     const summary = this.summary ?? emptySummary()
     summary.checked[grade] += 1
@@ -161,34 +179,30 @@ export class ReaderPractice {
   private finish(): void {
     this.queue = []
     this.index = 0
-    this.revealed = false
-    this.listened = false
+    this.stage = "blur"
+    this.repeats = 0
     this.hooks.onEnd()
   }
 
-  /** Turn the range's recitation on or off, remembered for the next sitting. */
+  /** Turn the reciter on or off in the blur step, remembered per device. */
   setRecite(recite: boolean): void {
     this.recite = recite
     localStorage.setItem(RECITE_KEY, String(recite))
-    // Turning it on mid-range starts the recitation without hiding the words.
-    if (recite) this.focus()
-  }
-
-  /** Blur the rest of the page around the range, remembered per device. */
-  setBlur(blur: boolean): void {
-    this.blur = blur
-    localStorage.setItem(BLUR_KEY, String(blur))
+    // Turning it on mid-range starts the reciter without hiding the words.
+    if (recite && this.stage === "blur") this.focus()
   }
 
   private advance(): void {
+    // The take goes with the range it was made on.
+    this.hooks.onLeave()
     const next = this.index + 1
     if (next >= this.queue.length) {
       this.finish()
       return
     }
     this.index = next
-    this.revealed = false
-    this.listened = false
+    this.stage = "blur"
+    this.repeats = 0
     this.focus()
   }
 

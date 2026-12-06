@@ -44,9 +44,10 @@ export interface PlanActions {
   practiseSelection: () => void
   /** Learn the range just recited in a learning sitting, and count it. */
   learnRun: (run: SelectionRun) => void
-  /** Choose the plan's surah, or its daily ayat; a bad value is reported. */
+  /** Choose the plan's surah, its daily ayat or its repeats; a bad value is reported. */
   chooseSurah: (surah: number | null) => void
   setDailyAyat: (ayat: number) => void
+  setRepeats: (repeats: number) => void
 }
 
 export function createPlanActions(deps: PlanActionDeps): PlanActions {
@@ -76,7 +77,7 @@ export function createPlanActions(deps: PlanActionDeps): PlanActions {
     const marks = surahReview(deps.memorisation.marks, surah, deps.plan.today)
     deps.closePlan()
     if (marks.length > 0) {
-      deps.practice.start(marks)
+      deps.practice.start(marks, deps.plan.settings.repeats)
       return
     }
     const chosen = deps.plan.setSurah(surah)
@@ -104,7 +105,7 @@ export function createPlanActions(deps: PlanActionDeps): PlanActions {
       deps.practice.startLearn(run)
       return
     }
-    deps.practice.start(marks)
+    deps.practice.start(marks, deps.plan.settings.repeats)
   }
 
   /** Learn the range just recited in a learning sitting, and count it. */
@@ -127,10 +128,15 @@ export function createPlanActions(deps: PlanActionDeps): PlanActions {
     if (error) deps.onError(error)
   }
 
+  function setRepeats(repeats: number): void {
+    const error = deps.plan.setRepeats(repeats)
+    if (error) deps.onError(error)
+  }
+
   return {
     startReview() {
       deps.closePlan()
-      deps.practice.start(deps.dailyPlan().due)
+      deps.practice.start(deps.dailyPlan().due, deps.plan.settings.repeats)
     },
 
     /** Show the proposed portion with the normal selection dock around it. */
@@ -150,5 +156,6 @@ export function createPlanActions(deps: PlanActionDeps): PlanActions {
     learnRun,
     chooseSurah,
     setDailyAyat,
+    setRepeats,
   }
 }

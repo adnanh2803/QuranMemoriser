@@ -275,23 +275,22 @@ const gestures = createReaderGestures({
   pageCount: PAGE_COUNT,
 })
 
-/** Bring a reviewed range on screen; with recitation on, it also plays. */
+/** Bring a reviewed range on screen and clear the sheet of a selection. */
 function focusMark(mark: MemorisationMark): void {
   const page = firstPageOf(ayahs, mark)
   if (page !== null) navigation.showPage(page)
   // A sitting is read on the printed page, so the ayah list steps aside.
   listView = false
   selection.clear()
-  voice.clearTake()
   if (practice.recite) void listenToCurrent()
 }
 
-/** Play the current range through the reciter, then let the flow move on. */
+/** Play the current range through the reciter; the reader recites along. */
 function listenToCurrent(): void {
   const mark = practice.current
   if (mark === null) return
   voice.silence()
-  void listenTo(player, context, surahs, mark, setError, () => practice.markListened())
+  void listenTo(player, context, surahs, mark, setError)
 }
 
 /** The plan's own commands: starting a sitting, showing and learning the portion. */
@@ -384,7 +383,6 @@ function changeTheme(): void {
     label={practiceLabel}
     onListen={listenToCurrent}
     onRecord={() => voice.toggle()}
-    onReveal={() => voice.reveal()}
     onRecite={(enabled) => voice.setRecite(enabled)}
   />
 
@@ -421,7 +419,7 @@ function changeTheme(): void {
               {ledger}
               bookmarkedKeys={readerBookmarks.saved}
               bookmarkedWordRanges={readerBookmarks.wordRanges}
-              focusRun={selection.focus ? selection.run : practice.blur ? practice.current : null}
+              focusRun={selection.focus ? selection.run : practice.stage === "record" ? null : practice.current}
               memorisationRanges={memorisation.visibleMarks}
               veiledRun={practice.veiled}
               onSelect={select}
@@ -495,5 +493,6 @@ function changeTheme(): void {
     onLearnPortion={planActions.learnPortion}
     onChooseSurah={planActions.chooseSurah}
     onSetDailyAyat={planActions.setDailyAyat}
+    onSetRepeats={planActions.setRepeats}
   />
 </div>

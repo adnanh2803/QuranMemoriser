@@ -175,7 +175,12 @@ export function mergePlan(local: PlanFile, remote: PlanFile): PlanFile {
 /** The plan's row: its settings and log, without the local timestamp. */
 export function planRow(plan: PlanFile): { settings: unknown; log: PlanDay[] } {
   return {
-    settings: { surah: plan.surah, dailyAyat: plan.dailyAyat, reviewCap: plan.reviewCap },
+    settings: {
+      surah: plan.surah,
+      dailyAyat: plan.dailyAyat,
+      repeats: plan.repeats,
+      reviewCap: plan.reviewCap,
+    },
     log: plan.log,
   }
 }

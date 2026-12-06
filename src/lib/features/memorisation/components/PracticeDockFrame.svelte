@@ -140,6 +140,18 @@ $effect(() => {
     observer.disconnect()
   }
 })
+
+// The bar covers the foot of the page, so each range is first brought to the top
+// of the sheet, where the sitting's own words cannot sit behind it.
+$effect(() => {
+  const start = practice.current?.start
+  if (!start) return
+  requestAnimationFrame(() => {
+    document
+      .querySelector(`.m-word[data-s="${start.surah}"][data-a="${start.ayah}"]`)
+      ?.scrollIntoView({ block: "start" })
+  })
+})
 </script>
 
 <svelte:window onresize={constrainDock} />
