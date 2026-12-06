@@ -175,6 +175,8 @@ const dailyPlan = $derived.by(() => {
   })
 })
 const practiceLabel = $derived(practice.current ? runVersesLabel(surahs, practice.current) : "")
+/** The run the sheet hides while it is recorded; null in every other step. */
+const veiledRun = $derived(practice.stage === "record" ? practice.current : null)
 const planSummary = $derived(planSummaryText(dailyPlan, plan.streak, surahs))
 const juz = $derived(meta ? repository.juzOfPage(current, meta) : null)
 const hizb = $derived(meta ? repository.hizbOfPage(current, meta) : null)
@@ -421,7 +423,7 @@ function changeTheme(): void {
               bookmarkedWordRanges={readerBookmarks.wordRanges}
               focusRun={selection.focus ? selection.run : practice.stage === "record" ? null : practice.current}
               memorisationRanges={memorisation.visibleMarks}
-              veiledRun={practice.veiled}
+              veiledRun={veiledRun}
               onSelect={select}
             />
           </div>

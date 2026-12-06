@@ -163,93 +163,101 @@ $effect(() => {
         Learned
       </button>
     {:else if step === "blur"}
-      {#if practice.recite}
-        <button type="button" class={secondary} onclick={onListen} aria-label="Listen to the reciter">
-          <PracticeIcon step="blur" class="mr-1.5 h-4 w-4" />
-          Listen
-        </button>
-      {/if}
-      <button
-        type="button"
-        class={primary}
-        onclick={() => practice.beginRepeat()}
-        aria-label="Recite from memory"
-      >
-        <PracticeIcon step="repeat" class="mr-1.5 h-4 w-4" />
-        Recite
-      </button>
-    {:else if step === "repeat"}
-      <button
-        type="button"
-        class={primary}
-        onclick={() => practice.reciteOnce()}
-        aria-label="Count one recitation"
-        title="Tap after each recitation"
-      >
-        <PracticeIcon step="repeat" class="mr-1.5 h-4 w-4" />
-        Recited {practice.repeats}/{practice.target}
-      </button>
-      <button
-        type="button"
-        class={secondary}
-        onclick={() => practice.toRecord()}
-        aria-label="Skip to recording"
-      >
-        Record now
-      </button>
-    {:else if step === "record"}
-      {#if recorder.supported}
+      <div class="flex flex-wrap items-center gap-2">
+        {#if practice.recite}
+          <button type="button" class={secondary} onclick={onListen} aria-label="Listen to the reciter">
+            <PracticeIcon step="blur" class="mr-1.5 h-4 w-4" />
+            Listen
+          </button>
+        {/if}
         <button
           type="button"
           class={primary}
-          onclick={onRecord}
-          aria-label={recording ? "Stop recording" : "Record my recitation"}
-          aria-pressed={recording}
+          onclick={() => practice.beginRepeat()}
+          aria-label="Recite from memory"
         >
-          <PracticeIcon step="record" class="mr-1.5 h-4 w-4 {recording ? 'animate-pulse' : ''}" />
-          {recording ? `Stop · ${seconds}s` : "Record"}
+          <PracticeIcon step="repeat" class="mr-1.5 h-4 w-4" />
+          Recite
         </button>
-      {/if}
-      <button
-        type="button"
-        class={secondary}
-        onclick={() => practice.toCompare()}
-        aria-label="Skip recording"
-      >
-        Skip recording
-      </button>
+      </div>
+    {:else if step === "repeat"}
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          class={primary}
+          onclick={() => practice.reciteOnce()}
+          aria-label="Count one recitation"
+          title="Tap after each recitation"
+        >
+          <PracticeIcon step="repeat" class="mr-1.5 h-4 w-4" />
+          Recited {practice.repeats}/{practice.target}
+        </button>
+        <button
+          type="button"
+          class={secondary}
+          onclick={() => practice.toRecord()}
+          aria-label="Skip to recording"
+        >
+          Record now
+        </button>
+      </div>
+    {:else if step === "record"}
+      <div class="flex flex-wrap items-center gap-2">
+        {#if recorder.supported}
+          <button
+            type="button"
+            class={primary}
+            onclick={onRecord}
+            aria-label={recording ? "Stop recording" : "Record my recitation"}
+            aria-pressed={recording}
+          >
+            <PracticeIcon step="record" class="mr-1.5 h-4 w-4 {recording ? 'animate-pulse' : ''}" />
+            {recording ? `Stop · ${seconds}s` : "Record"}
+          </button>
+        {/if}
+        <button
+          type="button"
+          class={secondary}
+          onclick={() => practice.toCompare()}
+          aria-label="Skip recording"
+        >
+          Skip recording
+        </button>
+      </div>
     {:else}
-      {@render back("Back to recording")}
-      {#if recorder.hasRecording}
-        {@render takePlayer()}
-      {/if}
-      <button
-        type="button"
-        class={secondary}
-        onclick={() => practice.grade("needs-work")}
-        aria-label="Needs work"
-        title="Start the range again tomorrow"
-      >
-        Needs work
-      </button>
-      <button
-        type="button"
-        class={secondary}
-        onclick={() => practice.grade("good")}
-        aria-label="Good"
-        title="Come back a little later"
-      >
-        Good
-      </button>
-      <button
-        type="button"
-        class={primary}
-        onclick={() => practice.grade("solid")}
-        aria-label="Mark as solid"
-        title="Come back much later"
-      >
-        Solid
-      </button>
+      <div class="flex flex-wrap items-center gap-2">
+        {@render back("Back to recording")}
+        {#if recorder.hasRecording}
+          {@render takePlayer()}
+        {/if}
+        <button
+          type="button"
+          class={secondary}
+          onclick={() => practice.grade("needs-work")}
+          aria-label="Needs work"
+          title="Start the range again tomorrow"
+        >
+          Needs work
+        </button>
+        <button
+          type="button"
+          class={secondary}
+          onclick={() => practice.grade("good")}
+          aria-label="Good"
+          title="Come back a little later"
+        >
+          Good
+        </button>
+        <button
+          type="button"
+          class={primary}
+          onclick={() => practice.grade("solid")}
+          aria-label="Mark as solid"
+          title="Come back much later"
+        >
+          Solid
+        </button>
+      </div>
     {/if}
 
     <footer class="flex flex-wrap items-center gap-1.5 border-t border-hairline pt-2">
