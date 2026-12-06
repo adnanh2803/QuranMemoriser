@@ -88,15 +88,35 @@ function stepState(target: PracticeStep): "done" | "current" | "todo" {
 {#snippet back(target: string)}
   <button
     type="button"
-    class={secondary}
+    class="flex h-10 w-9 shrink-0 items-center justify-center rounded-lg text-ink-muted transition hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     onclick={() => practice.back()}
     aria-label={target}
     title={target}
   >
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M15 5l-7 7 7 7"></path>
     </svg>
-    Back
+  </button>
+{/snippet}
+
+{#snippet takePlayer()}
+  <button
+    type="button"
+    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted transition hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    onclick={() => recorder.togglePlayback()}
+    aria-label={recorder.playing ? "Pause my recitation" : "Play my recitation"}
+    title={recorder.playing ? "Pause my recitation" : `Play my recitation · ${seconds}s`}
+  >
+    {#if recorder.playing}
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <rect x="7" y="5" width="3.5" height="14" rx="1"></rect>
+        <rect x="13.5" y="5" width="3.5" height="14" rx="1"></rect>
+      </svg>
+    {:else}
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M8 5.5v13a1 1 0 0 0 1.54.84l10-6.5a1 1 0 0 0 0-1.68l-10-6.5A1 1 0 0 0 8 5.5z"></path>
+      </svg>
+    {/if}
   </button>
 {/snippet}
 
@@ -224,29 +244,15 @@ function stepState(target: PracticeStep): "done" | "current" | "todo" {
             aria-label="Reveal the range"
           >
             <PracticeIcon step="check" class="mr-1.5 h-4 w-4" />
-            {recorder.hasRecording ? "Reveal and compare" : "Reveal without recording"}
+            Reveal
           </button>
           {#if recorder.hasRecording}
-            <button
-              type="button"
-              class={secondary}
-              onclick={() => recorder.togglePlayback()}
-              aria-label={recorder.playing ? "Pause my recitation" : "Play my recitation"}
-            >
-              {recorder.playing ? "Pause mine" : `Play mine · ${seconds}s`}
-            </button>
+            {@render takePlayer()}
           {/if}
         {:else}
           {@render back("Back to reciting")}
           {#if recorder.hasRecording}
-            <button
-              type="button"
-              class={secondary}
-              onclick={() => recorder.togglePlayback()}
-              aria-label={recorder.playing ? "Pause my recitation" : "Play my recitation"}
-            >
-              {recorder.playing ? "Pause mine" : `Play mine · ${seconds}s`}
-            </button>
+            {@render takePlayer()}
           {/if}
           <button
             type="button"
