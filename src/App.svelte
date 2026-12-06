@@ -50,15 +50,32 @@ onMount(() => {
 registerStaticFonts()
 </script>
 
-<MushafReader
-  {repository}
-  {bookmarks}
-  {memorisationRepository}
-  {planRepository}
-  {fonts}
-  {selection}
-  {offlineAudio}
-  {context}
-  {sync}
-/>
+<svelte:boundary>
+  <MushafReader
+    {repository}
+    {bookmarks}
+    {memorisationRepository}
+    {planRepository}
+    {fonts}
+    {selection}
+    {offlineAudio}
+    {context}
+    {sync}
+  />
+  {#snippet failed(error, reset)}
+    <div class="p-4 text-sm text-ink">
+      <p class="font-semibold">The reader stopped on an error</p>
+      <p class="mt-2 break-words font-mono text-xs text-red-800">
+        {error instanceof Error ? error.message : String(error)}
+      </p>
+      <button
+        type="button"
+        class="mt-3 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white"
+        onclick={reset}
+      >
+        Try again
+      </button>
+    </div>
+  {/snippet}
+</svelte:boundary>
 <UpdateBanner />
