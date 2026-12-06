@@ -195,7 +195,7 @@ function stepState(target: PracticeStep): "done" | "current" | "todo" {
                 step="recite"
                 class="mr-1.5 h-4 w-4 {recording ? 'animate-pulse' : ''}"
               />
-              {recording ? `Stop · ${seconds}s` : recorder.hasRecording ? "Record again" : "Record"}
+              {recording ? "Stop" : recorder.hasRecording ? "Record again" : "Record"}
             </button>
           {/if}
           <button
@@ -207,6 +207,16 @@ function stepState(target: PracticeStep): "done" | "current" | "todo" {
             <PracticeIcon step="check" class="mr-1.5 h-4 w-4" />
             {recorder.hasRecording ? "Reveal and compare" : "Reveal without recording"}
           </button>
+          {#if recorder.hasRecording}
+            <button
+              type="button"
+              class={secondary}
+              onclick={() => recorder.togglePlayback()}
+              aria-label={recorder.playing ? "Pause my recitation" : "Play my recitation"}
+            >
+              {recorder.playing ? "Pause mine" : `Play mine · ${seconds}s`}
+            </button>
+          {/if}
         {:else}
           {#if recorder.hasRecording}
             <button

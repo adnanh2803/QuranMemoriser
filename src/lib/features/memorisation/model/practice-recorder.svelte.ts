@@ -18,8 +18,9 @@ export class PracticeRecorder {
   error = $state<string | null>(null)
   /** Length of the attempt, in milliseconds. */
   durationMs = $state(0)
+  /** The attempt just captured, ready to play back beside the text. */
+  take = $state<VoiceRecording | null>(null)
 
-  #recording: VoiceRecording | null = null
   #audio: HTMLAudioElement | null = null
   #loadedUrl: string | null = null
 
@@ -33,20 +34,20 @@ export class PracticeRecorder {
   }
 
   get hasRecording(): boolean {
-    return this.#recording !== null
+    return this.take !== null
   }
 
   /** The attempt just captured, for a sync to keep on another device. */
   get latest(): VoiceRecording | null {
-    return this.#recording
+    return this.take
   }
 
   /** Play a take made on another device, as if it had just been recorded. */
   adopt(recording: VoiceRecording): void {
     if (this.state === "recording") this.port.cancel()
     this.stopPlayback()
-    if (this.#recording !== null) this.port.release(this.#recording.url)
-    this.#recording = recording
+    if (this.take !== null) this.port.release(this.take.url)
+    this.take = recording
     this.durationMs = recording.durationMs
     this.state = "ready"
   }
@@ -76,7 +77,7 @@ export class PracticeRecorder {
         return
       }
       this.clear()
-      this.#recording = recording
+      this.take = recording
       this.durationMs = recording.durationMs
       this.state = "ready"
     } catch (error) {
@@ -87,7 +88,7 @@ export class PracticeRecorder {
 
   /** Play the attempt, or pause it where it is. */
   togglePlayback(): void {
-    const recording = this.#recording
+    const recording = this.take
     if (recording === null) return
     const audio = this.audio()
     if (this.playing) {
@@ -119,8 +120,8 @@ export class PracticeRecorder {
       this.#audio.removeAttribute("src")
       this.#loadedUrl = null
     }
-    if (this.#recording !== null) this.port.release(this.#recording.url)
-    this.#recording = null
+    if (this.take !== null) this.port.release(this.take.url)
+    this.take = null
     this.durationMs = 0
     if (this.state !== "recording") this.state = "idle"
   }
