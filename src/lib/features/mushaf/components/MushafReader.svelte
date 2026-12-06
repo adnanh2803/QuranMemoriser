@@ -160,7 +160,7 @@ const surahs = $derived(data.surahs)
 const ayahs = $derived(data.ayahs)
 const ledger = $derived(data.ledger)
 /** Learned coverage, or null until the word index has loaded. */
-const coverage = $derived(memorisation.report(data.surahs, data.ledger))
+const coverage = $derived(memorisation.report(data.surahs, data.ayahs, data.ledger))
 /** The day's plan, or the empty plan until the word index has loaded. */
 const dailyPlan = $derived.by(() => {
   const words = memorisation.wordsPerVerse(data.surahs, data.ledger)

@@ -11,7 +11,13 @@
  * questions about the same ordinals (is this verse fully learned, where does it
  * stop), and two ways of counting words would drift apart.
  */
-import { type SurahSummary, type VerseKey, verseKey, type WordRef } from "../../../domain/schemas"
+import {
+  type AyahMeta,
+  type SurahSummary,
+  type VerseKey,
+  verseKey,
+  type WordRef,
+} from "../../../domain/schemas"
 import type { MemorisationMark } from "../data/memorisation-repository"
 
 /** Learned words against the printed words of the surahs they sit in. */
@@ -28,6 +34,10 @@ export interface CoverageReport {
   overall: Coverage
   /** By surah number; a surah with no resolved words is absent. */
   bySurah: ReadonlyMap<number, Coverage>
+  /** By page, juz and hizb number, for the navigation list. */
+  byPage: ReadonlyMap<number, Coverage>
+  byJuz: ReadonlyMap<number, Coverage>
+  byHizb: ReadonlyMap<number, Coverage>
 }
 
 /** A run of global word ordinals, both ends inclusive. */
@@ -168,16 +178,20 @@ export function verseCovered(grid: WordGrid, union: readonly WordInterval[], ver
 }
 
 /**
- * What the saved marks cover, as a whole and surah by surah.
+ * What the saved marks cover, as a whole, surah by surah, and in each stretch a
+ * navigation list opens: a page, a juz or a hizb.
  *
  * `wordsPerVerse` is `verseWordCounts` for the same surahs: one entry per verse
- * in mushaf order. Ordinals are zero-based positions across every printed word,
- * so a mark ending on a verse-end medallion stops at that verse's last word.
+ * in mushaf order, and `ayahs` is the whole surah index in that same order, so
+ * a stretch's verses sit together in the grid. Ordinals are zero-based
+ * positions across every printed word, so a mark ending on a verse-end medallion
+ * stops at that verse's last word.
  */
 export function computeCoverage(
   surahs: readonly SurahSummary[],
   wordsPerVerse: readonly number[],
   marks: readonly MemorisationMark[],
+  ayahs: readonly AyahMeta[],
 ): CoverageReport {
   const grid = wordGrid(surahs, wordsPerVerse)
   const union = wordUnion(grid, surahs, marks)
@@ -198,5 +212,47 @@ export function computeCoverage(
     memorisedAll += memorised
     wordsAll += total
   }
-  return { overall: coverageOf(memorisedAll, wordsAll), bySurah }
+  return {
+    overall: coverageOf(memorisedAll, wordsAll),
+    bySurah,
+    byPage: spansBy(grid, ayahs, union, (ayah) => ayah.page),
+    byJuz: spansBy(grid, ayahs, union, (ayah) => ayah.juz),
+    byHizb: spansBy(grid, ayahs, union, (ayah) => ayah.hizb),
+  }
+}
+
+/**
+ * One stretch per page, juz or hizb: a numbered stretch is a run of verses in
+ * mushaf order, so its learned words are counted from its first verse's first
+ * word to its last verse's last one. The index names each verse, so a stretch
+ * is measured wherever the index lists its verses.
+ */
+function spansBy(
+  grid: WordGrid,
+  ayahs: readonly AyahMeta[],
+  union: readonly WordInterval[],
+  spanOf: (ayah: AyahMeta) => number,
+): ReadonlyMap<number, Coverage> {
+  const spans = new Map<number, { first: number; last: number; words: number }>()
+  for (const ayah of ayahs) {
+    const verse = (grid.verseStart[ayah.surah - 1] ?? 0) + ayah.ayah - 1
+    const words = Math.max(0, grid.wordsPerVerse[verse] ?? 0)
+    if (words === 0) continue
+    const key = spanOf(ayah)
+    const span = spans.get(key)
+    if (span === undefined) {
+      spans.set(key, { first: verse, last: verse, words })
+    } else {
+      span.first = Math.min(span.first, verse)
+      span.last = Math.max(span.last, verse)
+      span.words += words
+    }
+  }
+  const coverage = new Map<number, Coverage>()
+  for (const [key, span] of spans) {
+    const from = grid.wordsBefore[span.first] ?? 0
+    const to = (grid.wordsBefore[span.last] ?? 0) + (grid.wordsPerVerse[span.last] ?? 0) - 1
+    coverage.set(key, coverageOf(wordsCovered(union, from, to), span.words))
+  }
+  return coverage
 }

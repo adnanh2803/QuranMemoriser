@@ -1,4 +1,4 @@
-import type { SelectionRun, SurahSummary, VerseKey } from "../../../domain/schemas"
+import type { AyahMeta, SelectionRun, SurahSummary, VerseKey } from "../../../domain/schemas"
 import {
   type MarkGrade,
   type MemorisationMark,
@@ -131,11 +131,18 @@ export class ReaderMemorisation {
     return this.cachedWords
   }
 
-  /** Coverage of the saved marks, or null until the word index has loaded. */
-  report(surahs: readonly SurahSummary[], ledger: WordLedger | null): CoverageReport | null {
+  /**
+   * Coverage of the saved marks, or null until the word index has loaded: by
+   * surah, and by the page, juz and hizb the navigation list opens.
+   */
+  report(
+    surahs: readonly SurahSummary[],
+    ayahs: readonly AyahMeta[],
+    ledger: WordLedger | null,
+  ): CoverageReport | null {
     const words = this.wordsPerVerse(surahs, ledger)
     if (words === null) return null
-    return computeCoverage(surahs, words, this.marks)
+    return computeCoverage(surahs, words, this.marks, ayahs)
   }
 }
 

@@ -14,7 +14,7 @@ interface Props {
   ayahs: AyahMeta[]
   meta: MushafMeta | null
   current: number
-  /** Learned coverage, shown as a percentage on the surah rows. */
+  /** Learned coverage, shown as a book icon and percentage on every row. */
   coverage: CoverageReport | null
   onClose: () => void
   onGoSurah: (surah: number) => void
@@ -288,6 +288,7 @@ const statusText = $derived.by(() => {
                 title={`Page ${page}`}
                 side={pageRef(page)}
                 preview={first ? ayahPreview(first.surah, first.ayah, 55) : undefined}
+                percent={coveragePercent(coverage?.byPage.get(page))}
                 {active}
                 onClick={() => goPage(page)}
               />
@@ -306,6 +307,7 @@ const statusText = $derived.by(() => {
                 title={`Juz ${juz}`}
                 side={String(p)}
                 preview={first ? ayahPreview(first.surah, first.ayah, 55) : undefined}
+                percent={coveragePercent(coverage?.byJuz.get(juz))}
                 {active}
                 onClick={() => goJuz(juz)}
               />
@@ -324,6 +326,7 @@ const statusText = $derived.by(() => {
                 title={`Hizb ${hizb}`}
                 side={String(p)}
                 preview={first ? ayahPreview(first.surah, first.ayah, 55) : undefined}
+                percent={coveragePercent(coverage?.byHizb.get(hizb))}
                 {active}
                 onClick={() => goHizb(hizb)}
               />

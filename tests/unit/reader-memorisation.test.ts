@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest"
-import type { SelectionRun, SurahSummary } from "../../src/lib/domain/schemas"
+import type { AyahMeta, SelectionRun, SurahSummary } from "../../src/lib/domain/schemas"
 import {
   type MemorisationMark,
   MemorisationRepository,
 } from "../../src/lib/features/memorisation/data/memorisation-repository"
 import type { WordLedger } from "../../src/lib/features/mushaf/data/word-ledger"
+import { coveragePercent } from "../../src/lib/features/memorisation/model/memorisation-coverage"
 import { ReaderMemorisation } from "../../src/lib/features/memorisation/model/reader-memorisation.svelte"
 
 function createStorage(initial: Record<string, string> = {}): Pick<Storage, "getItem" | "setItem"> {
@@ -57,6 +58,22 @@ const LEDGER: WordLedger = {
   verseWordCount: (key) => (key === "1:1" ? 5 : undefined),
 }
 
+/** The one verse of Al-Fatihah this surah index holds, on page 1. */
+const AYAHS: AyahMeta[] = [
+  {
+    surah: 1,
+    ayah: 1,
+    page: 1,
+    juz: 1,
+    hizb: 1,
+    rubElHizb: 1,
+    ruku: 1,
+    manzil: 1,
+    sajdah: null,
+    text: "",
+  },
+]
+
 function model(repository = new MemorisationRepository(createStorage())): ReaderMemorisation {
   return new ReaderMemorisation(repository, CLOCK)
 }
@@ -65,7 +82,7 @@ describe("ReaderMemorisation", () => {
   it("starts empty and reports no coverage before the word index loads", () => {
     const memorisation = model()
     expect(memorisation.marks).toEqual([])
-    expect(memorisation.report(SURAHS, null)).toBeNull()
+    expect(memorisation.report(SURAHS, AYAHS, null)).toBeNull()
   })
 
   it("loads the saved marks", () => {
@@ -82,8 +99,18 @@ describe("ReaderMemorisation", () => {
     expect(memorisation.add(RUN)).toBeNull()
     expect(memorisation.marks).toEqual([MARK])
     expect(memorisation.today).toBe(TODAY)
-    const report = memorisation.report(SURAHS, LEDGER)
+    const report = memorisation.report(SURAHS, AYAHS, LEDGER)
     expect(report?.overall.ratio).toBe(1)
+  })
+
+  it("reports the coverage of the page, juz and hizb it opens", () => {
+    const memorisation = model()
+    memorisation.add(RUN)
+    const report = memorisation.report(SURAHS, AYAHS, LEDGER)
+    expect(coveragePercent(report?.byPage.get(1))).toBe(100)
+    expect(coveragePercent(report?.byJuz.get(1))).toBe(100)
+    expect(coveragePercent(report?.byHizb.get(1))).toBe(100)
+    expect(coveragePercent(report?.byPage.get(2))).toBeUndefined()
   })
 
   it("records a check on the run", () => {
@@ -145,7 +172,7 @@ describe("ReaderMemorisation", () => {
     expect(memorisation.visibleMarks).toEqual([])
     expect(memorisation.marks).toEqual([MARK])
     expect(memorisation.has(RUN)).toBe(true)
-    expect(memorisation.report(SURAHS, LEDGER)?.overall.ratio).toBe(1)
+    expect(memorisation.report(SURAHS, AYAHS, LEDGER)?.overall.ratio).toBe(1)
   })
 
   it("keeps the hidden state for the next reader", () => {

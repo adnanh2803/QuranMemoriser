@@ -55,6 +55,25 @@ test("reports learned coverage in the panel and on the surah list", async ({ pag
   await expect(row).toContainText("Al-Fatihah")
   await expect(row.locator("[data-memorisation-percent]")).toBeVisible()
   await expect(row.locator("[data-memorisation-percent]")).not.toHaveText("0%")
+  await expect(row.locator("[data-memorisation-percent] svg")).toBeVisible()
+
+  await page.getByRole("tab", { name: "Page" }).click()
+  const pageRow = page.locator(".nav-item").first()
+  await expect(pageRow).toContainText("Page 1")
+  await expect(pageRow.locator("[data-memorisation-percent]")).toBeVisible()
+  await expect(pageRow.locator("[data-memorisation-percent]")).not.toHaveText("0%")
+
+  await page.getByRole("tab", { name: "Juz" }).click()
+  const juzRow = page.locator(".nav-item").first()
+  await expect(juzRow).toContainText("Juz 1")
+  await expect(juzRow.locator("[data-memorisation-percent]")).toBeVisible()
+  await expect(juzRow.locator("[data-memorisation-percent]")).not.toHaveText("0%")
+
+  await page.getByRole("tab", { name: "Hizb" }).click()
+  const hizbRow = page.locator(".nav-item").first()
+  await expect(hizbRow).toContainText("Hizb 1")
+  await expect(hizbRow.locator("[data-memorisation-percent]")).toBeVisible()
+  await expect(hizbRow.locator("[data-memorisation-percent]")).not.toHaveText("0%")
 })
 
 test("keeps learned runs after a reload", async ({ page }) => {

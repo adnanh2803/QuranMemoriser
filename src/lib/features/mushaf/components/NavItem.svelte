@@ -66,7 +66,17 @@ let {
         {/if}
       {/if}
       {#if percent !== undefined && percent > 0}
-        <span class="nav-item__percent" data-memorisation-percent={percent}>{percent}%</span>
+        <span
+          class="nav-item__percent"
+          data-memorisation-percent={percent}
+          title="{percent}% of the words learned"
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"></path>
+            <path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"></path>
+          </svg>
+          {percent}%
+        </span>
       {/if}
     </div>
     {#if preview}
@@ -184,10 +194,13 @@ let {
     color: var(--color-accent);
   }
 
-  /* Learned coverage for the rows that have any: plain tabular text, quiet
-     enough that an untouched list stays as it was. */
+  /* Learned coverage for the rows that have any: the book icon and the plain
+     tabular percentage, quiet enough that an untouched list stays as it was. */
   .nav-item__percent {
+    display: inline-flex;
     flex-shrink: 0;
+    align-items: center;
+    gap: 4px;
     color: var(--color-ink-muted);
     font-size: 12px;
     font-weight: 600;
