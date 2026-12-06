@@ -8,3 +8,16 @@
 .m-word.m-playing {
   color: var(--accent);
 }
+
+/* With the rest of the page blurred, the selected words take the page's own ink:
+   the accent would read as a highlight rather than as the words themselves. */
+.mushaf.focus-selection .m-word {
+  filter: blur(2.5px);
+  opacity: 0.4;
+}
+
+.mushaf.focus-selection .m-word.m-selected {
+  color: var(--mushaf-ink);
+  filter: none;
+  opacity: 1;
+}

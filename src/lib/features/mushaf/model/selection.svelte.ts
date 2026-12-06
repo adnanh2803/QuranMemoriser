@@ -125,6 +125,9 @@ function applyRunSpan(run: SelectionRun, engine: SelectionEngine, context: Comma
   )
 }
 
+/** Whether the rest of the page is blurred around the selection. */
+const FOCUS_KEY = "qm.focusSelection"
+
 /** The selection state. Reactive: reading it in a component tracks changes. */
 export class SelectionEngine {
   private runState = $state<SelectionRun | null>(null)
@@ -133,6 +136,25 @@ export class SelectionEngine {
   private touchedState = $state<VerseKey[]>([])
   private wholeState = $state(false)
   private revisionState = $state(0)
+  /** Blurring the rest of the page is a reader preference; kept on the device. */
+  private focusState = $state(localStorage.getItem(FOCUS_KEY) === "true")
+
+  /**
+   * Whether the page is blurred around the selection. With nothing selected there
+   * is nothing to keep in focus, so the page stays as it is.
+   */
+  get focus(): boolean {
+    return this.focusState && this.runState !== null
+  }
+
+  setFocus(focus: boolean): void {
+    this.focusState = focus
+    localStorage.setItem(FOCUS_KEY, String(focus))
+  }
+
+  toggleFocus(): void {
+    this.setFocus(!this.focusState)
+  }
 
   /** Changes once per user action, so listeners can react to a new selection. */
   get revision(): number {

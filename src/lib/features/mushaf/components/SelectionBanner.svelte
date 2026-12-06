@@ -429,6 +429,16 @@ $effect(() => {
         <button
           type="button"
           class="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-ink-muted transition hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onclick={() => selection.toggleFocus()}
+          aria-pressed={selection.focus}
+          aria-label="Blur everything except the selection"
+          title="Blur the rest of the page and read the selection in the page's ink"
+        >
+          Blur rest
+        </button>
+        <button
+          type="button"
+          class="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-ink-muted transition hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           onclick={clearSelection}
           aria-label="Clear selection"
           title="Clear selection"

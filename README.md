@@ -13,7 +13,9 @@ Recordings stay on this device and are only ever kept on your own account.
 Tapping a surah in the progress panel revises it from its first due range, and
 **Practise** in the selection dock revises from wherever you selected, so a range
 is chosen on the page before the sitting starts. Entries are local, with a streak
-and a day log.
+and a day log. A selection can be read on its own: **Blur rest** in the
+selection dock blurs every other word of the page and shows the selection in the
+page's own ink, kept on the device between selections.
 
 Progress can cross devices: connect your own Supabase project, sign in with a
 magic link or Google, and bookmarks, learned ranges with their review dates, the

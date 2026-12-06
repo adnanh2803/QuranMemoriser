@@ -49,6 +49,8 @@ interface Props {
   ledger: WordLedger | null
   bookmarkedKeys: VerseKey[]
   bookmarkedWordRanges: WordRangeBookmark[]
+  /** Blur every word but the selection, and read it in the page's own ink. */
+  focusSelection: boolean
   /** Learned runs, ruled under the words in their own layer. */
   memorisationRanges: MemorisationMark[]
   /** The range under review, hidden behind a veil until it is revealed. */
@@ -71,6 +73,7 @@ let {
   ledger,
   bookmarkedKeys,
   bookmarkedWordRanges,
+  focusSelection,
   memorisationRanges,
   veiledRun,
   onSelect,
@@ -272,6 +275,7 @@ const isPending = (word: MushafWord): boolean => isPendingRef(wordRef(word), sel
     <div
       class="mushaf"
       class:ready
+      class:focus-selection={focusSelection}
       class:opening-folio={page <= 2}
       class:has-opening={hasOpening}
       bind:this={box}
