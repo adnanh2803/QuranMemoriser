@@ -16,6 +16,15 @@
   opacity: 0.4;
 }
 
+/* The page's headers are not words, so they need their own rule: a surah band,
+   a stacked opening and a standing basmalah blur like the words around them. */
+.mushaf.focus-selection .m-line.m-surah,
+.mushaf.focus-selection .m-line.m-opening,
+.mushaf.focus-selection .m-line.m-basmalah {
+  filter: blur(2.5px);
+  opacity: 0.4;
+}
+
 .mushaf.focus-selection .m-word.m-selected {
   color: var(--mushaf-ink);
   filter: none;

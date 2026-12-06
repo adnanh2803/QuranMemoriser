@@ -113,6 +113,7 @@ function setError(message: string): void {
 function closeMenus(): void {
   listView = false
   menuOpen = false
+  selection.clear()
 }
 
 // svelte-ignore state_referenced_locally - injected dependencies are stable for this component
