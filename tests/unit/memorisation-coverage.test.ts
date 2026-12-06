@@ -3,6 +3,7 @@ import { type AyahMeta, type SurahSummary, verseKey } from "../../src/lib/domain
 import type { MemorisationMark } from "../../src/lib/features/memorisation/data/memorisation-repository"
 import {
   computeCoverage,
+  coverageLabel,
   coveragePercent,
   verseWordCounts,
 } from "../../src/lib/features/memorisation/model/memorisation-coverage"
@@ -219,5 +220,19 @@ describe("coveragePercent", () => {
     expect(coveragePercent({ memorised: 1, total: 3, ratio: 1 / 3 })).toBe(33)
     expect(coveragePercent({ memorised: 0, total: 0, ratio: 0 })).toBeUndefined()
     expect(coveragePercent(undefined)).toBeUndefined()
+  })
+})
+
+describe("coverageLabel", () => {
+  it("reads a whole percent, or <1% for a small learned stretch", () => {
+    expect(coverageLabel({ memorised: 1, total: 4, ratio: 0.25 })).toBe("25%")
+    expect(coverageLabel({ memorised: 4, total: 4900, ratio: 4 / 4900 })).toBe("<1%")
+    expect(coverageLabel({ memorised: 2, total: 2, ratio: 1 })).toBe("100%")
+  })
+
+  it("shows nothing where nothing is learned or measured", () => {
+    expect(coverageLabel({ memorised: 0, total: 4, ratio: 0 })).toBeUndefined()
+    expect(coverageLabel({ memorised: 0, total: 0, ratio: 0 })).toBeUndefined()
+    expect(coverageLabel(undefined)).toBeUndefined()
   })
 })

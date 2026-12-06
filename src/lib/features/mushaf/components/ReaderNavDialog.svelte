@@ -1,7 +1,7 @@
 <script lang="ts">
 import { tick } from "svelte"
 import type { AyahMeta, MushafMeta, SurahSummary } from "../../../domain/schemas"
-import { type CoverageReport, coveragePercent } from "../../memorisation/model/memorisation-coverage"
+import { type CoverageReport, coverageLabel } from "../../memorisation/model/memorisation-coverage"
 import { PAGE_COUNT } from "../model/reader-page"
 import { surahNameGlyph } from "../model/surah-names"
 import NavItem from "./NavItem.svelte"
@@ -270,7 +270,7 @@ const statusText = $derived.by(() => {
                 hero={surahNameGlyph(surah.surah)}
                 revelation={surah.revelation}
                 preview={ayahPreview(surah.surah, 1, 55)}
-                percent={coveragePercent(coverage?.bySurah.get(surah.surah))}
+                learned={coverageLabel(coverage?.bySurah.get(surah.surah))}
                 {active}
                 onClick={() => goSurah(surah.surah)}
               />
@@ -288,7 +288,7 @@ const statusText = $derived.by(() => {
                 title={`Page ${page}`}
                 side={pageRef(page)}
                 preview={first ? ayahPreview(first.surah, first.ayah, 55) : undefined}
-                percent={coveragePercent(coverage?.byPage.get(page))}
+                learned={coverageLabel(coverage?.byPage.get(page))}
                 {active}
                 onClick={() => goPage(page)}
               />
@@ -307,7 +307,7 @@ const statusText = $derived.by(() => {
                 title={`Juz ${juz}`}
                 side={String(p)}
                 preview={first ? ayahPreview(first.surah, first.ayah, 55) : undefined}
-                percent={coveragePercent(coverage?.byJuz.get(juz))}
+                learned={coverageLabel(coverage?.byJuz.get(juz))}
                 {active}
                 onClick={() => goJuz(juz)}
               />
@@ -326,7 +326,7 @@ const statusText = $derived.by(() => {
                 title={`Hizb ${hizb}`}
                 side={String(p)}
                 preview={first ? ayahPreview(first.surah, first.ayah, 55) : undefined}
-                percent={coveragePercent(coverage?.byHizb.get(hizb))}
+                learned={coverageLabel(coverage?.byHizb.get(hizb))}
                 {active}
                 onClick={() => goHizb(hizb)}
               />

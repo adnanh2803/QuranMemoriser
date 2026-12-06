@@ -14,8 +14,8 @@ interface Props {
   side?: string
   /** Secondary preview line, typically the first ayah in Arabic. */
   preview?: string
-  /** Whole-percent learned, drawn as plain trailing text when it is above zero. */
-  percent?: number
+  /** Learned coverage as it reads ("14%", "<1%"); drawn with a book icon. */
+  learned?: string
   /** Whether this item is the currently active location. */
   active?: boolean
   onClick: () => void
@@ -28,7 +28,7 @@ let {
   revelation,
   side,
   preview,
-  percent,
+  learned,
   active = false,
   onClick,
 }: Props = $props()
@@ -65,17 +65,17 @@ let {
           />
         {/if}
       {/if}
-      {#if percent !== undefined && percent > 0}
+      {#if learned !== undefined}
         <span
           class="nav-item__percent"
-          data-memorisation-percent={percent}
-          title="{percent}% of the words learned"
+          data-memorisation-percent={learned}
+          title="{learned} of the words learned"
         >
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"></path>
             <path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"></path>
           </svg>
-          {percent}%
+          {learned}
         </span>
       {/if}
     </div>

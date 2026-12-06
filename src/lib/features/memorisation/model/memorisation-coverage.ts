@@ -69,6 +69,17 @@ export function coveragePercent(coverage: Coverage | undefined): number | undefi
 }
 
 /**
+ * The percentage a navigation row reads: "<1%" while a stretch has learned
+ * words but not a whole percent of them yet, so a little progress still shows
+ * on a long juz; undefined when nothing there is learned or measured.
+ */
+export function coverageLabel(coverage: Coverage | undefined): string | undefined {
+  if (!coverage || coverage.total === 0 || coverage.memorised === 0) return undefined
+  const percent = Math.round(coverage.ratio * 100)
+  return percent === 0 ? "<1%" : `${percent}%`
+}
+
+/**
  * Printed words per verse, in mushaf order. `slots` is the word ledger's verse
  * slot total, which includes the end medallion; verses it cannot resolve count
  * as no words.
