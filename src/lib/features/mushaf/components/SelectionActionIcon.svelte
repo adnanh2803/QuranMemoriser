@@ -12,7 +12,6 @@ export type SelectionAction =
   | "practise"
   | "learned"
   | "blur"
-  | "clear"
 
 interface Props {
   action: SelectionAction
@@ -53,8 +52,6 @@ let { action, class: className = "h-4 w-4" }: Props = $props()
     {:else if action === "blur"}
       <circle cx="12" cy="12" r="8.5"></circle>
       <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"></path>
-    {:else}
-      <path d="m7 7 10 10M17 7 7 17"></path>
     {/if}
   </svg>
 {/if}

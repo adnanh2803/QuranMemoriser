@@ -320,12 +320,7 @@ $effect(() => {
           Start
         </span>
       {/if}
-      <span
-        class="min-w-0 flex-1 truncate text-sm text-ink"
-        title={pending ? pendingLabel : selectionLabel}
-      >
-        {pending ? pendingLabel : selectionLabel}
-      </span>
+      <span class="sr-only">{pending ? pendingLabel : selectionLabel}</span>
       {#if !pending}
         <button
           type="button"
@@ -352,19 +347,18 @@ $effect(() => {
             <circle cx="19" cy="12" r="1.8"></circle>
           </svg>
         </button>
-      {:else}
-        <button
-          type="button"
-          class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted transition hover:bg-accent-soft hover:text-ink active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          onclick={clearSelection}
-          aria-label="Clear selection"
-          title="Clear selection"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-            <path d="m7 7 10 10M17 7 7 17"></path>
-          </svg>
-        </button>
       {/if}
+      <button
+        type="button"
+        class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted transition hover:bg-accent-soft hover:text-ink active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        onclick={clearSelection}
+        aria-label="Clear selection"
+        title="Clear selection"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="m7 7 10 10M17 7 7 17"></path>
+        </svg>
+      </button>
     </div>
     {#if moreOpen && !pending}
       <div
@@ -424,16 +418,6 @@ $effect(() => {
         >
           <SelectionActionIcon action="blur" />
           Blur rest
-        </button>
-        <button
-          type="button"
-          class="{moreAction} text-ink-muted"
-          onclick={clearSelection}
-          aria-label="Clear selection"
-          title="Clear selection"
-        >
-          <SelectionActionIcon action="clear" />
-          Clear
         </button>
       </div>
     {/if}
