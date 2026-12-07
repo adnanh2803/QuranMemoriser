@@ -13,6 +13,7 @@ import type { BookmarkRepository, WordRangeBookmark } from "../data/bookmark-rep
 import type { CommandContext, MushafRepository } from "../data/mushaf-repository"
 import type { ReaderMemorisation } from "../../memorisation/model/reader-memorisation.svelte"
 import type { SelectionEngine, SelectionRun } from "../model/selection.svelte"
+import SelectionActionIcon from "./SelectionActionIcon.svelte"
 
 interface Props {
   selection: SelectionEngine
@@ -70,6 +71,9 @@ const pendingLabel = $derived(
   pending ? `${pending.surah}:${pending.ayah} · word ${pending.word} — tap the end` : "",
 )
 const selectionLabel = $derived(selectionPlaybackLabel(selection))
+/** A labelled action in the More row: an icon above its word, quiet until hovered. */
+const moreAction =
+  "inline-flex min-h-10 min-w-14 flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-[11px] font-medium transition hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
 
 function flash(message: string): void {
   moreOpen = false
@@ -330,9 +334,7 @@ $effect(() => {
           aria-label={selection.wholeVerses ? "Play selected verses" : "Play selected words"}
           title="Play selection"
         >
-          <svg class="mr-1.5" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M8 5.5v13a1 1 0 0 0 1.54.84l10-6.5a1 1 0 0 0 0-1.68l-10-6.5A1 1 0 0 0 8 5.5z"></path>
-          </svg>
+          <SelectionActionIcon action="play" class="mr-1.5 h-4 w-4" />
           Play
         </button>
         <button
@@ -373,79 +375,64 @@ $effect(() => {
       >
         <button
           type="button"
-          class="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-ink-muted transition hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          class="{moreAction} text-ink-muted"
           onclick={copySelected}
           aria-label="Copy selection"
           title="Copy selection"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="8" y="8" width="12" height="12" rx="2"></rect>
-            <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path>
-          </svg>
+          <SelectionActionIcon action="copy" />
           Copy
         </button>
         <button
           type="button"
-          class="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-ink-muted transition hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          class="{moreAction} text-bookmark"
           onclick={bookmarkSelected}
           aria-label="Bookmark selection"
           title="Bookmark selection"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-3.5L6 21V4.75z"></path>
-          </svg>
+          <SelectionActionIcon action="bookmark" />
           Bookmark
         </button>
         <button
           type="button"
-          class="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-ink-muted transition hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          class="{moreAction} text-info"
           onclick={onPractise}
           aria-label="Practise from this selection"
           title="Revise the learned ranges from here, words veiled"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M4 13a8 8 0 0 1 13.6-5.7L20 9.5"></path>
-            <path d="M20 4.5v5h-5"></path>
-            <path d="M20 11a8 8 0 0 1-13.6 5.7L4 14.5"></path>
-            <path d="M4 19.5v-5h5"></path>
-          </svg>
+          <SelectionActionIcon action="practise" />
           Practise
         </button>
         <button
           type="button"
-          class="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-ink-muted transition hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          class:text-accent={learned}
+          class="{moreAction} {learned ? 'bg-accent-soft text-accent' : 'text-accent'}"
           onclick={toggleLearned}
           aria-label={learned ? "Remove from memorisation" : "Mark selection as learned"}
           aria-pressed={learned}
           title={learned ? "Remove from memorisation" : "Mark as learned"}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="8.5"></circle>
-            <path d="m8.3 12.2 2.5 2.5 4.9-5.1"></path>
-          </svg>
+          <SelectionActionIcon action="learned" />
           Learned
         </button>
         <button
           type="button"
-          class="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-ink-muted transition hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          class="{moreAction} {selection.focus ? 'bg-bookmark-soft text-bookmark' : 'text-ink-muted'}"
           onclick={() => selection.toggleFocus()}
           aria-pressed={selection.focus}
           aria-label="Blur everything except the selection"
           title="Blur the rest of the page and read the selection in the page's ink"
         >
+          <SelectionActionIcon action="blur" />
           Blur rest
         </button>
         <button
           type="button"
-          class="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-ink-muted transition hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          class="{moreAction} text-ink-muted"
           onclick={clearSelection}
           aria-label="Clear selection"
           title="Clear selection"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-            <path d="m7 7 10 10M17 7 7 17"></path>
-          </svg>
+          <SelectionActionIcon action="clear" />
           Clear
         </button>
       </div>

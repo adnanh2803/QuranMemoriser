@@ -34,7 +34,7 @@ let { step, class: className = "h-4 w-4" }: Props = $props()
     <path d="M12 17.5V21M9 21h6"></path>
   {:else if step === "record"}
     <circle cx="12" cy="12" r="7"></circle>
-    <circle cx="12" cy="12" r="3" fill="currentColor"></circle>
+    <circle cx="12" cy="12" r="3" fill="var(--danger)" stroke="none"></circle>
   {:else}
     <path d="m5 12.5 4.5 4.5L19 7.5"></path>
   {/if}
