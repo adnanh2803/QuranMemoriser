@@ -20,6 +20,8 @@ interface Props {
   onGoSurah: (surah: number) => void
   onGoJuz: (juz: number) => void
   onGoPage: (page: number) => void
+  /** Open Hifz, the daily plan and its sittings. */
+  onOpenHifz: () => void
 }
 
 let {
@@ -33,6 +35,7 @@ let {
   onGoSurah,
   onGoJuz,
   onGoPage,
+  onOpenHifz,
 }: Props = $props()
 
 let tab = $state<NavTab>("surah")
@@ -223,13 +226,30 @@ const statusText = $derived.by(() => {
             <h2 class="text-lg font-semibold tracking-tight">Go to</h2>
             <p class="mt-0.5 text-xs text-ink-muted">Current page {current} · {pageLabel(current)}</p>
           </div>
-          <button
-            class="rounded-lg p-2 text-ink-muted transition hover:bg-accent-soft hover:text-accent"
-            onclick={onClose}
-            aria-label="Close navigation"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-          </button>
+          <div class="flex items-center gap-1">
+            <button
+              class="flex items-center gap-1.5 rounded-lg border border-hairline px-2.5 py-1.5 text-sm font-medium transition hover:bg-accent-soft hover:text-accent"
+              onclick={() => {
+                onClose()
+                onOpenHifz()
+              }}
+              aria-label="Open Hifz"
+              title="Open Hifz"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9.5 4.5a3 3 0 0 0-3 3v.4A3 3 0 0 0 4.5 11a3 3 0 0 0 1.5 2.6A3 3 0 0 0 6.5 19a3 3 0 0 0 3 .5V4.5z"></path>
+                <path d="M14.5 4.5a3 3 0 0 1 3 3v.4A3 3 0 0 1 19.5 11a3 3 0 0 1-1.5 2.6A3 3 0 0 1 17.5 19a3 3 0 0 1-3 .5V4.5z"></path>
+              </svg>
+              Hifz
+            </button>
+            <button
+              class="rounded-lg p-2 text-ink-muted transition hover:bg-accent-soft hover:text-accent"
+              onclick={onClose}
+              aria-label="Close navigation"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
         </div>
 
         <div class="mt-3 grid grid-cols-4 gap-1 rounded-xl bg-bg p-1" role="tablist" aria-label="Navigation category">

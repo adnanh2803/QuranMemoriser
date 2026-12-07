@@ -11,12 +11,12 @@ async function markFirstAyah(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Mark selection as learned" }).click()
 }
 
-/** Open the progress panel from the reader menu. */
-async function openProgress(page: Page) {
+/** Open Hifz from the reader menu. */
+async function openHifz(page: Page) {
   await revealControls(page)
   await page.getByRole("button", { name: "Show controls" }).click()
-  await page.getByRole("button", { name: "Open memorisation progress" }).click()
-  const dialog = page.getByRole("dialog", { name: "Memorisation progress" })
+  await page.getByRole("button", { name: "Open Hifz" }).click()
+  const dialog = page.getByRole("dialog", { name: "Hifz" })
   await expect(dialog).toBeVisible()
   return dialog
 }
@@ -38,16 +38,10 @@ test("rules a learned run on the page and takes it back", async ({ page }) => {
   await expect(page.locator(".m-memorisation-rule")).toHaveCount(0)
 })
 
-test("reports learned coverage in the panel and on the surah list", async ({ page }) => {
+test("reports learned coverage on the surah, page, juz and hizb rows", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" })
   await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
   await markFirstAyah(page)
-
-  const dialog = await openProgress(page)
-  await expect(dialog).toContainText("of the Qur’an learned")
-  const fatihah = dialog.getByRole("button", { name: /^Revise Al-Fatihah/ })
-  await expect(fatihah).not.toContainText("0%")
-  await page.getByRole("button", { name: "Close memorisation progress" }).click()
 
   await revealControls(page)
   await page.getByRole("button", { name: /Open navigation/ }).click()
@@ -81,8 +75,8 @@ test("reviews a learned range: looked at, repeated, hidden, compared", async ({ 
   await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
   await markFirstAyah(page)
 
-  const dialog = await openProgress(page)
-  await dialog.getByRole("button", { name: /^Revise Al-Fatihah/ }).click()
+  const dialog = await openHifz(page)
+  await dialog.getByRole("button", { name: "Start review" }).click()
   const bar = page.getByRole("region", { name: "Review practice" })
   await expect(bar).toBeVisible()
 
@@ -135,13 +129,13 @@ test("keeps learned runs after a reload", async ({ page }) => {
   await expect(page.locator(".m-memorisation-rule").first()).toBeVisible()
 })
 
-test("revises a learned surah from the progress panel", async ({ page }) => {
+test("starts a review from Hifz", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" })
   await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
   await markFirstAyah(page)
 
-  const dialog = await openProgress(page)
-  await dialog.getByRole("button", { name: /^Revise Al-Fatihah/ }).click()
+  const dialog = await openHifz(page)
+  await dialog.getByRole("button", { name: "Start review" }).click()
 
   const bar = page.getByRole("region", { name: "Review practice" })
   await expect(bar).toBeVisible()
@@ -154,8 +148,8 @@ test("moves the review bar, and folds it out of the way", async ({ page }) => {
   await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
   await markFirstAyah(page)
 
-  const dialog = await openProgress(page)
-  await dialog.getByRole("button", { name: /^Revise Al-Fatihah/ }).click()
+  const dialog = await openHifz(page)
+  await dialog.getByRole("button", { name: "Start review" }).click()
   const bar = page.getByRole("region", { name: "Review practice" })
   await expect(bar).toBeVisible()
 

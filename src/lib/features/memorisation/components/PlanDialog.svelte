@@ -93,14 +93,14 @@ function onKeydown(event: KeyboardEvent): void {
     class="fixed inset-0 z-50 bg-transparent text-ink"
     role="dialog"
     aria-modal="true"
-    aria-label="Today's plan"
+    aria-label="Hifz"
   >
     <div class="absolute inset-0 bg-page" aria-hidden="true"></div>
     <div class="relative flex h-full flex-col">
       <header class="border-b border-hairline px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-4">
         <div class="flex items-start justify-between gap-3">
           <div>
-            <h2 class="text-lg font-semibold tracking-tight">Today</h2>
+            <h2 class="text-lg font-semibold tracking-tight">Hifz</h2>
             <p class="mt-0.5 text-xs text-ink-muted">
               {streak} {streak === 1 ? "day" : "days"} in a row · {plan.learnedToday}/{settings.dailyAyat}
               ayat learned · {plan.reviewedToday} reviewed
@@ -109,7 +109,7 @@ function onKeydown(event: KeyboardEvent): void {
           <button
             class="rounded-lg p-2 text-ink-muted transition hover:bg-accent-soft hover:text-accent"
             onclick={onClose}
-            aria-label="Close today's plan"
+            aria-label="Close Hifz"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 6 6 18M6 6l12 12" />

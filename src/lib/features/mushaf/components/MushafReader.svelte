@@ -55,7 +55,6 @@ import {
   TapRun,
 } from "../model/selection.svelte"
 import AyahList from "./AyahList.svelte"
-import MemorisationDialog from "../../memorisation/components/MemorisationDialog.svelte"
 import MushafSheet from "./MushafSheet.svelte"
 import PlanDialog from "../../memorisation/components/PlanDialog.svelte"
 import PracticeBar from "../../memorisation/components/PracticeBar.svelte"
@@ -95,13 +94,12 @@ let listView = $state(false)
 let menuOpen = $state(false)
 let navOpen = $state(false)
 let offlineAudioOpen = $state(false)
-let memorisationOpen = $state(false)
 let planOpen = $state(false)
 let loadError = $state<string | null>(null)
 const typography = new ReaderTypography()
 
 const dialogOpen = $derived(
-  menuOpen || navOpen || offlineAudioOpen || memorisationOpen || planOpen,
+  menuOpen || navOpen || offlineAudioOpen || planOpen,
 )
 // svelte-ignore state_referenced_locally - the dialog flag is a reactive getter
 const controls = createReaderControls(() => dialogOpen)
@@ -328,12 +326,11 @@ function tapAyah(key: VerseKey, extend: boolean): void {
 }
 
 /** Bring one of the reader's dialogs up, dismissing the menu first. */
-function openDialog(target: "nav" | "audio" | "memorisation" | "plan"): void {
+function openDialog(target: "nav" | "audio" | "plan"): void {
   controls.reveal()
   menuOpen = false
   navOpen = target === "nav"
   offlineAudioOpen = target === "audio"
-  memorisationOpen = target === "memorisation"
   planOpen = target === "plan"
   // A plan without a surah has nothing to propose; start where the reader is.
   if (target === "plan" && plan.settings.surah === null && currentSurah !== null) {
@@ -348,8 +345,7 @@ function changeTheme(): void {
 </script>
 
 <svelte:window
-  onkeydown={(event) =>
-    gestures.keydown(event, offlineAudioOpen || memorisationOpen || planOpen)}
+  onkeydown={(event) => gestures.keydown(event, offlineAudioOpen || planOpen)}
   onpointerup={gestures.pointerUp}
   onpointercancel={gestures.cancel}
 />
@@ -372,7 +368,6 @@ function changeTheme(): void {
     }}
     onCloseMenu={() => (menuOpen = false)}
     onOpenOfflineAudio={() => openDialog("audio")}
-    onOpenMemorisation={() => openDialog("memorisation")}
     onOpenPlan={() => openDialog("plan")}
     {planSummary}
     memorisationVisible={memorisation.show}
@@ -465,6 +460,7 @@ function changeTheme(): void {
     onGoSurah={goToSurah}
     onGoJuz={goToJuz}
     onGoPage={showPage}
+    onOpenHifz={() => openDialog("plan")}
   />
   <OfflineAudioDialog
     open={offlineAudioOpen}
@@ -473,13 +469,6 @@ function changeTheme(): void {
     currentReciterId={player.reciterId}
     repository={offlineAudio}
     onClose={() => (offlineAudioOpen = false)}
-  />
-  <MemorisationDialog
-    open={memorisationOpen}
-    {surahs}
-    {coverage}
-    onClose={() => (memorisationOpen = false)}
-    onPractise={planActions.practiseSurah}
   />
   <PlanDialog
     open={planOpen}

@@ -10,7 +10,7 @@ import { runVerseCount } from "../../mushaf/model/reader-helpers"
 import type { ReaderMemorisation } from "./reader-memorisation.svelte"
 import type { ReaderPlan } from "./reader-plan.svelte"
 import type { ReaderPractice } from "./reader-practice.svelte"
-import { reviewFrom, surahReview } from "./review-schedule"
+import { reviewFrom } from "./review-schedule"
 import { dispatchSelection, SelectRun, type SelectionEngine } from "../../mushaf/model/selection.svelte"
 
 export interface PlanActionDeps {
@@ -35,11 +35,6 @@ export interface PlanActions {
   learnPortion: () => void
   /** A run marked learned from the selection dock counts for the day too. */
   noteLearned: (run: SelectionRun) => void
-  /**
-   * Revise one surah's learned runs, from the first one due, with the recitation
-   * beside the reader's own voice; a surah with none says how to mark one.
-   */
-  practiseSurah: (surah: number) => void
   /** Revise the learned runs from the reader's selection onward. */
   practiseSelection: () => void
   /** Learn the range just recited in a learning sitting, and count it. */
@@ -66,31 +61,6 @@ export function createPlanActions(deps: PlanActionDeps): PlanActions {
   function noteLearned(run: SelectionRun): void {
     const error = deps.plan.noteLearned(runVerseCount(deps.surahs(), run))
     if (error) deps.onError(error)
-  }
-
-  /**
-   * Revise a surah from its first due range. A surah with nothing learned is
-   * not an error: the plan moves to it, its next new portion is shown, and that
-   * portion is selected, so the Learned action is already waiting on the page.
-   */
-  function practiseSurah(surah: number): void {
-    const marks = surahReview(deps.memorisation.marks, surah, deps.plan.today)
-    deps.closePlan()
-    if (marks.length > 0) {
-      deps.practice.start(marks, deps.plan.settings.repeats)
-      return
-    }
-    const chosen = deps.plan.setSurah(surah)
-    if (chosen) deps.onError(chosen)
-    const portion = deps.dailyPlan().portion
-    if (portion === null) {
-      const first = deps.ayahs().find((ayah) => ayah.surah === surah)
-      if (first) deps.showPage(first.page)
-      return
-    }
-    const page = firstPageOf(deps.ayahs(), portion)
-    if (page !== null) deps.showPage(page)
-    dispatchSelection(deps.selection, new SelectRun(portion), deps.context)
   }
 
   function practiseSelection(): void {
@@ -151,7 +121,6 @@ export function createPlanActions(deps: PlanActionDeps): PlanActions {
 
     learnPortion,
     noteLearned,
-    practiseSurah,
     practiseSelection,
     learnRun,
     chooseSurah,

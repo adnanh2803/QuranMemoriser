@@ -27,7 +27,6 @@ interface Props {
   onOpenMenu: () => void
   onCloseMenu: () => void
   onOpenOfflineAudio: () => void
-  onOpenMemorisation: () => void
   onOpenPlan: () => void
   planSummary: string
   memorisationVisible: boolean
@@ -48,7 +47,6 @@ let {
   onOpenMenu,
   onCloseMenu,
   onOpenOfflineAudio,
-  onOpenMemorisation,
   onOpenPlan,
   planSummary,
   memorisationVisible,
@@ -147,7 +145,6 @@ let {
     onClose={onCloseMenu}
     onOpen={onOpenMenu}
     onOpenOfflineAudio={onOpenOfflineAudio}
-    onOpenMemorisation={onOpenMemorisation}
     onOpenPlan={onOpenPlan}
     {planSummary}
     {memorisationVisible}

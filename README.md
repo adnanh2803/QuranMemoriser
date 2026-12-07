@@ -15,12 +15,15 @@ target. The review bar floats over the page: drag it by its grip to a freer spot
 fold it into a small pill, and it stays that way for the next sitting. Each range is
 brought to the top of the sheet first, so the bar never sits over the words.
 Recordings stay on this device and are only ever kept on your own account.
-Tapping a surah in the progress panel revises it from its first due range, and
-**Practise** in the selection dock revises from wherever you selected, so a range
-is chosen on the page before the sitting starts. Entries are local, with a streak
-and a day log. A selection can be read on its own: **Blur rest** in the
-selection dock blurs every other word of the page and shows the selection in the
-page's own ink, kept on the device between selections.
+**Hifz**, in the reader menu and in the navigation sheet, is the one place the plan
+opens: the surah being memorised, its next new ayat, the ranges due today, and the
+sitting's settings. **Practise** in the selection dock revises from wherever you
+selected, so a range is chosen on the page before the sitting starts. Entries are
+local, with a streak and a day log. Learned words are reported as a percentage on
+every surah, page, juz and hizb row of the navigation sheet. A selection can be
+read on its own: **Blur rest** in the selection dock blurs every other word of the
+page and shows the selection in the page's own ink, kept on the device between
+selections.
 
 Progress can cross devices: connect your own Supabase project, sign in with a
 magic link or Google, and bookmarks, learned ranges with their review dates, the
