@@ -38,7 +38,8 @@ export function dueMarks(
 
 /**
  * The learned runs of one surah, walked in printed order from the first one due:
- * revising a surah should not open on a range that is not waiting yet.
+ * revising a surah should not open on a range that is not waiting yet. A surah
+ * with nothing due has nothing to revise, so the plan moves on to its next portion.
  */
 export function surahReview(
   marks: readonly MemorisationMark[],
@@ -49,7 +50,7 @@ export function surahReview(
     .filter((mark) => mark.start.surah === surah)
     .sort((a, b) => compareWordRefs(a.start, b.start))
   const firstDue = inSurah.findIndex((mark) => isDue(mark, today))
-  return inSurah.slice(firstDue < 0 ? 0 : firstDue)
+  return firstDue < 0 ? [] : inSurah.slice(firstDue)
 }
 
 /**

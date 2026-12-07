@@ -74,6 +74,11 @@ describe("surahReview", () => {
     expect(surahReview(marks, 1, TODAY).map((item) => item.start.ayah)).toEqual([2, 3])
   })
 
+  it("offers nothing when no learned run of the surah is due yet", () => {
+    const marks = [mark(1, "solid", "2026-12-20"), mark(2, "solid", "2026-12-20")]
+    expect(surahReview(marks, 1, TODAY)).toEqual([])
+  })
+
   it("leaves other surahs and unlearned ones out", () => {
     const other: MemorisationMark = {
       start: { surah: 2, ayah: 1, word: 1 },
