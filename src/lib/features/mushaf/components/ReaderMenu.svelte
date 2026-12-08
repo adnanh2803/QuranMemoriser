@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { SyncEngine } from "../../sync/model/sync.svelte"
 import SyncPanel from "../../sync/components/SyncPanel.svelte"
+import AppMark from "./AppMark.svelte"
 
 interface Props {
   open: boolean
@@ -41,11 +42,7 @@ let syncOpen = $state(false)
   {#if open}
     <div class="relative flex min-h-full flex-col gap-y-4 bg-page px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
       <div class="flex w-full min-w-0 items-center gap-3">
-        <img
-          src="{import.meta.env.BASE_URL}icons/icon.svg?v=2"
-          alt=""
-          class="h-11 w-11 rounded-xl shadow-sm"
-        />
+        <AppMark class="h-11 w-11 shrink-0 shadow-sm" />
         <div class="min-w-0 flex-1">
           <div class="text-[1.05rem] font-semibold tracking-tight text-ink">Qur’an Memoriser</div>
         </div>
