@@ -14,9 +14,9 @@
     <path d="M136 226h88M136 262h88M136 298h64"/>
     <path d="M288 226h88M288 262h88M312 298h64"/>
   </g>
-  <!-- The memory seal on the spine: a gold disc with a brain. -->
-  <circle cx="256" cy="344" r="46" fill="#E0C35A"/>
-  <g fill="none" stroke="#0A5C42" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+  <!-- The memory seal on the spine: a larger gold disc with a brain. -->
+  <circle cx="256" cy="344" r="56" fill="#E0C35A"/>
+  <g transform="translate(256 344) scale(1.3) translate(-256 -344)" fill="none" stroke="#0A5C42" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
     <path d="M250 312c-12 0-20 9-20 20 0 4 1 7 3 9-4 3-6 7-6 12 0 8 6 14 14 14 1 0 2 0 3-1v-54z"/>
     <path d="M262 312c12 0 20 9 20 20 0 4-1 7-3 9 4 3 6 7 6 12 0 8-6 14-14 14-1 0-2 0-3-1v-54z"/>
   </g>
