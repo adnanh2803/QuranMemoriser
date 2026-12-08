@@ -13,8 +13,8 @@ import {
 import type { ReaderMemorisation } from "../../memorisation/model/reader-memorisation.svelte"
 import type { BookmarkRepository, WordRangeBookmark } from "../data/bookmark-repository"
 import type { CommandContext, MushafRepository } from "../data/mushaf-repository"
-import { SelectionDock } from "../model/selection-dock.svelte"
 import type { SelectionEngine, SelectionRun } from "../model/selection.svelte"
+import { SelectionDock } from "../model/selection-dock.svelte"
 import SelectionActionIcon from "./SelectionActionIcon.svelte"
 
 interface Props {

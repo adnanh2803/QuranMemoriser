@@ -92,7 +92,11 @@ export function createReaderWiring(deps: ReaderWiringDeps): ReaderWiring {
       onError: deps.onError,
     }),
   })
-  const voice = new PracticeVoice(() => practice, () => deps.player, deps.sync.takes)
+  const voice = new PracticeVoice(
+    () => practice,
+    () => deps.player,
+    deps.sync.takes,
+  )
 
   const day: DailyPlan = $derived.by(() =>
     buildDailyPlan({
