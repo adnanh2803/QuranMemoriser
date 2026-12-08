@@ -19,10 +19,10 @@ import { LADDER_DAYS } from "./ladder"
 import {
   ordinalOf,
   verseCovered,
-  wordGrid,
-  wordUnion,
   type WordGrid,
   type WordInterval,
+  wordGrid,
+  wordUnion,
 } from "./memorisation-coverage"
 import { daysBetween } from "./plan-dates"
 import { dueSorted } from "./review-schedule"
@@ -100,7 +100,8 @@ export function buildDailyPlan(input: PlanInput): DailyPlan {
   const sabqiDue: MemorisationMark[] = []
   const manzilDue: MemorisationMark[] = []
   for (const mark of due) {
-    const age = mark.learnedOn === null ? Number.POSITIVE_INFINITY : daysBetween(mark.learnedOn, input.today)
+    const age =
+      mark.learnedOn === null ? Number.POSITIVE_INFINITY : daysBetween(mark.learnedOn, input.today)
     if (age <= SABQI_DAYS) sabqiDue.push(mark)
     else manzilDue.push(mark)
   }

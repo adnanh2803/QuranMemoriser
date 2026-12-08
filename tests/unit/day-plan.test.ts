@@ -129,11 +129,7 @@ describe("buildDailyPlan", () => {
 
   it("takes what fits the page budget and says what waits", () => {
     // Two two-page runs and a budget of two pages: one fits, two wait.
-    const marks = [
-      mark(1, 4, "2026-11-20"),
-      mark(1, 4, "2026-11-21"),
-      mark(1, 4, "2026-11-22"),
-    ]
+    const marks = [mark(1, 4, "2026-11-20"), mark(1, 4, "2026-11-21"), mark(1, 4, "2026-11-22")]
     const result = plan(marks)
     expect(result.sabqi).toHaveLength(1)
     expect(result.waiting).toBe(2)

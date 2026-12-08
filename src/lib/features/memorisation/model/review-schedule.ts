@@ -22,10 +22,7 @@ export function isDue(mark: MemorisationMark, today: string): boolean {
  * worst first, then the longest waiting. The day plan splits this list into its
  * portions and caps it by pages; nothing here knows about a budget.
  */
-export function dueSorted(
-  marks: readonly MemorisationMark[],
-  today: string,
-): MemorisationMark[] {
+export function dueSorted(marks: readonly MemorisationMark[], today: string): MemorisationMark[] {
   return marks
     .filter((mark) => isDue(mark, today))
     .sort((a, b) => {
