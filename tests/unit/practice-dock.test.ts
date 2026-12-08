@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest"
-import {
-  clampToPage,
-  DOCK_MARGIN,
-  PracticeDock,
-} from "../../src/lib/features/memorisation/model/practice-dock.svelte"
+import { PracticeDock } from "../../src/lib/features/memorisation/model/practice-dock.svelte"
+import { clampToPage, DOCK_MARGIN } from "../../src/lib/features/mushaf/model/dock-position"
 
 /** A phone page with the bar drawn a little inside it. */
 const PAGE = { width: 390, height: 700, dockWidth: 200, dockHeight: 200 }

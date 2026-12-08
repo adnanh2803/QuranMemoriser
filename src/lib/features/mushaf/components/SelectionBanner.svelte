@@ -1,6 +1,7 @@
 <!--
   The selection banner: a movable overlay for the current selection and its actions.
-  It only exists while ayahs are selected.
+  It only exists while ayahs are selected. Where it floats and how it is dragged
+  belong to ../model/selection-dock; this shell draws it and runs its actions.
 -->
 <script lang="ts">
 import { parseVerseKey, type VerseKey } from "../../../domain/schemas"
@@ -12,6 +13,7 @@ import {
 import type { ReaderMemorisation } from "../../memorisation/model/reader-memorisation.svelte"
 import type { BookmarkRepository, WordRangeBookmark } from "../data/bookmark-repository"
 import type { CommandContext, MushafRepository } from "../data/mushaf-repository"
+import { SelectionDock } from "../model/selection-dock.svelte"
 import type { SelectionEngine, SelectionRun } from "../model/selection.svelte"
 import SelectionActionIcon from "./SelectionActionIcon.svelte"
 
@@ -52,14 +54,11 @@ let copied = $state<string | null>(null)
 let toastTimer: ReturnType<typeof setTimeout> | null = null
 let moreOpen = $state(false)
 let dockElement = $state<HTMLElement | null>(null)
-let dockPosition = $state<{ left: number; top: number } | null>(null)
-let dragOrigin: {
-  pointerId: number
-  pointerX: number
-  pointerY: number
-  left: number
-  top: number
-} | null = null
+/** Where the dock sits on the page, dragged by its grip or nudged by the keys. */
+const dock = new SelectionDock({
+  rect: () => dockElement?.getBoundingClientRect() ?? null,
+  page: () => ({ width: window.innerWidth, height: window.innerHeight }),
+})
 
 const count = $derived(selection.size)
 const pending = $derived(selection.pending)
@@ -193,84 +192,12 @@ function toggleLearned(): void {
   flash(`Marked ${amount} as learned`)
 }
 
-function clampPosition(left: number, top: number): { left: number; top: number } | null {
-  if (!dockElement) return null
-  const { width, height } = dockElement.getBoundingClientRect()
-  const margin = 8
-  return {
-    left: Math.min(Math.max(left, margin), Math.max(margin, window.innerWidth - width - margin)),
-    top: Math.min(Math.max(top, margin), Math.max(margin, window.innerHeight - height - margin)),
-  }
-}
-
-function constrainDock(): void {
-  if (!dockPosition) return
-  const next = clampPosition(dockPosition.left, dockPosition.top)
-  if (next && (next.left !== dockPosition.left || next.top !== dockPosition.top)) {
-    dockPosition = next
-  }
-}
-
-function startDrag(event: PointerEvent): void {
-  if (event.pointerType === "mouse" && event.button !== 0) return
-  const rect = dockElement?.getBoundingClientRect()
-  const handle = event.currentTarget
-  if (!rect || !(handle instanceof HTMLElement)) return
-  event.preventDefault()
-  dragOrigin = {
-    pointerId: event.pointerId,
-    pointerX: event.clientX,
-    pointerY: event.clientY,
-    left: rect.left,
-    top: rect.top,
-  }
-  handle.setPointerCapture(event.pointerId)
-}
-
-function moveDrag(event: PointerEvent): void {
-  if (!dragOrigin || dragOrigin.pointerId !== event.pointerId) return
-  const next = clampPosition(
-    dragOrigin.left + event.clientX - dragOrigin.pointerX,
-    dragOrigin.top + event.clientY - dragOrigin.pointerY,
-  )
-  if (next) dockPosition = next
-}
-
-function finishDrag(event: PointerEvent): void {
-  if (!dragOrigin || dragOrigin.pointerId !== event.pointerId) return
-  dragOrigin = null
-  const handle = event.currentTarget
-  if (handle instanceof HTMLElement && handle.hasPointerCapture(event.pointerId)) {
-    handle.releasePointerCapture(event.pointerId)
-  }
-}
-
-function nudgeDock(event: KeyboardEvent): void {
-  let horizontal = 0
-  let vertical = 0
-  if (event.key === "ArrowLeft") horizontal = -1
-  else if (event.key === "ArrowRight") horizontal = 1
-  else if (event.key === "ArrowUp") vertical = -1
-  else if (event.key === "ArrowDown") vertical = 1
-  else return
-
-  event.preventDefault()
-  event.stopPropagation()
-  const rect = dockElement?.getBoundingClientRect()
-  if (!rect) return
-  const left = dockPosition?.left ?? rect.left
-  const top = dockPosition?.top ?? rect.top
-  const step = event.shiftKey ? 48 : 16
-  const next = clampPosition(left + horizontal * step, top + vertical * step)
-  if (next) dockPosition = next
-}
-
 $effect(() => {
   const element = dockElement
   if (!element) return
-  const observer = new ResizeObserver(constrainDock)
+  const observer = new ResizeObserver(() => dock.constrain())
   observer.observe(element)
-  const frame = requestAnimationFrame(constrainDock)
+  const frame = requestAnimationFrame(() => dock.constrain())
   return () => {
     cancelAnimationFrame(frame)
     observer.disconnect()
@@ -278,17 +205,17 @@ $effect(() => {
 })
 </script>
 
-<svelte:window onresize={constrainDock} />
+<svelte:window onresize={() => dock.constrain()} />
 
 {#if !player.active && (count > 0 || pending)}
   <div
     bind:this={dockElement}
     data-selection-dock
     class="fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-20 flex w-[calc(100%-1rem)] max-w-2xl flex-col gap-1.5 rounded-2xl border border-hairline/60 bg-surface-raised/95 px-2.5 py-2 shadow-lg backdrop-blur-md sm:px-3"
-    style:left={dockPosition ? `${dockPosition.left}px` : "50%"}
-    style:top={dockPosition ? `${dockPosition.top}px` : undefined}
-    style:bottom={dockPosition ? "auto" : undefined}
-    style:transform={dockPosition ? "none" : "translateX(-50%)"}
+    style:left={dock.position ? `${dock.position.left}px` : "50%"}
+    style:top={dock.position ? `${dock.position.top}px` : undefined}
+    style:bottom={dock.position ? "auto" : undefined}
+    style:transform={dock.position ? "none" : "translateX(-50%)"}
     role="status"
   >
     <div class="flex min-w-0 items-center gap-1.5">
@@ -298,12 +225,12 @@ $effect(() => {
         aria-label="Move selection dock: drag it, or use the arrow keys, with Shift for larger moves"
         title="Drag to move; use arrow keys to nudge"
         aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
-        onpointerdown={startDrag}
-        onpointermove={moveDrag}
-        onpointerup={finishDrag}
-        onpointercancel={finishDrag}
-        onlostpointercapture={finishDrag}
-        onkeydown={nudgeDock}
+        onpointerdown={dock.startDrag}
+        onpointermove={dock.moveDrag}
+        onpointerup={dock.finishDrag}
+        onpointercancel={dock.finishDrag}
+        onlostpointercapture={dock.finishDrag}
+        onkeydown={dock.nudge}
       >
         <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor" aria-hidden="true">
           <circle cx="5" cy="3" r="1"></circle>
