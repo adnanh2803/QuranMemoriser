@@ -181,8 +181,8 @@ describe("ReaderMemorisation", () => {
   })
 
   it("starts hidden when the saved preference says so", () => {
-    const storage = createStorage({ "qm.showMemorisation": "false" })
-    const memorisation = new ReaderMemorisation(new MemorisationRepository(storage), CLOCK)
+    localStorage.setItem("qm.showMemorisation", "false")
+    const memorisation = model()
     memorisation.add(RUN)
     expect(memorisation.visibleMarks).toEqual([])
   })

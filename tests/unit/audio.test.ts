@@ -42,7 +42,18 @@ const context: CommandContext = {
     for (let s = 1; s < surah; s++) base += VERSE_COUNTS[s - 1] ?? 0
     return base + ayah
   },
-  keysBetween: () => [],
+  keysBetween(fromIndex: number, toIndex: number): string[] {
+    const keys: string[] = []
+    let base = 0
+    for (let surah = 1; surah <= VERSE_COUNTS.length; surah++) {
+      const count = VERSE_COUNTS[surah - 1] ?? 0
+      const first = Math.max(base + 1, fromIndex)
+      const last = Math.min(base + count, toIndex)
+      for (let ayah = first; ayah <= last; ayah++) keys.push(`${surah}:${ayah - base}`)
+      base += count
+    }
+    return keys
+  },
   wordIndex: (_word: WordIdentity) => undefined,
   verseWordCount: () => undefined,
 }

@@ -6,12 +6,12 @@ import {
 } from "../../src/lib/features/memorisation/model/practice-dock.svelte"
 
 /** A phone page with the bar drawn a little inside it. */
-const PAGE = { width: 390, height: 700, dockWidth: 374, dockHeight: 200 }
+const PAGE = { width: 390, height: 700, dockWidth: 200, dockHeight: 200 }
 
 describe("clampToPage", () => {
   it("keeps the bar on the page, a margin in from every edge", () => {
     expect(clampToPage(-40, -10, PAGE)).toEqual({ left: DOCK_MARGIN, top: DOCK_MARGIN })
-    expect(clampToPage(999, 999, PAGE)).toEqual({ left: 8, top: 492 })
+    expect(clampToPage(999, 999, PAGE)).toEqual({ left: 182, top: 492 })
   })
 
   it("rounds the place a drag leaves", () => {
@@ -42,7 +42,7 @@ describe("PracticeDock", () => {
   it("keeps a dragged bar on the page", () => {
     const dock = new PracticeDock()
     dock.place(380, -30, PAGE)
-    expect(dock.position).toEqual({ left: 8, top: DOCK_MARGIN })
+    expect(dock.position).toEqual({ left: 182, top: DOCK_MARGIN })
   })
 
   it("folds away until it is unfolded again", () => {

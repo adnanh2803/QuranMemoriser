@@ -13,7 +13,6 @@ import {
   parseVerseKey,
   selectionRunSchema,
   type VerseKey,
-  verseKeySchema,
 } from "../../../domain/schemas"
 import {
   type WordRangeBookmark,
@@ -129,7 +128,7 @@ export function applyRemote(state: LocalProgress, rows: readonly RemoteItem[]): 
   for (const row of rows) {
     if (row.kind === "bookmark") {
       if (row.deleted) bookmarks.delete(row.key)
-      else if (verseKeySchema.safeParse(row.key).success) bookmarks.set(row.key, row.key)
+      else if (parseVerseKey(row.key) !== null) bookmarks.set(row.key, row.key)
     } else if (row.kind === "word-bookmark") {
       if (row.deleted) wordRanges.delete(row.key)
       else {

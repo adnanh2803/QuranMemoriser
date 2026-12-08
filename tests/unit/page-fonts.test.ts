@@ -3,6 +3,8 @@ import { PageFontRegistry } from "../../src/lib/features/mushaf/data/page-fonts"
 
 const attempts = new Map<string, number>()
 const added = new Set<unknown>()
+/** Loads still to fail, so a test can ask for a transient offline error. */
+let failures = 0
 
 class FakeFontFace {
   readonly family: string
@@ -18,7 +20,8 @@ class FakeFontFace {
     this.status = "loading"
     const count = (attempts.get(this.family) ?? 0) + 1
     attempts.set(this.family, count)
-    if (count === 1) {
+    if (failures > 0) {
+      failures -= 1
       this.status = "unloaded"
       throw new Error("offline")
     }
@@ -34,6 +37,7 @@ const originalFetch = Object.getOwnPropertyDescriptor(globalThis, "fetch")
 beforeEach(() => {
   attempts.clear()
   added.clear()
+  failures = 0
   Object.defineProperty(globalThis, "FontFace", {
     configurable: true,
     writable: true,
@@ -73,6 +77,7 @@ afterEach(() => {
 describe("PageFontRegistry", () => {
   it("retries a font after a transient load failure", async () => {
     const registry = new PageFontRegistry()
+    failures = 1
 
     await expect(registry.ensure(7)).rejects.toThrow("offline")
     expect(registry.isReady(7)).toBe(false)

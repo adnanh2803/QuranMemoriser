@@ -96,10 +96,10 @@ describe("surahReview", () => {
 })
 
 describe("reviewFrom", () => {
-  it("keeps the runs at or after the selection", () => {
+  it("keeps only the learned run the selection falls in", () => {
     const marks = [mark(1, "good", null), mark(2, "good", null), mark(3, "good", null)]
     const from = { start: { surah: 1, ayah: 2, word: 1 }, end: { surah: 1, ayah: 2, word: 2 } }
-    expect(reviewFrom(marks, from).map((item) => item.start.ayah)).toEqual([2, 3])
+    expect(reviewFrom(marks, from).map((item) => item.start.ayah)).toEqual([2])
   })
 
   it("keeps a run the selection only points into", () => {
