@@ -20,7 +20,7 @@ import PracticeBar from "../../memorisation/components/PracticeBar.svelte"
 import type { MemorisationRepository } from "../../memorisation/data/memorisation-repository"
 import type { PlanRepository } from "../../memorisation/data/plan-repository"
 import { createPlanActions } from "../../memorisation/model/plan-actions"
-import { buildDailyPlan, EMPTY_PLAN, firstPageOf } from "../../memorisation/model/plan-portion"
+import { buildDailyPlan, firstPageOf } from "../../memorisation/model/day-plan"
 import { createPracticeHooks, listenTo } from "../../memorisation/model/practice-audio"
 import { PracticeVoice } from "../../memorisation/model/practice-voice"
 import { ReaderMemorisation } from "../../memorisation/model/reader-memorisation.svelte"
@@ -125,7 +125,12 @@ const playingKey = $derived(follow.enabled && player.active ? (player.current?.k
 // svelte-ignore state_referenced_locally - repository instance is stable for component lifetime
 const readerBookmarks = new ReaderBookmarks(bookmarks)
 // svelte-ignore state_referenced_locally - repository instance is stable for component lifetime
-const memorisation = new ReaderMemorisation(memorisationRepository)
+const memorisation = new ReaderMemorisation(
+  memorisationRepository,
+  () => new Date(),
+  // Nothing rests longer than one whole revision cycle of the day's plan.
+  () => dailyPlan.pages.cycle,
+)
 // svelte-ignore state_referenced_locally - repository instance is stable for component lifetime
 const plan = new ReaderPlan(planRepository)
 const practice = new ReaderPractice({
@@ -153,19 +158,18 @@ const ayahs = $derived(data.ayahs)
 const ledger = $derived(data.ledger)
 /** Learned coverage, or null until the word index has loaded. */
 const coverage = $derived(memorisation.report(data.surahs, data.ayahs, data.ledger))
-/** The day's plan, or the empty plan until the word index has loaded. */
-const dailyPlan = $derived.by(() => {
-  const words = memorisation.wordsPerVerse(data.surahs, data.ledger)
-  if (words === null || data.surahs.length === 0) return EMPTY_PLAN
-  return buildDailyPlan({
+/** The day's plan, built from the stores and the verse index on every change. */
+const dailyPlan = $derived.by(() =>
+  buildDailyPlan({
     surahs: data.surahs,
-    wordsPerVerse: words,
+    wordsPerVerse: memorisation.wordsPerVerse(data.surahs, data.ledger) ?? [],
+    ayahs: data.ayahs,
     marks: memorisation.marks,
     settings: plan.settings,
     log: plan.log,
     today: plan.today,
-  })
-})
+  }),
+)
 const practiceLabel = $derived(practice.current ? runVersesLabel(surahs, practice.current) : "")
 /** The run the sheet hides while it is recorded; null in every other step. */
 const veiledRun = $derived(practice.stage === "record" ? practice.current : null)
@@ -479,5 +483,7 @@ function changeTheme(): void {
     onChooseSurah={planActions.chooseSurah}
     onSetDailyAyat={planActions.setDailyAyat}
     onSetRepeats={planActions.setRepeats}
+    onSetSabqiPages={planActions.setSabqiPages}
+    onSetManzilPages={planActions.setManzilPages}
   />
 </div>

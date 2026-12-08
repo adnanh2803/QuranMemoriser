@@ -51,4 +51,9 @@ describe("dueOnAfter", () => {
     expect(dueOnAfter("2026-12-05", 3)).toBe("2026-12-12")
     expect(dueOnAfter("2026-12-28", 2)).toBe("2027-01-01")
   })
+
+  it("never puts the next check past one whole cycle", () => {
+    expect(dueOnAfter("2026-12-05", 5, 20)).toBe("2026-12-25")
+    expect(dueOnAfter("2026-12-05", 0, 20)).toBe("2026-12-06")
+  })
 })

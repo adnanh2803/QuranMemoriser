@@ -18,13 +18,13 @@ export function isDue(mark: MemorisationMark, today: string): boolean {
 }
 
 /**
- * The runs to review today: the ones graded worst first, then the longest
- * waiting, cut to the day's review allowance.
+ * Every run waiting today, in the order a sitting takes them: the ones graded
+ * worst first, then the longest waiting. The day plan splits this list into its
+ * portions and caps it by pages; nothing here knows about a budget.
  */
-export function dueMarks(
+export function dueSorted(
   marks: readonly MemorisationMark[],
   today: string,
-  cap: number,
 ): MemorisationMark[] {
   return marks
     .filter((mark) => isDue(mark, today))
@@ -33,7 +33,15 @@ export function dueMarks(
       if (byGrade !== 0) return byGrade
       return (a.dueOn ?? "").localeCompare(b.dueOn ?? "")
     })
-    .slice(0, Math.max(0, cap))
+}
+
+/** The runs to review today, cut to a count rather than to a page budget. */
+export function dueMarks(
+  marks: readonly MemorisationMark[],
+  today: string,
+  cap: number,
+): MemorisationMark[] {
+  return dueSorted(marks, today).slice(0, Math.max(0, cap))
 }
 
 /**

@@ -13,7 +13,8 @@ export class ReaderPlan {
     surah: DEFAULT_PLAN.surah,
     dailyAyat: DEFAULT_PLAN.dailyAyat,
     repeats: DEFAULT_PLAN.repeats,
-    reviewCap: DEFAULT_PLAN.reviewCap,
+    sabqiPages: DEFAULT_PLAN.sabqiPages,
+    manzilPages: DEFAULT_PLAN.manzilPages,
   })
   log = $state<PlanDay[]>([])
   /** When the plan last changed here; the sync layer keeps the newer one. */
@@ -82,6 +83,18 @@ export class ReaderPlan {
     return this.commit({ ...this.file(), repeats: value })
   }
 
+  /** How many printed pages of recent review the day may take. */
+  setSabqiPages(pages: number): string | null {
+    const value = Math.min(60, Math.max(1, Math.trunc(pages)))
+    return this.commit({ ...this.file(), sabqiPages: value })
+  }
+
+  /** How many printed pages of older review the day may take. */
+  setManzilPages(pages: number): string | null {
+    const value = Math.min(100, Math.max(1, Math.trunc(pages)))
+    return this.commit({ ...this.file(), manzilPages: value })
+  }
+
   /** Count ayat learned into the log and persist it. */
   noteLearned(verses: number): string | null {
     if (verses <= 0) return null
@@ -124,7 +137,8 @@ export class ReaderPlan {
       surah: file.surah,
       dailyAyat: file.dailyAyat,
       repeats: file.repeats,
-      reviewCap: file.reviewCap,
+      sabqiPages: file.sabqiPages,
+      manzilPages: file.manzilPages,
     }
     this.log = file.log
     this.touchedAt = file.updatedAt

@@ -169,7 +169,8 @@ export function planRow(plan: PlanFile): { settings: unknown; log: PlanDay[] } {
       surah: plan.surah,
       dailyAyat: plan.dailyAyat,
       repeats: plan.repeats,
-      reviewCap: plan.reviewCap,
+      sabqiPages: plan.sabqiPages,
+      manzilPages: plan.manzilPages,
     },
     log: plan.log,
   }

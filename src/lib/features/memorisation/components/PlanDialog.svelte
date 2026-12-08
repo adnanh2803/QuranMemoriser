@@ -1,6 +1,7 @@
 <!--
   Today's plan: the surah being memorised and its next new ayat, the learned
-  ranges that want review, the streak, and what the last two weeks looked like.
+  ranges that want review today split into the recent and the older ones, the
+  streak, and what the last two weeks looked like.
 
   The panel only shows what the stores and the word index already say; every
   action is a callback to the reader.
@@ -8,17 +9,10 @@
 <script lang="ts">
 import type { SurahSummary } from "../../../domain/schemas"
 import { runVersesLabel } from "../../mushaf/model/reader-helpers"
-import type { MarkGrade } from "../data/memorisation-repository"
 import type { PlanDay, PlanSettings } from "../data/plan-repository"
-import { daysBetween, shiftDay } from "../model/plan-dates"
-import type { DailyPlan } from "../model/plan-portion"
-
-/** A grade as the list reads it. */
-const GRADE_LABEL: Record<MarkGrade, string> = {
-  "needs-work": "needs work",
-  good: "good",
-  solid: "solid",
-}
+import type { DailyPlan } from "../model/day-plan"
+import { shiftDay } from "../model/plan-dates"
+import PlanReview from "./PlanReview.svelte"
 
 interface Props {
   open: boolean
@@ -37,6 +31,8 @@ interface Props {
   onChooseSurah: (surah: number) => void
   onSetDailyAyat: (ayat: number) => void
   onSetRepeats: (repeats: number) => void
+  onSetSabqiPages: (pages: number) => void
+  onSetManzilPages: (pages: number) => void
 }
 
 let {
@@ -54,10 +50,13 @@ let {
   onChooseSurah,
   onSetDailyAyat,
   onSetRepeats,
+  onSetSabqiPages,
+  onSetManzilPages,
 }: Props = $props()
 
 const surah = $derived(settings.surah === null ? null : (surahs[settings.surah - 1] ?? null))
-const portionLabel = $derived(plan.portion ? runVersesLabel(surahs, plan.portion) : "")
+const portionLabel = $derived(plan.sabaq ? runVersesLabel(surahs, plan.sabaq) : "")
+const dueCount = $derived(plan.sabqi.length + plan.manzil.length)
 const activeDays = $derived(
   new Set(recentDays.filter((day) => day.learned + day.reviewed > 0).map((day) => day.date)),
 )
@@ -69,13 +68,10 @@ const progress = $derived(
   plan.surahVerseCount > 0 ? Math.round((plan.surahLearned / plan.surahVerseCount) * 100) : 0,
 )
 
-/** "today", "yesterday", "3 days ago" for the last check of a range. */
-function lastSeen(checkedOn: string | null): string {
-  if (checkedOn === null) return "not checked yet"
-  const days = daysBetween(checkedOn, today)
-  if (days <= 0) return "checked today"
-  return days === 1 ? "checked yesterday" : `checked ${days} days ago`
-}
+/** The days the whole memorised set takes at this budget, said back plainly. */
+const cycleLine = $derived(
+  `Every page you know comes back within ${plan.pages.cycle} ${plan.pages.cycle === 1 ? "day" : "days"}.`,
+)
 
 function onKeydown(event: KeyboardEvent): void {
   if (!open) return
@@ -155,7 +151,7 @@ function onKeydown(event: KeyboardEvent): void {
               <span class="block h-full rounded-full bg-accent" style={`width: ${progress}%`}></span>
             </span>
 
-            {#if plan.portion}
+            {#if plan.sabaq}
               <div class="mt-3 flex flex-wrap items-center gap-2">
                 <span class="min-w-0 flex-1 truncate text-sm text-ink-muted" data-portion-label>
                   {portionLabel}
@@ -199,40 +195,51 @@ function onKeydown(event: KeyboardEvent): void {
           {/if}
         </section>
 
-        <section class="mt-3 rounded-xl border border-hairline bg-bg px-4 py-3" aria-label="Due for review">
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-[10px] font-semibold tracking-[0.14em] text-ink-muted uppercase">
-              Due for review
-            </p>
-            {#if plan.due.length > 0}
-              <button
-                type="button"
-                class="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                onclick={onStartReview}
-                aria-label="Start review"
-              >
-                Start review ({plan.due.length})
-              </button>
-            {/if}
-          </div>
-          {#if plan.due.length === 0}
-            <p class="mt-2 text-xs leading-relaxed text-ink-muted">
-              Nothing due today. Learned ranges come back the day after they are learned, then
-              later as each check is graded well.
-            </p>
-          {:else}
-            <ul class="mt-1">
-              {#each plan.due as mark (mark.start.surah + ":" + mark.start.ayah + "-" + mark.end.ayah)}
-                <li class="flex items-baseline justify-between gap-2 border-b border-hairline/70 py-1.5 last:border-0">
-                  <span class="min-w-0 truncate text-sm">{runVersesLabel(surahs, mark)}</span>
-                  <span class="shrink-0 text-[11px] text-ink-muted">
-                    {GRADE_LABEL[mark.grade]} · {lastSeen(mark.checkedOn)}
-                  </span>
-                </li>
-              {/each}
-            </ul>
+        <div class="mt-3 flex items-center justify-between gap-2" aria-label="Due for review">
+          <p class="text-[10px] font-semibold tracking-[0.14em] text-ink-muted uppercase">
+            Due for review
+          </p>
+          {#if dueCount > 0}
+            <button
+              type="button"
+              class="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              onclick={onStartReview}
+              aria-label="Start review"
+            >
+              Start review ({dueCount})
+            </button>
           {/if}
-        </section>
+        </div>
+
+        <PlanReview
+          title="Recent review"
+          pages={plan.pages.sabqi}
+          marks={plan.sabqi}
+          {surahs}
+          {today}
+          empty="Nothing recent is due today."
+        />
+        <PlanReview
+          title="Older review"
+          pages={plan.pages.manzil}
+          marks={plan.manzil}
+          {surahs}
+          {today}
+          empty="Nothing older is due today."
+        />
+
+        {#if plan.waiting > 0}
+          <p class="mt-2 text-xs leading-relaxed text-ink-muted" data-waiting>
+            {plan.waiting} more {plan.waiting === 1 ? "range waits" : "ranges wait"} for tomorrow, so
+            the day stays within its page budget.
+          </p>
+        {:else if dueCount === 0}
+          <p class="mt-2 text-xs leading-relaxed text-ink-muted">
+            Nothing due today. Learned ranges come back the day after they are learned, then later as
+            each check is graded well.
+          </p>
+        {/if}
+        <p class="mt-2 text-[11px] leading-relaxed text-ink-muted">{cycleLine}</p>
 
         <section class="mt-3 rounded-xl border border-hairline bg-bg px-4 py-3" aria-label="Plan settings">
           <p class="text-[10px] font-semibold tracking-[0.14em] text-ink-muted uppercase">Daily target</p>
@@ -260,6 +267,32 @@ function onKeydown(event: KeyboardEvent): void {
               >
                 {#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as count (count)}
                   <option value={count}>{count}</option>
+                {/each}
+              </select>
+            </label>
+            <label class="flex items-center gap-2 text-sm">
+              <span class="text-ink-muted">Recent pages</span>
+              <select
+                class="rounded-lg border border-hairline bg-surface px-2 py-1 text-sm tabular-nums"
+                aria-label="Recent pages a day"
+                value={settings.sabqiPages}
+                onchange={(event) => onSetSabqiPages(Number(event.currentTarget.value))}
+              >
+                {#each [5, 10, 15, 20, 30, 40, 60] as pages (pages)}
+                  <option value={pages}>{pages}</option>
+                {/each}
+              </select>
+            </label>
+            <label class="flex items-center gap-2 text-sm">
+              <span class="text-ink-muted">Older pages</span>
+              <select
+                class="rounded-lg border border-hairline bg-surface px-2 py-1 text-sm tabular-nums"
+                aria-label="Older pages a day"
+                value={settings.manzilPages}
+                onchange={(event) => onSetManzilPages(Number(event.currentTarget.value))}
+              >
+                {#each [5, 10, 20, 30, 40, 60, 100] as pages (pages)}
+                  <option value={pages}>{pages}</option>
                 {/each}
               </select>
             </label>

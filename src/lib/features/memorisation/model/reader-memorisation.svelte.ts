@@ -28,6 +28,8 @@ export class ReaderMemorisation {
   constructor(
     private readonly repository: MemorisationRepository,
     private readonly clock: () => Date = () => new Date(),
+    /** The days a whole revision cycle takes, so nothing waits longer. */
+    private readonly cycle: () => number = () => Number.POSITIVE_INFINITY,
   ) {}
 
   /** Today, as the store and the plan date a mark. */
@@ -76,7 +78,7 @@ export class ReaderMemorisation {
     try {
       this.marks = this.repository.add(
         mark,
-        { stage, dueOn: dueOnAfter(this.today, stage) },
+        { stage, dueOn: dueOnAfter(this.today, stage, this.cycle()) },
         this.today,
       )
       return null
@@ -109,7 +111,7 @@ export class ReaderMemorisation {
         {
           grade,
           stage,
-          dueOn: dueOnAfter(this.today, stage),
+          dueOn: dueOnAfter(this.today, stage, this.cycle()),
           lapse: grade === "needs-work",
         },
         this.today,

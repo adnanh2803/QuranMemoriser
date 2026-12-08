@@ -4,20 +4,24 @@ Offline-first Madani Mushaf reader with QCF v1 page-font rendering, verse
 selection, search, surah/juz/page navigation, a virtualized ayah list, local
 bookmarks, and a memorisation tracker that rules learned passages on the page
 and reports coverage per surah; the rules can be hidden from the reader menu.
-A daily plan proposes the next ayat of the surah you are memorising, lists the
-learned ranges due for review, and runs a review sitting on the page itself, one
+A daily plan proposes the next ayat of the surah you are memorising, and splits the
+learned ranges due today into the recent ones (sabqi, learned in the last 30 days)
+and the older ones (manzil), each within its own budget of printed pages, and runs a
+review sitting on the page itself, one
 step at a time: the range is read with the rest of the page blurred, recited
 from memory as many times as the plan asks, then recorded while it is hidden, and
 last compared beside your own recitation — blurred again — and graded "Needs work",
 "Good" or "Solid". The grade sets when it comes back, from tomorrow out to a month,
-and how many times a range is recited before recording is set with the plan's daily
+never later than one whole revision cycle at the plan's page budgets; and how many
+times a range is recited before recording is set with the plan's daily
 target. The review bar floats over the page: drag it by its grip to a freer spot, or
 fold it into a small pill, and it stays that way for the next sitting. Each range is
 brought to the top of the sheet first, so the bar never sits over the words.
 Recordings stay on this device and are only ever kept on your own account.
 **Hifz**, in the reader menu and in the navigation sheet, is the one place the plan
-opens: the surah being memorised, its next new ayat, the ranges due today, and the
-sitting's settings. **Go to it** starts a hifz sitting on that new portion, and the
+opens: the surah being memorised, its next new ayat, the ranges due today in each
+portion with what waits for tomorrow, and the sitting's settings. **Go to it** starts
+a hifz sitting on that new portion, and the
 **Hifz** button in the selection dock does the same for the selection. Both step through
 look, recite the plan's number of times, record and compare, then save the range as learned. Entries are
 local, with a streak and a day log. Learned words are reported as a percentage on

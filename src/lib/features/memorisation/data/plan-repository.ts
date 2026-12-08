@@ -2,8 +2,8 @@ import { z } from "zod"
 
 /**
  * The daily plan's own store: which surah the reader is memorising, how many
- * ayat a day they take on, how many reviews to show, and the day-by-day log
- * the streak is counted from.
+ * ayat a day they take on, how many printed pages of recent and of older review
+ * they can manage, and the day-by-day log the streak is counted from.
  *
  * The log is history, not a projection of the marks: removing a learned range
  * does not rewrite what was done on a day, so a streak cannot silently shrink.
@@ -23,8 +23,10 @@ export const planFileSchema = z.object({
   dailyAyat: z.number().int().min(1).max(20).default(3),
   /** Times a range is recited in a sitting before it is recorded. */
   repeats: z.number().int().min(1).max(10).default(3),
-  /** Learned ranges to review in a day. */
-  reviewCap: z.number().int().min(1).max(20).default(5),
+  /** Printed pages of recent review (sabqi) a day. */
+  sabqiPages: z.number().int().min(1).max(60).default(15),
+  /** Printed pages of older review (manzil) a day. */
+  manzilPages: z.number().int().min(1).max(100).default(20),
   /** When the plan last changed here, so two devices can pick the newer one. */
   updatedAt: z.number().int().min(0).default(0),
   log: z
@@ -49,7 +51,8 @@ export interface PlanSettings {
   surah: number | null
   dailyAyat: number
   repeats: number
-  reviewCap: number
+  sabqiPages: number
+  manzilPages: number
 }
 
 export interface PlanFile extends PlanSettings {
@@ -62,7 +65,8 @@ export const DEFAULT_PLAN: PlanFile = {
   surah: null,
   dailyAyat: 3,
   repeats: 3,
-  reviewCap: 5,
+  sabqiPages: 15,
+  manzilPages: 20,
   updatedAt: 0,
   log: [],
 }

@@ -129,7 +129,8 @@ describe("mergePlan", () => {
     surah: 2,
     dailyAyat: 3,
     repeats: 3,
-    reviewCap: 5,
+    sabqiPages: 15,
+    manzilPages: 20,
     updatedAt: 10,
     log: [{ date: "2026-01-01", learned: 3, reviewed: 1 }],
   }

@@ -1,5 +1,5 @@
 import type { SurahSummary, VerseKey } from "../../../domain/schemas"
-import type { DailyPlan } from "../../memorisation/model/plan-portion"
+import type { DailyPlan } from "../../memorisation/model/day-plan"
 import type { SelectionRun } from "./selection.svelte"
 
 export function wordRangeLabel(range: SelectionRun): string {
@@ -66,8 +66,9 @@ export function planSummaryText(
   surahs: readonly SurahSummary[],
 ): string {
   const parts: string[] = []
+  const due = plan.sabqi.length + plan.manzil.length
   if (streak > 1) parts.push(`${streak}-day streak`)
-  if (plan.due.length > 0) parts.push(`${plan.due.length} to review`)
-  if (plan.portion !== null) parts.push(`${runVersesLabel(surahs, plan.portion)} next`)
+  if (due > 0) parts.push(`${due} to review`)
+  if (plan.sabaq !== null) parts.push(`${runVersesLabel(surahs, plan.sabaq)} next`)
   return parts.length === 0 ? "Set the surah you are memorising" : parts.join(" · ")
 }

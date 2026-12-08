@@ -34,9 +34,14 @@ export function stageAfter(stage: number, grade: MarkGrade): number {
   return Math.min(stage + climb, MAX_STAGE)
 }
 
-/** The day a range checked today wants checking again. */
-export function dueOnAfter(today: string, stage: number): string {
-  return shiftDay(today, daysFor(stage))
+/**
+ * The day a range checked today wants checking again. Nothing rests longer than
+ * one whole revision cycle, so a range on a late rung still comes back while the
+ * reader is working through everything they know.
+ */
+export function dueOnAfter(today: string, stage: number, cycleDays?: number): string {
+  const days = Math.min(daysFor(stage), cycleDays ?? Number.POSITIVE_INFINITY)
+  return shiftDay(today, Math.max(1, days))
 }
 
 /** The rung a range starts on when it is learned. */

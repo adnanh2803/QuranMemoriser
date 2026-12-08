@@ -6,12 +6,8 @@
 import type { AyahMeta, SelectionRun, SurahSummary } from "../../../domain/schemas"
 import type { CommandContext } from "../../mushaf/data/mushaf-repository"
 import { runVerseCount } from "../../mushaf/model/reader-helpers"
-import {
-  dispatchSelection,
-  type SelectionEngine,
-  SelectRun,
-} from "../../mushaf/model/selection.svelte"
-import { type DailyPlan, firstPageOf } from "./plan-portion"
+import type { SelectionEngine } from "../../mushaf/model/selection.svelte"
+import { type DailyPlan, dueRuns, firstPageOf } from "./day-plan"
 import type { ReaderMemorisation } from "./reader-memorisation.svelte"
 import type { ReaderPlan } from "./reader-plan.svelte"
 import type { ReaderPractice } from "./reader-practice.svelte"
@@ -47,12 +43,14 @@ export interface PlanActions {
   chooseSurah: (surah: number | null) => void
   setDailyAyat: (ayat: number) => void
   setRepeats: (repeats: number) => void
+  setSabqiPages: (pages: number) => void
+  setManzilPages: (pages: number) => void
 }
 
 export function createPlanActions(deps: PlanActionDeps): PlanActions {
   /** Learn the proposed portion in one tap, and count it for the day. */
   function learnPortion(): void {
-    const run = deps.dailyPlan().portion
+    const run = deps.dailyPlan().sabaq
     if (run === null) return
     const error = deps.memorisation.add(run)
     if (error) {
@@ -107,15 +105,26 @@ export function createPlanActions(deps: PlanActionDeps): PlanActions {
     if (error) deps.onError(error)
   }
 
+  function setSabqiPages(pages: number): void {
+    const error = deps.plan.setSabqiPages(pages)
+    if (error) deps.onError(error)
+  }
+
+  function setManzilPages(pages: number): void {
+    const error = deps.plan.setManzilPages(pages)
+    if (error) deps.onError(error)
+  }
+
   return {
     startReview() {
       deps.closePlan()
-      deps.practice.start(deps.dailyPlan().due, deps.plan.settings.repeats)
+      // The day reads the recent ranges first, then the older ones.
+      deps.practice.start(dueRuns(deps.dailyPlan()), deps.plan.settings.repeats)
     },
 
     /** Start a hifz sitting on the proposed portion: look, recite n times, record, compare. */
     openPortion() {
-      const run = deps.dailyPlan().portion
+      const run = deps.dailyPlan().sabaq
       if (run === null) return
       deps.closePlan()
       const page = firstPageOf(deps.ayahs(), run)
@@ -130,5 +139,7 @@ export function createPlanActions(deps: PlanActionDeps): PlanActions {
     chooseSurah,
     setDailyAyat,
     setRepeats,
+    setSabqiPages,
+    setManzilPages,
   }
 }
