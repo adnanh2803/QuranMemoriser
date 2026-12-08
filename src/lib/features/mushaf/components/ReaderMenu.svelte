@@ -42,7 +42,7 @@ let syncOpen = $state(false)
     <div class="relative flex min-h-full flex-col gap-y-4 bg-page px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
       <div class="flex w-full min-w-0 items-center gap-3">
         <img
-          src="{import.meta.env.BASE_URL}icons/icon.svg"
+          src="{import.meta.env.BASE_URL}icons/icon.svg?v=2"
           alt=""
           class="h-11 w-11 rounded-xl shadow-sm"
         />
