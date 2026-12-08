@@ -1,6 +1,6 @@
 <script lang="ts">
-import type { SyncEngine } from "../../sync/model/sync.svelte"
 import SyncPanel from "../../sync/components/SyncPanel.svelte"
+import type { SyncEngine } from "../../sync/model/sync.svelte"
 import AppMark from "./AppMark.svelte"
 
 interface Props {

@@ -96,11 +96,7 @@ export class MemorisationRepository {
   }
 
   /** Learn a run today at the rung and day the reader set for it. */
-  add(
-    run: SelectionRun,
-    at: { stage: number; dueOn: string },
-    today: string,
-  ): MemorisationMark[] {
+  add(run: SelectionRun, at: { stage: number; dueOn: string }, today: string): MemorisationMark[] {
     const saved = this.list()
     const parsed = markSchema.parse({ ...run, ...at, learnedOn: today })
     const key = memorisationMarkKey(parsed)

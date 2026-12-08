@@ -5,20 +5,20 @@
 <script lang="ts">
 import { onMount } from "svelte"
 import { OfflineAudioRepository } from "./lib/features/audio/data/offline-audio-repository"
-import { AuthEngine } from "./lib/features/sync/model/auth.svelte"
-import { SyncEngine } from "./lib/features/sync/model/sync.svelte"
+import { MemorisationRepository } from "./lib/features/memorisation/data/memorisation-repository"
+import { PlanRepository } from "./lib/features/memorisation/data/plan-repository"
+import MushafReader from "./lib/features/mushaf/components/MushafReader.svelte"
+import { BookmarkRepository } from "./lib/features/mushaf/data/bookmark-repository"
+import { MushafRepository } from "./lib/features/mushaf/data/mushaf-repository"
+import { PageFontRegistry, registerStaticFonts } from "./lib/features/mushaf/data/page-fonts"
+import { SelectionEngine } from "./lib/features/mushaf/model/selection.svelte"
 import {
   SyncSessionStore,
   SyncSettingsStore,
   SyncSnapshotStore,
 } from "./lib/features/sync/data/sync-storage"
-import MushafReader from "./lib/features/mushaf/components/MushafReader.svelte"
-import { BookmarkRepository } from "./lib/features/mushaf/data/bookmark-repository"
-import { MemorisationRepository } from "./lib/features/memorisation/data/memorisation-repository"
-import { MushafRepository } from "./lib/features/mushaf/data/mushaf-repository"
-import { PageFontRegistry, registerStaticFonts } from "./lib/features/mushaf/data/page-fonts"
-import { PlanRepository } from "./lib/features/memorisation/data/plan-repository"
-import { SelectionEngine } from "./lib/features/mushaf/model/selection.svelte"
+import { AuthEngine } from "./lib/features/sync/model/auth.svelte"
+import { SyncEngine } from "./lib/features/sync/model/sync.svelte"
 import UpdateBanner from "./lib/pwa/UpdateBanner.svelte"
 
 const repository = new MushafRepository()

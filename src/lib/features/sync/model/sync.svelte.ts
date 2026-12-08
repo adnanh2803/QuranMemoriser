@@ -11,9 +11,9 @@
 import type { SelectionRun } from "../../../domain/schemas"
 import type { VoiceRecording } from "../../memorisation/data/microphone-recorder"
 import type { TakeSync } from "../../memorisation/model/practice-voice"
-import type { ReaderBookmarks } from "../../mushaf/model/reader-bookmarks.svelte"
 import type { ReaderMemorisation } from "../../memorisation/model/reader-memorisation.svelte"
 import type { ReaderPlan } from "../../memorisation/model/reader-plan.svelte"
+import type { ReaderBookmarks } from "../../mushaf/model/reader-bookmarks.svelte"
 import {
   applyRemote,
   type LocalProgress,

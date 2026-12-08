@@ -33,7 +33,7 @@
  * Run with:  node scripts/build-data.ts
  */
 import { createHash } from "node:crypto"
-import { access, copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises"
+import { access, copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 import { inflateRawSync } from "node:zlib"
@@ -630,9 +630,7 @@ async function main(): Promise<void> {
   }
   for (let page = 1; page <= 604; page++) {
     const id = String(page).padStart(3, "0")
-    const { patch, font, hash } = await patchQcfFile(
-      path.join(CACHE, "fonts", `QCF_P${id}.woff2`),
-    )
+    const { patch, font, hash } = await patchQcfFile(path.join(CACHE, "fonts", `QCF_P${id}.woff2`))
     const name = `QCF_P${id}.${hash}.woff2`
     await writeFile(path.join(outPageFonts, name), font)
     pageFontNames[id] = name

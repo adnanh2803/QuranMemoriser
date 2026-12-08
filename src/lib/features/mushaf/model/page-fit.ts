@@ -167,17 +167,17 @@ export function fitStateFor(
   // Pages whose lines carry fewer than 12 words (the majority) do not receive
   // an inflated em budget, preventing the "narrow column" effect on phones
   // and the extra space on the right of lines such as page 554-row 4.
-  const lineWordCounts = lines
-    .map((line) => {
-      if (line.kind === "words" && line.words) {
-        return line.words.length
-      }
-      // Opening/surah/basmalah lines carry no word‑gap budget
-      return 0
-    })
-  const maxGapFactor = lineWordCounts.length > 0
-    ? Math.max(...lineWordCounts.map(gapsForWordCount))
-    : WIDEST_WORDS_PER_LINE - 1
+  const lineWordCounts = lines.map((line) => {
+    if (line.kind === "words" && line.words) {
+      return line.words.length
+    }
+    // Opening/surah/basmalah lines carry no word‑gap budget
+    return 0
+  })
+  const maxGapFactor =
+    lineWordCounts.length > 0
+      ? Math.max(...lineWordCounts.map(gapsForWordCount))
+      : WIDEST_WORDS_PER_LINE - 1
 
   // Call fitLimits with the dynamically computed gap factor.
   // input.wordGapEm is still available from the original input and will be

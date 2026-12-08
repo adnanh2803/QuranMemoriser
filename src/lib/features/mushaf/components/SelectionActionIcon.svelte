@@ -5,13 +5,7 @@
   tokens, so it reads the same on parchment, sepia and night.
 -->
 <script lang="ts">
-export type SelectionAction =
-  | "play"
-  | "copy"
-  | "bookmark"
-  | "practise"
-  | "learned"
-  | "blur"
+export type SelectionAction = "play" | "copy" | "bookmark" | "practise" | "learned" | "blur"
 
 interface Props {
   action: SelectionAction

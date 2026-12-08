@@ -15,20 +15,21 @@ import AudioBar from "../../audio/components/AudioBar.svelte"
 import OfflineAudioDialog from "../../audio/components/OfflineAudioDialog.svelte"
 import type { OfflineAudioRepository } from "../../audio/data/offline-audio-repository"
 import { AudioPlayer } from "../../audio/model/player.svelte"
-import type { BookmarkRepository } from "../data/bookmark-repository"
+import PlanDialog from "../../memorisation/components/PlanDialog.svelte"
+import PracticeBar from "../../memorisation/components/PracticeBar.svelte"
 import type { MemorisationRepository } from "../../memorisation/data/memorisation-repository"
-import type { CommandContext, MushafRepository } from "../data/mushaf-repository"
-import type { PageFontRegistry } from "../data/page-fonts"
 import type { PlanRepository } from "../../memorisation/data/plan-repository"
-import type { SyncEngine } from "../../sync/model/sync.svelte"
-import {
-  buildDailyPlan,
-  EMPTY_PLAN,
-  firstPageOf,
-} from "../../memorisation/model/plan-portion"
 import { createPlanActions } from "../../memorisation/model/plan-actions"
+import { buildDailyPlan, EMPTY_PLAN, firstPageOf } from "../../memorisation/model/plan-portion"
 import { createPracticeHooks, listenTo } from "../../memorisation/model/practice-audio"
 import { PracticeVoice } from "../../memorisation/model/practice-voice"
+import { ReaderMemorisation } from "../../memorisation/model/reader-memorisation.svelte"
+import { ReaderPlan } from "../../memorisation/model/reader-plan.svelte"
+import { ReaderPractice } from "../../memorisation/model/reader-practice.svelte"
+import type { SyncEngine } from "../../sync/model/sync.svelte"
+import type { BookmarkRepository } from "../data/bookmark-repository"
+import type { CommandContext, MushafRepository } from "../data/mushaf-repository"
+import type { PageFontRegistry } from "../data/page-fonts"
 import { ReaderBookmarks } from "../model/reader-bookmarks.svelte"
 import { createReaderControls } from "../model/reader-controls.svelte"
 import { ReaderData } from "../model/reader-data.svelte"
@@ -36,12 +37,9 @@ import { createReaderFit } from "../model/reader-fit.svelte"
 import { ReaderFollow } from "../model/reader-follow.svelte"
 import { createReaderGestures } from "../model/reader-gestures.svelte"
 import { planSummaryText, runVersesLabel, surahOfPage } from "../model/reader-helpers"
-import { ReaderMemorisation } from "../../memorisation/model/reader-memorisation.svelte"
 import { ReaderNavigation } from "../model/reader-navigation.svelte"
 import { PAGE_COUNT } from "../model/reader-page"
-import { ReaderPlan } from "../../memorisation/model/reader-plan.svelte"
 import { ReaderPlayback } from "../model/reader-playback.svelte"
-import { ReaderPractice } from "../../memorisation/model/reader-practice.svelte"
 import { cycleTheme } from "../model/reader-theme"
 import { ReaderTypography } from "../model/reader-typography.svelte"
 import {
@@ -54,8 +52,6 @@ import {
 } from "../model/selection.svelte"
 import AyahList from "./AyahList.svelte"
 import MushafSheet from "./MushafSheet.svelte"
-import PlanDialog from "../../memorisation/components/PlanDialog.svelte"
-import PracticeBar from "../../memorisation/components/PracticeBar.svelte"
 import ReaderNavDialog from "./ReaderNavDialog.svelte"
 import ReaderToolbar from "./ReaderToolbar.svelte"
 import SelectionBanner from "./SelectionBanner.svelte"
@@ -96,9 +92,7 @@ let planOpen = $state(false)
 let loadError = $state<string | null>(null)
 const typography = new ReaderTypography()
 
-const dialogOpen = $derived(
-  menuOpen || navOpen || offlineAudioOpen || planOpen,
-)
+const dialogOpen = $derived(menuOpen || navOpen || offlineAudioOpen || planOpen)
 // svelte-ignore state_referenced_locally - the dialog flag is a reactive getter
 const controls = createReaderControls(() => dialogOpen)
 
@@ -126,9 +120,7 @@ const player = new AudioPlayer(
 const playback = new ReaderPlayback(player)
 // svelte-ignore state_referenced_locally - the preference is read once; the engine owns it after
 const follow = new ReaderFollow(() => (listView = false))
-const playingKey = $derived(
-  follow.enabled && player.active ? (player.current?.key ?? null) : null,
-)
+const playingKey = $derived(follow.enabled && player.active ? (player.current?.key ?? null) : null)
 
 // svelte-ignore state_referenced_locally - repository instance is stable for component lifetime
 const readerBookmarks = new ReaderBookmarks(bookmarks)
@@ -147,7 +139,11 @@ const practice = new ReaderPractice({
     onError: setError,
   }),
 })
-const voice = new PracticeVoice(() => practice, () => player, sync.takes)
+const voice = new PracticeVoice(
+  () => practice,
+  () => player,
+  sync.takes,
+)
 
 const current = $derived(navigation.current)
 const turnDirection = $derived(navigation.turnDirection)

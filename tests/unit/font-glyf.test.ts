@@ -45,17 +45,7 @@ describe("anchorDegenerateContours", () => {
       ],
     ])
     expect(anchorDegenerateContours(glyf)).toBe(2)
-    expect(flagsOf(glyf)).toEqual([
-      0x01,
-      OFF | 0x02,
-      0x03,
-      0x11,
-      0x12,
-      0x21,
-      0x22,
-      0x31,
-      0x32,
-    ])
+    expect(flagsOf(glyf)).toEqual([0x01, OFF | 0x02, 0x03, 0x11, 0x12, 0x21, 0x22, 0x31, 0x32])
   })
 
   it("handles single-point contours and skips empty glyphs", () => {

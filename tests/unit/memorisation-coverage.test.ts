@@ -78,12 +78,7 @@ describe("verseWordCounts", () => {
 
 describe("computeCoverage", () => {
   it("reports a fully marked surah as complete", () => {
-    const report = computeCoverage(
-      [surah(1, 2)],
-      [3, 2],
-      [mark(1, 1, 1, 1, 2, 3)],
-      index(2),
-    )
+    const report = computeCoverage([surah(1, 2)], [3, 2], [mark(1, 1, 1, 1, 2, 3)], index(2))
     expect(report.overall).toEqual({ memorised: 5, total: 5, ratio: 1 })
     expect(coveragePercent(report.bySurah.get(1))).toBe(100)
   })
@@ -95,12 +90,7 @@ describe("computeCoverage", () => {
   })
 
   it("counts only the words a partial verse covers", () => {
-    const report = computeCoverage(
-      [surah(1, 2)],
-      [3, 2],
-      [mark(1, 1, 2, 1, 1, 3)],
-      index(2),
-    )
+    const report = computeCoverage([surah(1, 2)], [3, 2], [mark(1, 1, 2, 1, 1, 3)], index(2))
     expect(report.overall.memorised).toBe(2)
     expect(coveragePercent(report.overall)).toBe(40)
   })
@@ -145,12 +135,7 @@ describe("computeCoverage", () => {
   })
 
   it("ignores a mark outside the surah index", () => {
-    const report = computeCoverage(
-      [surah(1, 1)],
-      [4],
-      [mark(3, 1, 1, 3, 1, 2)],
-      index(1),
-    )
+    const report = computeCoverage([surah(1, 1)], [4], [mark(3, 1, 1, 3, 1, 2)], index(1))
     expect(report.overall).toEqual({ memorised: 0, total: 4, ratio: 0 })
   })
 
@@ -165,12 +150,7 @@ describe("computeCoverage of a page, juz and hizb", () => {
   it("counts the words of the verses on each page", () => {
     // 1:1 and 1:2 are on page 1; 1:3 opens page 2. The mark covers 1:1-1:2.
     const ayahs = [ayah(1, 1), ayah(2, 1), ayah(3, 2)]
-    const report = computeCoverage(
-      [surah(1, 3)],
-      [3, 2, 4],
-      [mark(1, 1, 1, 1, 2, 2)],
-      ayahs,
-    )
+    const report = computeCoverage([surah(1, 3)], [3, 2, 4], [mark(1, 1, 1, 1, 2, 2)], ayahs)
     expect(coveragePercent(report.byPage.get(1))).toBe(100)
     expect(coveragePercent(report.byPage.get(2))).toBe(0)
   })
@@ -187,12 +167,7 @@ describe("computeCoverage of a page, juz and hizb", () => {
 
   it("counts each juz and hizb over the verses it holds", () => {
     const ayahs = [ayah(1, 1, 1, 1), ayah(2, 1, 1, 2), ayah(3, 2, 2, 3)]
-    const report = computeCoverage(
-      [surah(1, 3)],
-      [3, 2, 4],
-      [mark(1, 1, 1, 1, 1, 2)],
-      ayahs,
-    )
+    const report = computeCoverage([surah(1, 3)], [3, 2, 4], [mark(1, 1, 1, 1, 1, 2)], ayahs)
     expect(coveragePercent(report.byJuz.get(1))).toBe(40)
     expect(coveragePercent(report.byJuz.get(2))).toBe(0)
     expect(coveragePercent(report.byHizb.get(1))).toBe(67)
@@ -201,12 +176,7 @@ describe("computeCoverage of a page, juz and hizb", () => {
   })
 
   it("leaves out the stretches it has no verses for", () => {
-    const report = computeCoverage(
-      [surah(1, 1)],
-      [3],
-      [mark(1, 1, 1, 1, 1, 3)],
-      [],
-    )
+    const report = computeCoverage([surah(1, 1)], [3], [mark(1, 1, 1, 1, 1, 3)], [])
     expect(report.byPage.size).toBe(0)
     expect(report.byJuz.size).toBe(0)
     expect(report.byHizb.size).toBe(0)

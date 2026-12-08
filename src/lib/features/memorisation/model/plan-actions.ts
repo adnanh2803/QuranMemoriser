@@ -5,13 +5,17 @@
  */
 import type { AyahMeta, SelectionRun, SurahSummary } from "../../../domain/schemas"
 import type { CommandContext } from "../../mushaf/data/mushaf-repository"
-import { type DailyPlan, firstPageOf } from "./plan-portion"
 import { runVerseCount } from "../../mushaf/model/reader-helpers"
+import {
+  dispatchSelection,
+  type SelectionEngine,
+  SelectRun,
+} from "../../mushaf/model/selection.svelte"
+import { type DailyPlan, firstPageOf } from "./plan-portion"
 import type { ReaderMemorisation } from "./reader-memorisation.svelte"
 import type { ReaderPlan } from "./reader-plan.svelte"
 import type { ReaderPractice } from "./reader-practice.svelte"
 import { reviewFrom } from "./review-schedule"
-import { dispatchSelection, SelectRun, type SelectionEngine } from "../../mushaf/model/selection.svelte"
 
 export interface PlanActionDeps {
   plan: ReaderPlan

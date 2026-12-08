@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest"
 import type { SelectionRun } from "../../src/lib/domain/schemas"
-import type { MarkGrade, MemorisationMark } from "../../src/lib/features/memorisation/data/memorisation-repository"
+import type {
+  MarkGrade,
+  MemorisationMark,
+} from "../../src/lib/features/memorisation/data/memorisation-repository"
 import { ReaderPractice } from "../../src/lib/features/memorisation/model/reader-practice.svelte"
 
 const RUN: SelectionRun = {

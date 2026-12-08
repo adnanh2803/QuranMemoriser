@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest"
 import type { SelectionRun } from "../../src/lib/domain/schemas"
-import { BookmarkRepository } from "../../src/lib/features/mushaf/data/bookmark-repository"
 import {
   type MemorisationMark,
   MemorisationRepository,
   memorisationMarkKey,
 } from "../../src/lib/features/memorisation/data/memorisation-repository"
+import { BookmarkRepository } from "../../src/lib/features/mushaf/data/bookmark-repository"
 
 function createStorage(initial: Record<string, string> = {}): Pick<Storage, "getItem" | "setItem"> {
   const items = new Map(Object.entries(initial))

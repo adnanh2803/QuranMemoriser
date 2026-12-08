@@ -49,12 +49,14 @@ describe("localItems", () => {
       wordRanges: [RANGE],
       marks: [mark(1, 3)],
     })
-    expect([...items.keys()].sort()).toEqual([
-      "bookmark:1:1",
-      "bookmark:2:255",
-      `mark:${wordRangeBookmarkKey(RANGE)}`,
-      `word-bookmark:${wordRangeBookmarkKey(RANGE)}`,
-    ].sort())
+    expect([...items.keys()].sort()).toEqual(
+      [
+        "bookmark:1:1",
+        "bookmark:2:255",
+        `mark:${wordRangeBookmarkKey(RANGE)}`,
+        `word-bookmark:${wordRangeBookmarkKey(RANGE)}`,
+      ].sort(),
+    )
   })
 
   it("carries a mark's grade and days in its payload", () => {
@@ -106,10 +108,9 @@ describe("applyRemote", () => {
   })
 
   it("takes a removal from another device", () => {
-    const merged = applyRemote(
-      { ...EMPTY, bookmarks: ["1:1"] },
-      [{ kind: "bookmark", key: "1:1", payload: {}, deleted: true }],
-    )
+    const merged = applyRemote({ ...EMPTY, bookmarks: ["1:1"] }, [
+      { kind: "bookmark", key: "1:1", payload: {}, deleted: true },
+    ])
     expect(merged.bookmarks).toEqual([])
   })
 

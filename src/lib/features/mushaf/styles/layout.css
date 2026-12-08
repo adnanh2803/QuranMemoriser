@@ -53,7 +53,8 @@
       min(
         calc(640px / var(--m-base)),
         calc((100cqw - var(--sheet-pad-x) - var(--sheet-pad-right)) / var(--m-base))
-      ) * clamp(0.85, var(--mushaf-user-scale, 1.7), 1.7)
+      ) *
+      clamp(0.85, var(--mushaf-user-scale, 1.7), 1.7)
     ),
     calc((100cqw - var(--sheet-pad-x) - var(--sheet-pad-right)) / var(--m-base)),
     calc((100cqh - var(--sheet-overhead)) / (var(--m-grid) * var(--m-line-ratio)))

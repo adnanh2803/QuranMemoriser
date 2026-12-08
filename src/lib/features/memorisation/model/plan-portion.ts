@@ -12,10 +12,10 @@ import type { PlanDay, PlanSettings } from "../data/plan-repository"
 import {
   ordinalOf,
   verseCovered,
-  wordGrid,
-  wordUnion,
   type WordGrid,
   type WordInterval,
+  wordGrid,
+  wordUnion,
 } from "./memorisation-coverage"
 import { dueMarks } from "./review-schedule"
 
@@ -84,9 +84,7 @@ export function buildDailyPlan(input: PlanInput): DailyPlan {
   const surahDone = surahLearned === summary.verseCount
   const budget = Math.max(0, input.settings.dailyAyat - learnedToday)
   const portion =
-    surahDone || budget === 0
-      ? null
-      : portionFrom(grid, union, summary, first, last, budget)
+    surahDone || budget === 0 ? null : portionFrom(grid, union, summary, first, last, budget)
   return {
     due,
     portion,

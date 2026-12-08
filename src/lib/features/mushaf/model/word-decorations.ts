@@ -41,4 +41,3 @@ export function startsRun<T>(
   const previous = items[index - 1]
   return previous === undefined || !marked(previous)
 }
-

@@ -7,11 +7,7 @@
  * Nothing here touches the progress stores — signing in only unlocks syncing.
  */
 import { SupabaseRest } from "../data/supabase-rest"
-import {
-  type SyncSession,
-  type SyncSessionStore,
-  type SyncSettingsStore,
-} from "../data/sync-storage"
+import type { SyncSession, SyncSessionStore, SyncSettingsStore } from "../data/sync-storage"
 
 export class AuthEngine {
   session = $state<SyncSession | null>(null)
@@ -152,7 +148,8 @@ export class AuthEngine {
     }
   }
 
-  private async refreshIfNeeded(session: SyncSession): Promise<SyncSession | null> {    if (session.expiresAt > Date.now() + 60_000) return null
+  private async refreshIfNeeded(session: SyncSession): Promise<SyncSession | null> {
+    if (session.expiresAt > Date.now() + 60_000) return null
     const client = this.client
     if (client === null) return null
     try {

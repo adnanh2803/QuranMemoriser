@@ -4,8 +4,9 @@
  * Every scheduled callback carries the session's generation, so a retry from
  * a page that has already been replaced can never paint into a new sheet.
  */
-import type { PageFontRegistry } from "../data/page-fonts"
+
 import { updateMemorisationLayer } from "../../memorisation/model/memorisation-overlays"
+import type { PageFontRegistry } from "../data/page-fonts"
 import { resetSettledLines, settleLines } from "./settle"
 import { updateBookmarkLayer } from "./sheet-overlays"
 

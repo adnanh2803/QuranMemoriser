@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest"
-import type { RecorderPort, VoiceRecording } from "../../src/lib/features/memorisation/data/microphone-recorder"
+import type {
+  RecorderPort,
+  VoiceRecording,
+} from "../../src/lib/features/memorisation/data/microphone-recorder"
 import { PracticeRecorder } from "../../src/lib/features/memorisation/model/practice-recorder.svelte"
 
 /** A recorder port that hands back one fixed attempt. */

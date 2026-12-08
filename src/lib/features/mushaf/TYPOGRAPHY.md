@@ -168,14 +168,14 @@ with `saveTypography()`) and passes the value to the sheet.
 
 All phases are landed.
 
-| #   | Change                                  | Files                                                                     | Tests                                                     |
-| --- | --------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------- |
-| 1   | Typography model, persistence, clamping | `model/typography.ts` (new)                                               | `tests/unit/typography.test.ts`                           |
-| 2   | Fit budget and reader wiring            | `model/page-fit.ts`, `components/MushafReader.svelte`                     | `tests/unit/page-fit.test.ts`                             |
-| 3   | Settle/layout: em cache, gap, alignment | `model/settle.ts`, `styles/layout.css`, `components/MushafSheet.svelte`   | `tests/unit/settle.test.ts`                               |
-| 4   | Controls UI (since removed from the menu) | `components/ReaderMenu.svelte`                                            | -                                                         |
-| 5   | End-to-end guards                       | `tests/e2e/device-fit.spec.ts`                                            | widened grid, word gap, centre alignment, stored ratio    |
-| 6   | Docs                                    | `DESIGN_SYSTEM.md` (tokens), this file (status)                           | -                                                         |
+| #   | Change                                    | Files                                                                   | Tests                                                  |
+| --- | ----------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------ |
+| 1   | Typography model, persistence, clamping   | `model/typography.ts` (new)                                             | `tests/unit/typography.test.ts`                        |
+| 2   | Fit budget and reader wiring              | `model/page-fit.ts`, `components/MushafReader.svelte`                   | `tests/unit/page-fit.test.ts`                          |
+| 3   | Settle/layout: em cache, gap, alignment   | `model/settle.ts`, `styles/layout.css`, `components/MushafSheet.svelte` | `tests/unit/settle.test.ts`                            |
+| 4   | Controls UI (since removed from the menu) | `components/ReaderMenu.svelte`                                          | -                                                      |
+| 5   | End-to-end guards                         | `tests/e2e/device-fit.spec.ts`                                          | widened grid, word gap, centre alignment, stored ratio |
+| 6   | Docs                                      | `DESIGN_SYSTEM.md` (tokens), this file (status)                         | -                                                      |
 
 ## Test plan
 
@@ -207,13 +207,13 @@ Manual:
 
 ## Risks and mitigations
 
-| Risk                                          | Mitigation                                                                            |
-| --------------------------------------------- | ------------------------------------------------------------------------------------- |
-| A larger row gap shrinks type below comfort   | Clamp 1.5-1.9, with "Auto" as the default                                             |
-| Word gap overflows dense pages unevenly       | Include the gap in the width budget with the densest line's gap count                 |
-| Opening folios and stacked openings regress   | Keep `centreBelow` and `STACKED_OPENING_EXTRA_EM`; E2E covers pages 1-2 and 556/604   |
+| Risk                                                | Mitigation                                                                                    |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| A larger row gap shrinks type below comfort         | Clamp 1.5-1.9, with "Auto" as the default                                                     |
+| Word gap overflows dense pages unevenly             | Include the gap in the width budget with the densest line's gap count                         |
+| Opening folios and stacked openings regress         | Keep `centreBelow` and `STACKED_OPENING_EXTRA_EM`; E2E covers pages 1-2 and 556/604           |
 | Selected-word color is lost after a settings change | Selection color follows the selected class and theme token; the stored-setting test covers it |
-| Stale `data-nat` after a type-size change     | Replaced by the em cache (`data-nat-em` / `data-nat-gap`)                             |
+| Stale `data-nat` after a type-size change           | Replaced by the em cache (`data-nat-em` / `data-nat-gap`)                                     |
 
 ## Rollout
 

@@ -1,13 +1,13 @@
 import type { AyahMeta, SelectionRun, SurahSummary, VerseKey } from "../../../domain/schemas"
+import type { WordLedger } from "../../mushaf/data/word-ledger"
 import {
   type MarkGrade,
   type MemorisationMark,
-  MemorisationRepository,
+  type MemorisationRepository,
   memorisationMarkKey,
 } from "../data/memorisation-repository"
-import type { WordLedger } from "../../mushaf/data/word-ledger"
-import { computeCoverage, type CoverageReport, verseWordCounts } from "./memorisation-coverage"
 import { dueOnAfter, firstStage, stageAfter } from "./ladder"
+import { type CoverageReport, computeCoverage, verseWordCounts } from "./memorisation-coverage"
 import { localDate } from "./plan-dates"
 
 /** Whether the learned rules are drawn on the sheet; a reader preference. */

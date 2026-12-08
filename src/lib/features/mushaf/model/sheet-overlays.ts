@@ -57,4 +57,3 @@ export function updateBookmarkLayer(el: HTMLElement, layer: HTMLElement | null):
         lineEnd.classList.contains("m-word-bookmarked"))
   }
 }
-

@@ -1,9 +1,9 @@
 import {
+  DEFAULT_PLAN,
   type PlanDay,
   type PlanFile,
-  PlanRepository,
+  type PlanRepository,
   type PlanSettings,
-  DEFAULT_PLAN,
 } from "../data/plan-repository"
 import { localDate, streakOf } from "./plan-dates"
 

@@ -166,11 +166,7 @@ export function wordUnion(
 }
 
 /** How many words of one span the union covers. */
-export function wordsCovered(
-  union: readonly WordInterval[],
-  from: number,
-  to: number,
-): number {
+export function wordsCovered(union: readonly WordInterval[], from: number, to: number): number {
   let covered = 0
   for (const interval of union) {
     if (interval.end < from) continue
@@ -181,7 +177,11 @@ export function wordsCovered(
 }
 
 /** Whether every printed word of one verse sits inside the union. */
-export function verseCovered(grid: WordGrid, union: readonly WordInterval[], verse: number): boolean {
+export function verseCovered(
+  grid: WordGrid,
+  union: readonly WordInterval[],
+  verse: number,
+): boolean {
   const count = Math.max(0, grid.wordsPerVerse[verse] ?? 0)
   const from = grid.wordsBefore[verse]
   if (count === 0 || from === undefined) return false

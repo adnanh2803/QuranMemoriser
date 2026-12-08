@@ -26,9 +26,7 @@ test("rules a learned run on the page and takes it back", async ({ page }) => {
   await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
 
   await markFirstAyah(page)
-  await expect(
-    page.locator('.m-word.m-memorised[data-s="1"][data-a="1"]').first(),
-  ).toBeVisible()
+  await expect(page.locator('.m-word.m-memorised[data-s="1"][data-a="1"]').first()).toBeVisible()
   await expect(page.locator(".m-memorisation-rule").first()).toBeVisible()
 
   await page.getByRole("button", { name: "More selection actions" }).click()
@@ -82,7 +80,9 @@ test("reviews a learned range: looked at, repeated, hidden, compared", async ({ 
 
   // The range is read first, with the rest of the page blurred.
   await expect(bar.getByRole("status")).toContainText("Read the range")
-  await expect(bar.getByRole("button", { name: "Done reading, go to the recite step" })).toBeVisible()
+  await expect(
+    bar.getByRole("button", { name: "Done reading, go to the recite step" }),
+  ).toBeVisible()
   await expect(page.locator(".mushaf.focus-selection")).toHaveCount(1)
   await expect(page.locator(".m-word.m-veiled")).toHaveCount(0)
   const filterOf = async (ayah: string) =>
@@ -141,7 +141,9 @@ test("starts a review from Hifz", async ({ page }) => {
   const bar = page.getByRole("region", { name: "Review practice" })
   await expect(bar).toBeVisible()
   await expect(bar.getByRole("status")).toContainText("Read the range")
-  await expect(bar.getByRole("button", { name: "Done reading, go to the recite step" })).toBeVisible()
+  await expect(
+    bar.getByRole("button", { name: "Done reading, go to the recite step" }),
+  ).toBeVisible()
   await expect(page.locator(".mushaf.focus-selection")).toHaveCount(1)
 })
 

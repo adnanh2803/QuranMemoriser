@@ -10,7 +10,10 @@ test("shows one Mushaf page and slides between pages with a swipe", async ({ pag
   await expect(page.locator(".sheet")).toHaveCount(1)
   const gutters = await pageOne.evaluate((sheet) => {
     const style = getComputedStyle(sheet)
-    return { left: Number.parseFloat(style.paddingLeft), right: Number.parseFloat(style.paddingRight) }
+    return {
+      left: Number.parseFloat(style.paddingLeft),
+      right: Number.parseFloat(style.paddingRight),
+    }
   })
   expect(gutters.right).toBeGreaterThan(gutters.left)
   await revealControls(page)
@@ -458,9 +461,7 @@ test("keeps the top toolbar clear of Mushaf text on a short phone", async ({ pag
   const metrics = await page.evaluate(() => {
     const toolbar = document.querySelector<HTMLElement>("[data-reader-toolbar]")
     const main = document.querySelector<HTMLElement>("main")
-    const firstLine = document.querySelector<HTMLElement>(
-      '.sheet[data-page="3"] .m-line.m-ayah',
-    )
+    const firstLine = document.querySelector<HTMLElement>('.sheet[data-page="3"] .m-line.m-ayah')
     const theme = document.querySelector<HTMLElement>('button[aria-label="Change theme"]')
     const settings = document.querySelector<HTMLElement>('button[aria-label="Show controls"]')
     if (!toolbar || !main || !firstLine || !theme || !settings) return null
@@ -500,7 +501,9 @@ test("keeps the top toolbar clear of Mushaf text on a short phone", async ({ pag
   if (!indicator) throw new Error("Hidden-controls indicator was not laid out")
   expect(indicator.y).toBeGreaterThanOrEqual(metrics.toolbar.top)
   expect(indicator.y + indicator.height).toBeLessThanOrEqual(metrics.toolbar.bottom)
-  expect(await page.locator("main").evaluate((element) => element.getBoundingClientRect().top)).toBe(mainTop)
+  expect(
+    await page.locator("main").evaluate((element) => element.getBoundingClientRect().top),
+  ).toBe(mainTop)
 })
 
 test("tightens the line grid on a short phone without clipping", async ({ page }) => {

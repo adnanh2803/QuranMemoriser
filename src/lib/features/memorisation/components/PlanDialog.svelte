@@ -7,11 +7,11 @@
 -->
 <script lang="ts">
 import type { SurahSummary } from "../../../domain/schemas"
+import { runVersesLabel } from "../../mushaf/model/reader-helpers"
 import type { MarkGrade } from "../data/memorisation-repository"
 import type { PlanDay, PlanSettings } from "../data/plan-repository"
 import { daysBetween, shiftDay } from "../model/plan-dates"
 import type { DailyPlan } from "../model/plan-portion"
-import { runVersesLabel } from "../../mushaf/model/reader-helpers"
 
 /** A grade as the list reads it. */
 const GRADE_LABEL: Record<MarkGrade, string> = {

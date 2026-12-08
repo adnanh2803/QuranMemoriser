@@ -9,18 +9,10 @@
  * the other learned, and a removal is a tombstone that can reach the device
  * that still has it.
  */
+import { parseVerseKey, selectionRunSchema, type VerseKey } from "../../../domain/schemas"
 import {
-  parseVerseKey,
-  selectionRunSchema,
-  type VerseKey,
-} from "../../../domain/schemas"
-import {
-  type WordRangeBookmark,
-  wordRangeBookmarkKey,
-} from "../../mushaf/data/bookmark-repository"
-import {
-  markFileSchema,
   type MemorisationMark,
+  markFileSchema,
   memorisationMarkKey,
 } from "../../memorisation/data/memorisation-repository"
 import {
@@ -29,6 +21,7 @@ import {
   type PlanFile,
   planFileSchema,
 } from "../../memorisation/data/plan-repository"
+import { type WordRangeBookmark, wordRangeBookmarkKey } from "../../mushaf/data/bookmark-repository"
 
 export type ItemKind = "bookmark" | "word-bookmark" | "mark"
 
@@ -165,9 +158,7 @@ export function mergePlan(local: PlanFile, remote: PlanFile): PlanFile {
       reviewed: Math.max(seen?.reviewed ?? 0, day.reviewed),
     })
   }
-  const log = [...days.values()]
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(-MAX_LOG_DAYS)
+  const log = [...days.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_LOG_DAYS)
   return { ...newer, log }
 }
 

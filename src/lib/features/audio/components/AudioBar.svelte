@@ -53,16 +53,16 @@ const sourceDescription = $derived.by(() => {
   const source = player.source
   if (source === null) return ""
   if (source.kind !== "selection") return source.label
-  const summary = selection.run === null
-    ? source.label.replace(/ selected$/i, "")
-    : selectionSummary(selection)
+  const summary =
+    selection.run === null ? source.label.replace(/ selected$/i, "") : selectionSummary(selection)
   return `Selection · ${summary}`
 })
 
 const label = $derived.by(() => {
   const track = player.current
   if (track === null) return ""
-  const surahName = surahs.find((item) => item.surah === track.surah)?.name ?? `Surah ${track.surah}`
+  const surahName =
+    surahs.find((item) => item.surah === track.surah)?.name ?? `Surah ${track.surah}`
   return `${surahName} · Ayah ${track.ayah}`
 })
 
@@ -73,11 +73,8 @@ const repeatLabel = $derived.by(() => {
 })
 
 function cycleRepeatMode(): void {
-  const next = player.repeatMode === "off"
-    ? "track"
-    : player.repeatMode === "track"
-      ? "playlist"
-      : "off"
+  const next =
+    player.repeatMode === "off" ? "track" : player.repeatMode === "track" ? "playlist" : "off"
   player.setRepeatMode(next)
 }
 

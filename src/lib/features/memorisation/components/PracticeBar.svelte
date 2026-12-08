@@ -11,13 +11,13 @@
 import { untrack } from "svelte"
 import type { MarkGrade } from "../data/memorisation-repository"
 import type { PracticeRecorder } from "../model/practice-recorder.svelte"
-import type { PracticeSummary, ReaderPractice } from "../model/reader-practice.svelte"
 import {
   PRACTICE_STEP_LABEL,
   type PracticeStep,
   practiceSteps,
   stepGuidance,
 } from "../model/practice-steps"
+import type { PracticeSummary, ReaderPractice } from "../model/reader-practice.svelte"
 import PracticeDockFrame from "./PracticeDockFrame.svelte"
 import PracticeIcon from "./PracticeIcon.svelte"
 

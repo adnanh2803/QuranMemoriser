@@ -138,10 +138,7 @@ test("keeps playback compact and follows the current ayah when enabled", async (
     throw new Error("Player controls were not laid out")
   }
   expect(reciterBounds.width).toBeGreaterThan(speedBounds.width)
-  expect(speedBounds.y + speedBounds.height).toBeCloseTo(
-    repeatBounds.y + repeatBounds.height,
-    0,
-  )
+  expect(speedBounds.y + speedBounds.height).toBeCloseTo(repeatBounds.y + repeatBounds.height, 0)
   await repeat.click()
   await expect(player.getByRole("button", { name: "Repeat mode: This ayah" })).toHaveAttribute(
     "aria-pressed",
