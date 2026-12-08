@@ -76,11 +76,11 @@
   --info: #2c6aa3;
   --hairline: rgba(43, 33, 24, 0.1);
   --page: #fdf8ec;
-  /* The mark keeps its green tile, a shade warmer than parchment's, with the
-     lamp in a gold that still clears the tile. */
-  --mark-tile: #0d5f46;
+  /* Sepia's mark is its own pair: an olive tile, the sand's figure, and a
+     pale gold lamp, so it is not a copy of parchment's emerald. */
+  --mark-tile: #2f5c46;
   --mark-figure: #fdf8ec;
-  --mark-lamp: #d9a63c;
+  --mark-lamp: #f0d79a;
   color-scheme: light;
 }
 
@@ -101,11 +101,11 @@
   --info: #7fb0e6;
   --hairline: rgba(234, 228, 218, 0.1);
   --page: #211e1b;
-  /* At night the mark turns over: the gold becomes the tile and a deep green
-     becomes the lamp, so it stays a bright object on a dark page. */
+  /* At night the mark turns over: the gold becomes the tile, the arch is the
+     night's own ink, and the lamp is a cream light in it. */
   --mark-tile: #c9a227;
   --mark-figure: #1b1917;
-  --mark-lamp: #0b4635;
+  --mark-lamp: #f3e8cf;
   color-scheme: dark;
 }
 
