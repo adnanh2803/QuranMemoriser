@@ -170,8 +170,7 @@ $effect(() => {
       <button
         type="button"
         class="flex h-9 w-8 shrink-0 touch-none cursor-grab items-center justify-center rounded-lg text-ink-muted/70 transition hover:bg-accent-soft hover:text-ink active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
-        aria-label="Move review bar"
-        aria-description="Drag to move; use arrow keys to nudge and Shift plus an arrow for larger moves."
+        aria-label="Move review bar: drag it, or use the arrow keys, with Shift for larger moves"
         title="Drag to move; use arrow keys to nudge"
         aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
         onpointerdown={startDrag}
