@@ -10,7 +10,8 @@
 -->
 <script lang="ts">
 import type { Snippet } from "svelte"
-import { type DockBounds, PracticeDock } from "../model/practice-dock.svelte"
+import type { DockBounds } from "../../mushaf/model/dock-position"
+import { PracticeDock } from "../model/practice-dock.svelte"
 import type { ReaderPractice } from "../model/reader-practice.svelte"
 
 interface Props {
