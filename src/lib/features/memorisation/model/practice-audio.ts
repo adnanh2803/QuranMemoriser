@@ -6,7 +6,7 @@
  * voice, the clipping of a partial run and the wording on the player all stay
  * the same whichever path started it.
  */
-import type { SurahSummary } from "../../../domain/schemas"
+import type { SelectionRun, SurahSummary } from "../../../domain/schemas"
 import type { AudioPlayer } from "../../audio/model/player.svelte"
 import { buildRunPlaylist, runCoversWholeVerses } from "../../audio/model/run-playlist"
 import type { MarkGrade, MemorisationMark } from "../data/memorisation-repository"
@@ -15,7 +15,6 @@ import type { PracticeHooks } from "./reader-practice.svelte"
 import { runVersesLabel } from "../../mushaf/model/reader-helpers"
 import type { ReaderMemorisation } from "./reader-memorisation.svelte"
 import type { ReaderPlan } from "./reader-plan.svelte"
-import type { SelectionRun } from "./selection.svelte"
 
 /** Start a reviewed run; failures surface through `onError`. */
 export async function playRun(

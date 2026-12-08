@@ -1,5 +1,5 @@
 import type { SurahSummary, VerseKey } from "../../../domain/schemas"
-import type { DailyPlan } from "./plan-portion"
+import type { DailyPlan } from "../../memorisation/model/plan-portion"
 import type { SelectionRun } from "./selection.svelte"
 
 export function wordRangeLabel(range: SelectionRun): string {
