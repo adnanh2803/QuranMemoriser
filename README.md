@@ -111,6 +111,9 @@ project without rebuilding.
 
 ## Checks
 
+CI runs these on every push to `master` and on every pull request
+(`.github/workflows/ci.yml`):
+
 ```sh
 npm test
 npm run check

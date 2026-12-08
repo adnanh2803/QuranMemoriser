@@ -1,0 +1,42 @@
+name: Checks
+
+# Type checking, the unit suite and lint run on every push and pull request.
+# `npm run build` is left out: its prebuild fetches and generates the Quran data
+# (roughly 90 MB), which the checks do not need. Deployment has its own workflow.
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check and Svelte check
+        run: npm run check
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Lint
+        run: npm run lint
