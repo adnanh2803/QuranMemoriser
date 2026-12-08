@@ -52,10 +52,6 @@
   --info: #2b6cb0;
   --hairline: rgba(30, 27, 22, 0.08);
   --page: #fffdf7;
-  /* The app mark: its tile, its arch and its lamp. */
-  --mark-tile: #0f6b4f;
-  --mark-figure: #fffdf7;
-  --mark-lamp: #e3bf6a;
   color-scheme: light;
 }
 
@@ -76,11 +72,6 @@
   --info: #2c6aa3;
   --hairline: rgba(43, 33, 24, 0.1);
   --page: #fdf8ec;
-  /* Sepia's mark is its own pair: an olive tile, the sand's figure, and a
-     pale gold lamp, so it is not a copy of parchment's emerald. */
-  --mark-tile: #2f5c46;
-  --mark-figure: #fdf8ec;
-  --mark-lamp: #f0d79a;
   color-scheme: light;
 }
 
@@ -101,11 +92,6 @@
   --info: #7fb0e6;
   --hairline: rgba(234, 228, 218, 0.1);
   --page: #211e1b;
-  /* At night the mark turns over: the gold becomes the tile, the arch is the
-     night's own ink, and the lamp a deep green that reads on gold. */
-  --mark-tile: #c9a227;
-  --mark-figure: #1b1917;
-  --mark-lamp: #0b4635;
   color-scheme: dark;
 }
 
