@@ -32,15 +32,6 @@ export function dueSorted(marks: readonly MemorisationMark[], today: string): Me
     })
 }
 
-/** The runs to review today, cut to a count rather than to a page budget. */
-export function dueMarks(
-  marks: readonly MemorisationMark[],
-  today: string,
-  cap: number,
-): MemorisationMark[] {
-  return dueSorted(marks, today).slice(0, Math.max(0, cap))
-}
-
 /**
  * The learned runs of one surah, walked in printed order from the first one due:
  * revising a surah should not open on a range that is not waiting yet. A surah

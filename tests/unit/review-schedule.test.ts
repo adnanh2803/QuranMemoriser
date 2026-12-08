@@ -4,7 +4,6 @@ import type {
   MemorisationMark,
 } from "../../src/lib/features/memorisation/data/memorisation-repository"
 import {
-  dueMarks,
   isDue,
   reviewFrom,
   surahReview,
@@ -34,28 +33,6 @@ describe("isDue", () => {
     expect(isDue(mark(1, "good", "2026-12-02"), TODAY)).toBe(true)
     expect(isDue(mark(1, "good", TODAY), TODAY)).toBe(true)
     expect(isDue(mark(1, "solid", "2026-12-10"), TODAY)).toBe(false)
-  })
-})
-
-describe("dueMarks", () => {
-  it("puts the worst graded first, then the longest waiting", () => {
-    const marks = [
-      mark(1, "good", "2026-11-20"),
-      mark(2, "needs-work", "2026-11-01"),
-      mark(3, "solid", "2026-11-01"),
-    ]
-    expect(dueMarks(marks, TODAY, 5).map((item) => item.start.ayah)).toEqual([2, 1, 3])
-  })
-
-  it("cuts the list to the day's allowance", () => {
-    const marks = [mark(1, "good", null), mark(2, "good", null), mark(3, "good", null)]
-    expect(dueMarks(marks, TODAY, 2)).toHaveLength(2)
-    expect(dueMarks(marks, TODAY, 0)).toHaveLength(0)
-  })
-
-  it("leaves out what is not due yet", () => {
-    const marks = [mark(1, "solid", "2026-12-10"), mark(2, "needs-work", TODAY)]
-    expect(dueMarks(marks, TODAY, 5).map((item) => item.start.ayah)).toEqual([2])
   })
 })
 
