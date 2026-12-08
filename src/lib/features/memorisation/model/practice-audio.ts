@@ -9,7 +9,7 @@
 import type { SelectionRun, SurahSummary } from "../../../domain/schemas"
 import type { AudioPlayer } from "../../audio/model/player.svelte"
 import { buildRunPlaylist, runCoversWholeVerses } from "../../audio/model/run-playlist"
-import type { MarkGrade, MemorisationMark } from "../data/memorisation-repository"
+import type { MarkGrade } from "../data/memorisation-repository"
 import type { CommandContext } from "../../mushaf/data/mushaf-repository"
 import type { PracticeHooks } from "./reader-practice.svelte"
 import { runVersesLabel } from "../../mushaf/model/reader-helpers"
@@ -80,8 +80,8 @@ export function createPracticeHooks(
   deps: PracticeWiringDeps,
 ): Pick<PracticeHooks, "onGrade" | "onLeave" | "onEnd"> {
   return {
-    onGrade: (mark: MemorisationMark, grade: MarkGrade) => {
-      const markError = deps.memorisation.check(mark, grade)
+    onGrade: (run: SelectionRun, grade: MarkGrade) => {
+      const markError = deps.memorisation.check(run, grade)
       if (markError) deps.onError(markError)
       const logError = deps.plan.noteReviewed()
       if (logError) deps.onError(logError)

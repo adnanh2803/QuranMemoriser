@@ -24,7 +24,9 @@ export class ReaderPlan {
     this.log.filter((day) => day.learned + day.reviewed > 0).map((day) => day.date),
   )
   /** Consecutive active days ending today or yesterday. */
-  readonly streak = $derived(streakOf(this.activeDays, localDate(this.clock())))
+  get streak(): number {
+    return streakOf(this.activeDays, localDate(this.clock()))
+  }
 
   constructor(
     private readonly repository: PlanRepository,

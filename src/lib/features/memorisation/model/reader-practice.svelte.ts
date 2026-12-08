@@ -7,7 +7,7 @@
  * they arrive as hooks and the session needs no browser APIs of its own.
  */
 import type { SelectionRun } from "../../../domain/schemas"
-import type { MarkGrade, MemorisationMark } from "../data/memorisation-repository"
+import type { MarkGrade } from "../data/memorisation-repository"
 
 /** Whether the range's recitation plays while its words are hidden. */
 const RECITE_KEY = "qm.practiceRecite"
@@ -22,11 +22,11 @@ export interface PracticeSummary {
 
 export interface PracticeHooks {
   /** Bring a range on screen and, with recitation on, start its audio. */
-  onFocus: (mark: MemorisationMark) => void
+  onFocus: (run: SelectionRun) => void
   /** The sitting moves to another range: the take goes with the one it was on. */
   onLeave: () => void
   /** The reader graded a range; the store and the log are written here. */
-  onGrade: (mark: MemorisationMark, grade: MarkGrade) => void
+  onGrade: (run: SelectionRun, grade: MarkGrade) => void
   /** A range was just learned in a learning sitting, and counts for the day. */
   onLearn: (run: SelectionRun) => void
   /** The sitting ended — the last range done, or the reader stopped it. */
@@ -34,7 +34,8 @@ export interface PracticeHooks {
 }
 
 export class ReaderPractice {
-  queue = $state<MemorisationMark[]>([])
+  /** The sitting's ranges: saved marks in a review, one new portion in a hifz sitting. */
+  queue = $state<SelectionRun[]>([])
   index = $state(0)
   /** The step of the sitting; a range is looked at before it is recited. */
   stage = $state<PracticeStage>("blur")
@@ -54,12 +55,12 @@ export class ReaderPractice {
     return this.queue.length > 0 && this.index < this.queue.length
   }
 
-  get current(): MemorisationMark | null {
+  get current(): SelectionRun | null {
     return this.active ? (this.queue[this.index] ?? null) : null
   }
 
   /** The run the sheet hides: the current range while it is being recorded. */
-  get veiled(): MemorisationMark | null {
+  get veiled(): SelectionRun | null {
     return this.mode === "review" && this.stage === "record" ? this.current : null
   }
 
@@ -72,7 +73,7 @@ export class ReaderPractice {
   }
 
   /** Begin a sitting over these ranges; the first one comes on screen blurred. */
-  start(queue: MemorisationMark[], target: number): void {
+  start(queue: readonly SelectionRun[], target: number): void {
     if (queue.length === 0) return
     this.queue = [...queue]
     this.index = 0

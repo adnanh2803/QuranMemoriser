@@ -16,10 +16,7 @@ import OfflineAudioDialog from "../../audio/components/OfflineAudioDialog.svelte
 import type { OfflineAudioRepository } from "../../audio/data/offline-audio-repository"
 import { AudioPlayer } from "../../audio/model/player.svelte"
 import type { BookmarkRepository } from "../data/bookmark-repository"
-import type {
-  MemorisationMark,
-  MemorisationRepository,
-} from "../../memorisation/data/memorisation-repository"
+import type { MemorisationRepository } from "../../memorisation/data/memorisation-repository"
 import type { CommandContext, MushafRepository } from "../data/mushaf-repository"
 import type { PageFontRegistry } from "../data/page-fonts"
 import type { PlanRepository } from "../../memorisation/data/plan-repository"
@@ -52,6 +49,7 @@ import {
   ExtendRun,
   type RunCandidate,
   type SelectionEngine,
+  type SelectionRun,
   TapRun,
 } from "../model/selection.svelte"
 import AyahList from "./AyahList.svelte"
@@ -276,7 +274,7 @@ const gestures = createReaderGestures({
 })
 
 /** Bring a reviewed range on screen and clear the sheet of a selection. */
-function focusMark(mark: MemorisationMark): void {
+function focusMark(mark: SelectionRun): void {
   const page = firstPageOf(ayahs, mark)
   if (page !== null) navigation.showPage(page)
   // A sitting is read on the printed page, so the ayah list steps aside.
