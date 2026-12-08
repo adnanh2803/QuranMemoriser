@@ -14,12 +14,12 @@ describe("practiceSteps", () => {
 describe("step copy", () => {
   it("names a label and a line for every step", () => {
     expect(PRACTICE_STEP_LABEL).toEqual({
-      blur: "Look",
-      repeat: "Repeat",
+      blur: "Read",
+      repeat: "Recite",
       record: "Record",
       compare: "Compare",
     })
-    expect(stepGuidance("blur", 3)).toContain("Look")
+    expect(stepGuidance("blur", 3)).toContain("Done reading")
     expect(stepGuidance("repeat", 5)).toContain("5 times")
     expect(stepGuidance("record", 3)).toContain("hidden")
     expect(stepGuidance("compare", 3)).toContain("grade")

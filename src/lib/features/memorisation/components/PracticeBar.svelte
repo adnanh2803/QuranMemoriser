@@ -132,10 +132,14 @@ $effect(() => {
           type="button"
           class={primary}
           onclick={() => practice.beginRepeat()}
-          aria-label="Recite from memory"
+          aria-label="Done reading, go to the recite step"
+          title="Then recite it from memory"
         >
-          <PracticeIcon step="repeat" class="mr-1.5 h-4 w-4" />
-          Recite
+          Done reading
+          <svg class="ml-1.5" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h13"></path>
+            <path d="m13 6 6 6-6 6"></path>
+          </svg>
         </button>
       </div>
     {:else if step === "repeat"}

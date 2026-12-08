@@ -6,7 +6,7 @@ bookmarks, and a memorisation tracker that rules learned passages on the page
 and reports coverage per surah; the rules can be hidden from the reader menu.
 A daily plan proposes the next ayat of the surah you are memorising, lists the
 learned ranges due for review, and runs a review sitting on the page itself, one
-step at a time: the range is looked at with the rest of the page blurred, recited
+step at a time: the range is read with the rest of the page blurred, recited
 from memory as many times as the plan asks, then recorded while it is hidden, and
 last compared beside your own recitation — blurred again — and graded "Needs work",
 "Good" or "Solid". The grade sets when it comes back, from tomorrow out to a month,

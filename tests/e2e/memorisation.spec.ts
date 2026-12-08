@@ -80,8 +80,9 @@ test("reviews a learned range: looked at, repeated, hidden, compared", async ({ 
   const bar = page.getByRole("region", { name: "Review practice" })
   await expect(bar).toBeVisible()
 
-  // The range is looked at first, with the rest of the page blurred.
-  await expect(bar.getByRole("status")).toContainText("Look at the range")
+  // The range is read first, with the rest of the page blurred.
+  await expect(bar.getByRole("status")).toContainText("Read the range")
+  await expect(bar.getByRole("button", { name: "Done reading, go to the recite step" })).toBeVisible()
   await expect(page.locator(".mushaf.focus-selection")).toHaveCount(1)
   await expect(page.locator(".m-word.m-veiled")).toHaveCount(0)
   const filterOf = async (ayah: string) =>
@@ -93,7 +94,7 @@ test("reviews a learned range: looked at, repeated, hidden, compared", async ({ 
   expect(await filterOf("2")).toContain("blur")
 
   // Recite it through the plan's repeats; the last one hides the range.
-  await bar.getByRole("button", { name: "Recite from memory" }).click()
+  await bar.getByRole("button", { name: "Done reading, go to the recite step" }).click()
   const count = bar.getByRole("button", { name: "Count one recitation" })
   await expect(count).toContainText("0/3")
   await count.click()
@@ -139,7 +140,8 @@ test("starts a review from Hifz", async ({ page }) => {
 
   const bar = page.getByRole("region", { name: "Review practice" })
   await expect(bar).toBeVisible()
-  await expect(bar.getByRole("status")).toContainText("Look at the range")
+  await expect(bar.getByRole("status")).toContainText("Read the range")
+  await expect(bar.getByRole("button", { name: "Done reading, go to the recite step" })).toBeVisible()
   await expect(page.locator(".mushaf.focus-selection")).toHaveCount(1)
 })
 
