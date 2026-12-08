@@ -44,7 +44,7 @@ let syncOpen = $state(false)
         <img
           src="{import.meta.env.BASE_URL}icons/icon.svg"
           alt=""
-          class="h-11 w-11 rounded-[14px] shadow-sm"
+          class="h-11 w-11 rounded-xl shadow-sm"
         />
         <div class="min-w-0 flex-1">
           <div class="text-[1.05rem] font-semibold tracking-tight text-ink">Qur’an Memoriser</div>
