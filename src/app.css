@@ -76,10 +76,11 @@
   --info: #2c6aa3;
   --hairline: rgba(43, 33, 24, 0.1);
   --page: #fdf8ec;
-  /* The mark keeps its green tile, with the lamp in the sand's own gold. */
-  --mark-tile: #0f6b4f;
+  /* The mark keeps its green tile, a shade warmer than parchment's, with the
+     lamp in a gold that still clears the tile. */
+  --mark-tile: #0d5f46;
   --mark-figure: #fdf8ec;
-  --mark-lamp: #c08a1e;
+  --mark-lamp: #d9a63c;
   color-scheme: light;
 }
 
@@ -100,11 +101,11 @@
   --info: #7fb0e6;
   --hairline: rgba(234, 228, 218, 0.1);
   --page: #211e1b;
-  /* At night the mark turns over: the gold becomes the tile and the green
+  /* At night the mark turns over: the gold becomes the tile and a deep green
      becomes the lamp, so it stays a bright object on a dark page. */
   --mark-tile: #c9a227;
   --mark-figure: #1b1917;
-  --mark-lamp: #0f6b4f;
+  --mark-lamp: #0b4635;
   color-scheme: dark;
 }
 
