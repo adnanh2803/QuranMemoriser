@@ -296,7 +296,7 @@ function onKeydown(event: KeyboardEvent): void {
                 {/each}
               </select>
             </label>
-            <label class="flex min-w-0 flex-1 items-center gap-2 text-sm">
+            <label class="flex w-full items-center gap-2 text-sm">
               <span class="shrink-0 text-ink-muted">Surah</span>
               <select
                 class="min-w-0 flex-1 rounded-lg border border-hairline bg-surface px-2 py-1 text-sm"
