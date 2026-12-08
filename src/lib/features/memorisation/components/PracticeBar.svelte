@@ -87,7 +87,8 @@ $effect(() => {
 {#if practice.active}
   <PracticeDockFrame {practice} {learning} {label} onEnd={() => practice.end()}>
     {#if !learning}
-      <ol class="flex items-center gap-1.5" aria-label="Steps">
+      <div class="flex items-center justify-between gap-2">
+        <ol class="flex items-center gap-1.5" aria-label="Steps">
         {#each steps as item (item)}
           {@const state = stepState(item)}
           <li
@@ -116,6 +117,10 @@ $effect(() => {
           {/if}
         {/each}
       </ol>
+        <span class="shrink-0 text-xs font-semibold tabular-nums text-accent" aria-label="Recitations counted">
+          {practice.repeats}/{practice.target} recited
+        </span>
+      </div>
     {/if}
 
     <p class="text-xs leading-relaxed text-ink-muted" role="status">
