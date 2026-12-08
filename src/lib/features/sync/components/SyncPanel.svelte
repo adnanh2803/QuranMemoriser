@@ -27,6 +27,14 @@ let signedOut = $state(false)
 
 const error = $derived(auth.error ?? sync.error)
 const busy = $derived(auth.busy || sync.state === "syncing")
+const googleCallback = $derived(auth.googleCallback)
+
+// Google is enabled in the dashboard, not in the app, so the panel asks again
+// each time it opens rather than keeping the answer it got at start-up.
+$effect(() => {
+  if (open && auth.configured) void auth.refreshProviders()
+})
+
 const fieldClass =
   "w-full rounded-xl border border-hairline bg-bg px-3 py-2 text-sm text-ink placeholder:text-ink-muted/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
 const buttonClass =
@@ -183,8 +191,13 @@ function disconnect(): void {
             </button>
           {:else if auth.googleEnabled === false}
             <p class="text-[11px] leading-relaxed text-ink-muted">
-              Google is turned off for this project; enable it under
-              Authentication → Providers in Supabase, or use the magic link above.
+              Google is turned off for this project. In Google Cloud, add
+              <span class="break-all font-mono text-[10px]">{googleCallback}</span>
+              as an authorized redirect URI, then paste the client ID and secret
+              into Supabase under Authentication → Sign In / Providers → Google,
+              and enable it there. Allow
+              <span class="break-all font-mono text-[10px]">{auth.appUrl}</span>
+              under Authentication → URL Configuration, then reopen this panel for the button.
             </p>
           {/if}
           {#if linkSent}

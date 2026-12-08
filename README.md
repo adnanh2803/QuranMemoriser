@@ -102,7 +102,10 @@ row-level security keeps each reader's rows to themselves. Set the project once:
    application, with `https://<your-project>.supabase.co/auth/v1/callback` as an
    authorized redirect URI, then paste its client ID and secret into Supabase under
    Authentication → Sign In / Providers → Google and enable it. The panel only
-   shows the Google button once the project reports it enabled.
+   shows the Google button once the project reports it enabled, and prints both
+   addresses to register while it is off: the OAuth client's redirect URI and
+   this app's own URL. Add the app's URL under Authentication → URL
+   Configuration too, as the Site URL or a redirect URL.
 4. Build with the project's URL and its **anon public** key, so readers only ever
    see a sign-in: add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to the
    site's build environment (Cloudflare: Workers & Pages → this app → Settings →

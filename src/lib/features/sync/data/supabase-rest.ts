@@ -20,9 +20,14 @@ export class SupabaseRest {
     private readonly request: FetchLike = (url, init) => fetch(url, init),
   ) {}
 
+  /** The project's base URL, as every endpoint below is built from it. */
+  get url(): string {
+    return this.settings.url.replace(/\/$/, "")
+  }
+
   /** Send a magic link (or a sign-up link) to an email address. */
   async signInWithEmail(email: string): Promise<void> {
-    const response = await this.request(`${this.settings.url}/auth/v1/otp`, {
+    const response = await this.request(`${this.url}/auth/v1/otp`, {
       method: "POST",
       headers: this.headers(),
       body: JSON.stringify({ email: email.trim(), create_user: true }),
@@ -33,7 +38,7 @@ export class SupabaseRest {
   /** Google's sign-in page, which returns to the app with tokens in the hash. */
   signInWithProvider(provider: SyncProvider, redirectTo: string): string {
     const query = new URLSearchParams({ provider, redirect_to: redirectTo })
-    return `${this.settings.url}/auth/v1/authorize?${query.toString()}`
+    return `${this.url}/auth/v1/authorize?${query.toString()}`
   }
 
   /**
@@ -43,7 +48,7 @@ export class SupabaseRest {
    * dashboard from sending the reader to the endpoint's raw JSON error.
    */
   async providers(): Promise<{ google: boolean } | null> {
-    const response = await this.request(`${this.settings.url}/auth/v1/settings`, {
+    const response = await this.request(`${this.url}/auth/v1/settings`, {
       headers: this.headers(),
     })
     if (!response.ok) return null
@@ -68,7 +73,7 @@ export class SupabaseRest {
   /** Trade a refresh token for a fresh access token. */
   async refresh(session: SyncSession): Promise<SyncSession | null> {
     const response = await this.request(
-      `${this.settings.url}/auth/v1/token?grant_type=refresh_token`,
+      `${this.url}/auth/v1/token?grant_type=refresh_token`,
       {
         method: "POST",
         headers: this.headers(),
@@ -87,7 +92,7 @@ export class SupabaseRest {
 
   /** End the session on the server; a failure leaves the local tokens alone. */
   async signOut(session: SyncSession): Promise<void> {
-    await this.request(`${this.settings.url}/auth/v1/logout`, {
+    await this.request(`${this.url}/auth/v1/logout`, {
       method: "POST",
       headers: this.headers(session.accessToken),
     })
@@ -95,7 +100,7 @@ export class SupabaseRest {
 
   /** The project's row for the signed-in reader, if the table has one. */
   async select<T>(table: string, query: string, token: string): Promise<T[]> {
-    const response = await this.request(`${this.settings.url}/rest/v1/${table}?${query}`, {
+    const response = await this.request(`${this.url}/rest/v1/${table}?${query}`, {
       headers: this.headers(token),
     })
     await this.expect(response)
@@ -105,7 +110,7 @@ export class SupabaseRest {
   /** Insert the rows, or update the row already stored under their key. */
   async upsert(table: string, rows: unknown[], token: string): Promise<void> {
     if (rows.length === 0) return
-    const response = await this.request(`${this.settings.url}/rest/v1/${table}`, {
+    const response = await this.request(`${this.url}/rest/v1/${table}`, {
       method: "POST",
       headers: {
         ...this.headers(token),
@@ -120,7 +125,7 @@ export class SupabaseRest {
   /** Upload one file to the private bucket, replacing an older attempt. */
   async upload(path: string, blob: Blob, token: string): Promise<void> {
     const response = await this.request(
-      `${this.settings.url}/storage/v1/object/recordings/${path}`,
+      `${this.url}/storage/v1/object/recordings/${path}`,
       {
         method: "POST",
         headers: {
@@ -137,7 +142,7 @@ export class SupabaseRest {
   /** Download one file from the private bucket, or null when it is absent. */
   async download(path: string, token: string): Promise<Blob | null> {
     const response = await this.request(
-      `${this.settings.url}/storage/v1/object/recordings/${path}`,
+      `${this.url}/storage/v1/object/recordings/${path}`,
       { headers: this.headers(token) },
     )
     if (response.status === 404) return null

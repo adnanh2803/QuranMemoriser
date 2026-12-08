@@ -44,6 +44,20 @@ export class AuthEngine {
     return this.session?.email ?? null
   }
 
+  /** The app's own address, which a sign-in redirect returns to. */
+  get appUrl(): string {
+    return `${location.origin}${location.pathname}`
+  }
+
+  /**
+   * The redirect URI the project's Google OAuth client must allow: Google
+   * returns to Supabase, and Supabase returns here.
+   */
+  get googleCallback(): string | null {
+    const url = this.client?.url
+    return url === undefined ? null : `${url}/auth/v1/callback`
+  }
+
   /** Restore the saved project and session, and finish a sign-in redirect. */
   async init(): Promise<void> {
     const settings = this.settings.load()
@@ -53,7 +67,7 @@ export class AuthEngine {
     }
     this.configured = true
     this.client = new SupabaseRest(settings)
-    void this.loadProviders()
+    void this.refreshProviders()
     if (await this.finishRedirect()) return
     const saved = this.sessions.load()
     if (saved !== null) this.session = (await this.refreshIfNeeded(saved)) ?? saved
@@ -66,7 +80,7 @@ export class AuthEngine {
     try {
       this.client = new SupabaseRest(this.settings.save(url, anonKey))
       this.configured = true
-      void this.loadProviders()
+      void this.refreshProviders()
       await this.finishRedirect()
     } catch (error) {
       this.error = messageOf(error)
@@ -110,8 +124,7 @@ export class AuthEngine {
       this.error = "Connect your Supabase project first"
       return
     }
-    const here = `${location.origin}${location.pathname}`
-    location.assign(client.signInWithProvider("google", here))
+    location.assign(client.signInWithProvider("google", this.appUrl))
   }
 
   async signOut(): Promise<void> {
@@ -136,8 +149,13 @@ export class AuthEngine {
     return fresh.accessToken
   }
 
-  /** Ask the project which providers it enabled, so no button goes nowhere. */
-  private async loadProviders(): Promise<void> {
+  /**
+   * Ask the project which providers it enabled, so no button goes nowhere.
+   *
+   * The panel asks again when it opens, so turning Google on in the dashboard
+   * takes effect without reloading the app.
+   */
+  async refreshProviders(): Promise<void> {
     const client = this.client
     if (client === null) return
     try {
