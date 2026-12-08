@@ -95,11 +95,13 @@ export function buildDailyPlan(input: PlanInput): DailyPlan {
   const pageOf = pageLookup(input.ayahs)
   const due = dueSorted(input.marks, input.today)
 
-  // The split is by age alone, so a range never sits in both portions.
+  // The split is by age alone, so a range never sits in both portions. A mark
+  // with no learning day is an old one: it cannot be recent.
   const sabqiDue: MemorisationMark[] = []
   const manzilDue: MemorisationMark[] = []
   for (const mark of due) {
-    if (daysBetween(mark.learnedOn, input.today) <= SABQI_DAYS) sabqiDue.push(mark)
+    const age = mark.learnedOn === null ? Number.POSITIVE_INFINITY : daysBetween(mark.learnedOn, input.today)
+    if (age <= SABQI_DAYS) sabqiDue.push(mark)
     else manzilDue.push(mark)
   }
   const sabqi = fitToPages(sabqiDue, input.settings.sabqiPages, pageOf)
