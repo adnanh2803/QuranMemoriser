@@ -102,10 +102,10 @@
   --hairline: rgba(234, 228, 218, 0.1);
   --page: #211e1b;
   /* At night the mark turns over: the gold becomes the tile, the arch is the
-     night's own ink, and the lamp is a cream light in it. */
+     night's own ink, and the lamp a deep green that reads on gold. */
   --mark-tile: #c9a227;
   --mark-figure: #1b1917;
-  --mark-lamp: #f3e8cf;
+  --mark-lamp: #0b4635;
   color-scheme: dark;
 }
 
