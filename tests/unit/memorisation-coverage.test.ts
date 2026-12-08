@@ -186,7 +186,7 @@ describe("computeCoverage of a page, juz and hizb", () => {
   })
 
   it("counts each juz and hizb over the verses it holds", () => {
-    const ayahs = [ayah(1, 1, 1, 1, 1), ayah(2, 1, 1, 2), ayah(3, 2, 2, 3)]
+    const ayahs = [ayah(1, 1, 1, 1), ayah(2, 1, 1, 2), ayah(3, 2, 2, 3)]
     const report = computeCoverage(
       [surah(1, 3)],
       [3, 2, 4],

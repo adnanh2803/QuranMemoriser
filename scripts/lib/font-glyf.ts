@@ -59,12 +59,14 @@ export function anchorDegenerateContours(glyf: Uint8Array): number {
       if (count > 0 && count < MIN_AREA_POINTS) {
         let hasOffCurve = false
         for (let p = 0; p < count; p++) {
-          if ((glyf[flagAt + p] & OFF_CURVE) !== 0) hasOffCurve = true
+          if (((glyf[flagAt + p] ?? 0) & OFF_CURVE) !== 0) hasOffCurve = true
         }
         if (hasOffCurve) {
           // A mixed short contour can also keep its whole glyph from painting;
           // normalize every point, matching the verified anchor-all variant.
-          for (let p = 0; p < count; p++) glyf[flagAt + p] &= ~OFF_CURVE
+          for (let p = 0; p < count; p++) {
+            glyf[flagAt + p] = (glyf[flagAt + p] ?? 0) & ~OFF_CURVE
+          }
           changed++
         }
       }

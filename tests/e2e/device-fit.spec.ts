@@ -242,7 +242,7 @@ for (const pageNumber of [302, 472, 566]) {
           ctx.fillText(glyph, 10, 76)
           const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height)
           let ink = 0
-          for (let at = 3; at < data.length; at += 4) if (data[at] > 64) ink++
+          for (let at = 3; at < data.length; at += 4) if ((data[at] ?? 0) > 64) ink++
           if (ink === 0) blank.push(glyph)
         }
         return blank
