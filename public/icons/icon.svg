@@ -6,13 +6,18 @@
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="128" fill="url(#g)"/>
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M256 150v232" stroke="rgba(255,253,248,0.35)" stroke-width="8"/>
-    <path d="M118 156c42-18 92-14 138 12v224c-46-26-96-30-138-12z" fill="#FFFDF8" fill-opacity="0.96" stroke="rgba(255,253,248,0.25)" stroke-width="4"/>
-    <path d="M394 156c-42-18-92-14-138 12v224c46-26 96-30 138-12z" fill="#FFFDF8" fill-opacity="0.96" stroke="rgba(255,253,248,0.25)" stroke-width="4"/>
-    <path d="M150 204h74M150 244h74M150 284h52" stroke="#1F5B45" stroke-width="10" opacity="0.55"/>
-    <path d="M288 204h74M288 244h74M310 284h52" stroke="#1F5B45" stroke-width="10" opacity="0.55"/>
-    <circle cx="256" cy="344" r="24" fill="#E0C35A"/>
-    <circle cx="256" cy="344" r="11" fill="#0A5C42" opacity="0.9"/>
+  <!-- The open mushaf: two parchment leaves meeting at the spine. -->
+  <path d="M256 166c-44-26-104-26-146-8v226c42-18 102-18 146 8z" fill="#FFFDF8"/>
+  <path d="M256 166c44-26 104-26 146-8v226c-42-18-102-18-146 8z" fill="#FFFDF8"/>
+  <!-- Verse lines, heavy enough to read at a home-screen size. -->
+  <g stroke="#1F5B45" stroke-width="12" stroke-linecap="round" opacity="0.5">
+    <path d="M136 226h88M136 262h88M136 298h64"/>
+    <path d="M288 226h88M288 262h88M312 298h64"/>
+  </g>
+  <!-- The memory seal on the spine: a gold disc with a brain. -->
+  <circle cx="256" cy="344" r="46" fill="#E0C35A"/>
+  <g fill="none" stroke="#0A5C42" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M250 312c-12 0-20 9-20 20 0 4 1 7 3 9-4 3-6 7-6 12 0 8 6 14 14 14 1 0 2 0 3-1v-54z"/>
+    <path d="M262 312c12 0 20 9 20 20 0 4-1 7-3 9 4 3 6 7 6 12 0 8-6 14-14 14-1 0-2 0-3-1v-54z"/>
   </g>
 </svg>
