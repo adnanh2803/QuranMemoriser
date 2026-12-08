@@ -20,7 +20,7 @@ import PracticeBar from "../../memorisation/components/PracticeBar.svelte"
 import type { MemorisationRepository } from "../../memorisation/data/memorisation-repository"
 import type { PlanRepository } from "../../memorisation/data/plan-repository"
 import { createPlanActions } from "../../memorisation/model/plan-actions"
-import { buildDailyPlan, firstPageOf } from "../../memorisation/model/day-plan"
+import { buildDailyPlan, type DailyPlan, firstPageOf } from "../../memorisation/model/day-plan"
 import { createPracticeHooks, listenTo } from "../../memorisation/model/practice-audio"
 import { PracticeVoice } from "../../memorisation/model/practice-voice"
 import { ReaderMemorisation } from "../../memorisation/model/reader-memorisation.svelte"
@@ -129,7 +129,7 @@ const memorisation = new ReaderMemorisation(
   memorisationRepository,
   () => new Date(),
   // Nothing rests longer than one whole revision cycle of the day's plan.
-  () => dailyPlan.pages.cycle,
+  (): number => dailyPlan.pages.cycle,
 )
 // svelte-ignore state_referenced_locally - repository instance is stable for component lifetime
 const plan = new ReaderPlan(planRepository)
@@ -159,7 +159,7 @@ const ledger = $derived(data.ledger)
 /** Learned coverage, or null until the word index has loaded. */
 const coverage = $derived(memorisation.report(data.surahs, data.ayahs, data.ledger))
 /** The day's plan, built from the stores and the verse index on every change. */
-const dailyPlan = $derived.by(() =>
+const dailyPlan: DailyPlan = $derived.by(() =>
   buildDailyPlan({
     surahs: data.surahs,
     wordsPerVerse: memorisation.wordsPerVerse(data.surahs, data.ledger) ?? [],
