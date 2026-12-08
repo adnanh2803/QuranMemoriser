@@ -72,14 +72,11 @@ export class SupabaseRest {
 
   /** Trade a refresh token for a fresh access token. */
   async refresh(session: SyncSession): Promise<SyncSession | null> {
-    const response = await this.request(
-      `${this.url}/auth/v1/token?grant_type=refresh_token`,
-      {
-        method: "POST",
-        headers: this.headers(),
-        body: JSON.stringify({ refresh_token: session.refreshToken }),
-      },
-    )
+    const response = await this.request(`${this.url}/auth/v1/token?grant_type=refresh_token`, {
+      method: "POST",
+      headers: this.headers(),
+      body: JSON.stringify({ refresh_token: session.refreshToken }),
+    })
     if (!response.ok) return null
     const body = (await response.json()) as {
       access_token?: string
