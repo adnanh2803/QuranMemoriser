@@ -85,15 +85,15 @@ export class ReaderPractice {
   }
 
   /**
-   * Learn a portion: it is shown rather than veiled, so the reader recites along
-   * with it, and one tap saves it as learned for tomorrow.
+   * Learn a portion as a hifz sitting: it is looked at, recited the plan's number
+   * of times, recorded, compared, and then saved as learned with one tap.
    */
-  startLearn(run: SelectionRun): void {
+  startLearn(run: SelectionRun, target: number): void {
     this.queue = [run]
     this.index = 0
     this.stage = "blur"
     this.repeats = 0
-    this.target = 1
+    this.target = Math.max(1, Math.trunc(target))
     this.summary = null
     this.mode = "learn"
     this.focus()

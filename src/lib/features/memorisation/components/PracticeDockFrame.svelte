@@ -192,13 +192,11 @@ $effect(() => {
       </button>
       <span
         class="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold tracking-wide text-accent uppercase"
-        >{learning ? "Learn" : "Review"} {practice.position}/{practice.size}</span
+        >{learning ? "Hifz" : "Review"} {practice.position}/{practice.size}</span
       >
-      {#if !learning}
-        <span class="shrink-0 text-xs font-semibold tabular-nums text-accent" aria-label="Recitations counted">
-          {practice.repeats}/{practice.target} recited
-        </span>
-      {/if}
+      <span class="shrink-0 text-xs font-semibold tabular-nums text-accent" aria-label="Recitations counted">
+        {practice.repeats}/{practice.target} recited
+      </span>
       <button
         type="button"
         class="{iconButton} ml-auto"

@@ -69,10 +69,10 @@ export function createPlanActions(deps: PlanActionDeps): PlanActions {
     // A selection anywhere inside a learned range revises that range: the reader
     // points at the passage, so the range that holds it is what comes up.
     const marks = reviewFrom(deps.memorisation.marks, run)
-    // Nothing learned yet in sight: Practise starts a learning sitting over the
+    // Nothing learned yet in sight: Hifz starts a learning sitting over the
     // selection itself, so pressing it always does something.
     if (marks.length === 0) {
-      deps.practice.startLearn(run)
+      deps.practice.startLearn(run, deps.plan.settings.repeats)
       return
     }
     deps.practice.start(marks, deps.plan.settings.repeats)
@@ -109,14 +109,14 @@ export function createPlanActions(deps: PlanActionDeps): PlanActions {
       deps.practice.start(deps.dailyPlan().due, deps.plan.settings.repeats)
     },
 
-    /** Show the proposed portion with the normal selection dock around it. */
+    /** Start a hifz sitting on the proposed portion: look, recite n times, record, compare. */
     openPortion() {
       const run = deps.dailyPlan().portion
       if (run === null) return
       deps.closePlan()
       const page = firstPageOf(deps.ayahs(), run)
       if (page !== null) deps.showPage(page)
-      dispatchSelection(deps.selection, new SelectRun(run), deps.context)
+      deps.practice.startLearn(run, deps.plan.settings.repeats)
     },
 
     learnPortion,

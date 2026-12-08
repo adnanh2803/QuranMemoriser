@@ -334,6 +334,16 @@ $effect(() => {
         </button>
         <button
           type="button"
+          class="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-hairline px-3 text-sm font-semibold text-info transition hover:bg-accent-soft active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onclick={onPractise}
+          aria-label="Hifz this selection"
+          title="Hifz: look, recite, record and compare the selection"
+        >
+          <SelectionActionIcon action="practise" class="h-4 w-4" />
+          Hifz
+        </button>
+        <button
+          type="button"
           class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted transition hover:bg-accent-soft hover:text-ink active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           onclick={() => (moreOpen = !moreOpen)}
           aria-label="More selection actions"
@@ -386,16 +396,6 @@ $effect(() => {
         >
           <SelectionActionIcon action="bookmark" />
           Bookmark
-        </button>
-        <button
-          type="button"
-          class="{moreAction} text-info"
-          onclick={onPractise}
-          aria-label="Practise from this selection"
-          title="Revise the learned ranges from here, words veiled"
-        >
-          <SelectionActionIcon action="practise" />
-          Practise
         </button>
         <button
           type="button"

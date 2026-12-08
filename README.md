@@ -17,8 +17,9 @@ brought to the top of the sheet first, so the bar never sits over the words.
 Recordings stay on this device and are only ever kept on your own account.
 **Hifz**, in the reader menu and in the navigation sheet, is the one place the plan
 opens: the surah being memorised, its next new ayat, the ranges due today, and the
-sitting's settings. **Practise** in the selection dock revises from wherever you
-selected, so a range is chosen on the page before the sitting starts. Entries are
+sitting's settings. **Go to it** starts a hifz sitting on that new portion, and the
+**Hifz** button in the selection dock does the same for the selection. Both step through
+look, recite the plan's number of times, record and compare, then save the range as learned. Entries are
 local, with a streak and a day log. Learned words are reported as a percentage on
 every surah, page, juz and hizb row of the navigation sheet. A selection can be
 read on its own: **Blur rest** in the selection dock blurs every other word of the

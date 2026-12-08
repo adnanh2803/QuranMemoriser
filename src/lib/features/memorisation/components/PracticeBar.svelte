@@ -86,83 +86,41 @@ $effect(() => {
 
 {#if practice.active}
   <PracticeDockFrame {practice} {learning} {label} onEnd={() => practice.end()}>
-    {#if !learning}
-      <ol class="flex items-center gap-1.5" aria-label="Steps">
-        {#each steps as item (item)}
-          {@const state = stepState(item)}
-          <li
-            class="flex items-center gap-1.5 text-xs {state === 'todo' ? 'text-ink-muted/60' : 'text-ink'}"
-            aria-current={state === "current" ? "step" : undefined}
+    <ol class="flex items-center gap-1.5" aria-label="Steps">
+      {#each steps as item (item)}
+        {@const state = stepState(item)}
+        <li
+          class="flex items-center gap-1.5 text-xs {state === 'todo' ? 'text-ink-muted/60' : 'text-ink'}"
+          aria-current={state === "current" ? "step" : undefined}
+        >
+          <span
+            class="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold {state ===
+            'current'
+              ? 'bg-accent text-white'
+              : state === 'done'
+                ? 'bg-accent-soft text-accent'
+                : 'bg-hairline text-ink-muted'}"
+            aria-hidden="true"
           >
-            <span
-              class="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold {state ===
-              'current'
-                ? 'bg-accent text-white'
-                : state === 'done'
-                  ? 'bg-accent-soft text-accent'
-                  : 'bg-hairline text-ink-muted'}"
-              aria-hidden="true"
-            >
-              {#if state === "done"}
-                ✓
-              {:else}
-                <PracticeIcon step={item} class="h-3.5 w-3.5" />
-              {/if}
-            </span>
-            {PRACTICE_STEP_LABEL[item]}
-          </li>
-          {#if item !== steps[steps.length - 1]}
-            <span class="h-px w-4 bg-hairline" aria-hidden="true"></span>
-          {/if}
-        {/each}
-      </ol>
-    {/if}
+            {#if state === "done"}
+              ✓
+            {:else}
+              <PracticeIcon step={item} class="h-3.5 w-3.5" />
+            {/if}
+          </span>
+          {PRACTICE_STEP_LABEL[item]}
+        </li>
+        {#if item !== steps[steps.length - 1]}
+          <span class="h-px w-4 bg-hairline" aria-hidden="true"></span>
+        {/if}
+      {/each}
+    </ol>
 
     <p class="text-xs leading-relaxed text-ink-muted" role="status">
-      {learning
-        ? "Recite it from memory, aloud. When it is fluent, mark it learned."
-        : stepGuidance(step, practice.target)}
+      {stepGuidance(step, practice.target)}
     </p>
 
-    {#if learning}
-      <button type="button" class={secondary} onclick={onListen} aria-label="Listen to the reciter">
-        <PracticeIcon step="blur" class="mr-1.5 h-4 w-4" />
-        Listen
-      </button>
-      {#if recorder.supported}
-        <button
-          type="button"
-          class={secondary}
-          onclick={onRecord}
-          aria-label={recorder.state === "recording" ? "Stop recording" : "Record my recitation"}
-        >
-          <PracticeIcon step="record" class="mr-1.5 h-4 w-4" />
-          {recorder.state === "recording"
-            ? "Stop"
-            : recorder.hasRecording
-              ? "Re-record"
-              : "Record"}
-        </button>
-      {/if}
-      {#if recorder.hasRecording}
-        <button
-          type="button"
-          class={secondary}
-          onclick={() => recorder.togglePlayback()}
-          aria-label={recorder.playing ? "Pause my recitation" : "Play my recitation"}
-        >
-          {recorder.playing ? "Pause" : "Mine"}
-        </button>
-      {/if}
-      <button
-        type="button"
-        class={primary}
-        onclick={() => practice.learn()}
-        aria-label="Mark as learned"
-      >
-        Learned
-      </button>
-    {:else if step === "blur"}
+    {#if step === "blur"}
       <div class="flex flex-wrap items-center gap-2">
         {#if practice.recite}
           <button type="button" class={secondary} onclick={onListen} aria-label="Listen to the reciter">
@@ -230,33 +188,44 @@ $effect(() => {
         {#if recorder.hasRecording}
           {@render takePlayer()}
         {/if}
-        <button
-          type="button"
-          class={secondary}
-          onclick={() => practice.grade("needs-work")}
-          aria-label="Needs work"
-          title="Start the range again tomorrow"
-        >
-          Needs work
-        </button>
-        <button
-          type="button"
-          class={secondary}
-          onclick={() => practice.grade("good")}
-          aria-label="Good"
-          title="Come back a little later"
-        >
-          Good
-        </button>
-        <button
-          type="button"
-          class={primary}
-          onclick={() => practice.grade("solid")}
-          aria-label="Mark as solid"
-          title="Come back much later"
-        >
-          Solid
-        </button>
+        {#if learning}
+          <button
+            type="button"
+            class={primary}
+            onclick={() => practice.learn()}
+            aria-label="Mark as learned"
+          >
+            Learned
+          </button>
+        {:else}
+          <button
+            type="button"
+            class={secondary}
+            onclick={() => practice.grade("needs-work")}
+            aria-label="Needs work"
+            title="Start the range again tomorrow"
+          >
+            Needs work
+          </button>
+          <button
+            type="button"
+            class={secondary}
+            onclick={() => practice.grade("good")}
+            aria-label="Good"
+            title="Come back a little later"
+          >
+            Good
+          </button>
+          <button
+            type="button"
+            class={primary}
+            onclick={() => practice.grade("solid")}
+            aria-label="Mark as solid"
+            title="Come back much later"
+          >
+            Solid
+          </button>
+        {/if}
       </div>
     {/if}
 

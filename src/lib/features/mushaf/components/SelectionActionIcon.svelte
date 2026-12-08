@@ -42,10 +42,8 @@ let { action, class: className = "h-4 w-4" }: Props = $props()
     {:else if action === "bookmark"}
       <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-3.5L6 21V4.75z"></path>
     {:else if action === "practise"}
-      <path d="M4 13a8 8 0 0 1 13.6-5.7L20 9.5"></path>
-      <path d="M20 4.5v5h-5"></path>
-      <path d="M20 11a8 8 0 0 1-13.6 5.7L4 14.5"></path>
-      <path d="M4 19.5v-5h5"></path>
+      <path d="M9.5 4.5a3 3 0 0 0-3 3v.4A3 3 0 0 0 4.5 11a3 3 0 0 0 1.5 2.6A3 3 0 0 0 6.5 19a3 3 0 0 0 3 .5V4.5z"></path>
+      <path d="M14.5 4.5a3 3 0 0 1 3 3v.4A3 3 0 0 1 19.5 11a3 3 0 0 1-1.5 2.6A3 3 0 0 1 17.5 19a3 3 0 0 1-3 .5V4.5z"></path>
     {:else if action === "learned"}
       <circle cx="12" cy="12" r="8.5"></circle>
       <path d="m8.3 12.2 2.5 2.5 4.9-5.1"></path>
