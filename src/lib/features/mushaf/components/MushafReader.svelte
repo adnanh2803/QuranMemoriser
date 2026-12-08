@@ -19,13 +19,7 @@ import PlanDialog from "../../memorisation/components/PlanDialog.svelte"
 import PracticeBar from "../../memorisation/components/PracticeBar.svelte"
 import type { MemorisationRepository } from "../../memorisation/data/memorisation-repository"
 import type { PlanRepository } from "../../memorisation/data/plan-repository"
-import { buildDailyPlan, type DailyPlan, firstPageOf } from "../../memorisation/model/day-plan"
-import { createPlanActions } from "../../memorisation/model/plan-actions"
-import { createPracticeHooks, listenTo } from "../../memorisation/model/practice-audio"
-import { PracticeVoice } from "../../memorisation/model/practice-voice"
-import { ReaderMemorisation } from "../../memorisation/model/reader-memorisation.svelte"
-import { ReaderPlan } from "../../memorisation/model/reader-plan.svelte"
-import { ReaderPractice } from "../../memorisation/model/reader-practice.svelte"
+import { createReaderWiring } from "../../memorisation/model/reader-wiring.svelte"
 import type { SyncEngine } from "../../sync/model/sync.svelte"
 import type { BookmarkRepository } from "../data/bookmark-repository"
 import type { CommandContext, MushafRepository } from "../data/mushaf-repository"
@@ -36,7 +30,7 @@ import { ReaderData } from "../model/reader-data.svelte"
 import { createReaderFit } from "../model/reader-fit.svelte"
 import { ReaderFollow } from "../model/reader-follow.svelte"
 import { createReaderGestures } from "../model/reader-gestures.svelte"
-import { planSummaryText, runVersesLabel, surahOfPage } from "../model/reader-helpers"
+import { surahOfPage } from "../model/reader-helpers"
 import { ReaderNavigation } from "../model/reader-navigation.svelte"
 import { PAGE_COUNT } from "../model/reader-page"
 import { ReaderPlayback } from "../model/reader-playback.svelte"
@@ -47,7 +41,6 @@ import {
   ExtendRun,
   type RunCandidate,
   type SelectionEngine,
-  type SelectionRun,
   TapRun,
 } from "../model/selection.svelte"
 import AyahList from "./AyahList.svelte"
@@ -124,31 +117,23 @@ const playingKey = $derived(follow.enabled && player.active ? (player.current?.k
 
 // svelte-ignore state_referenced_locally - repository instance is stable for component lifetime
 const readerBookmarks = new ReaderBookmarks(bookmarks)
-// svelte-ignore state_referenced_locally - repository instance is stable for component lifetime
-const memorisation = new ReaderMemorisation(
-  memorisationRepository,
-  () => new Date(),
-  // Nothing rests longer than one whole revision cycle of the day's plan.
-  (): number => dailyPlan.pages.cycle,
-)
-// svelte-ignore state_referenced_locally - repository instance is stable for component lifetime
-const plan = new ReaderPlan(planRepository)
-const practice = new ReaderPractice({
-  onFocus: focusMark,
-  onLearn: (run) => planActions.learnRun(run),
-  ...createPracticeHooks({
-    memorisation,
-    plan,
-    player,
-    clearTake: () => voice.clearTake(),
-    onError: setError,
-  }),
+// svelte-ignore state_referenced_locally - the feature's stores are created once, and the wiring owns them
+const wiring = createReaderWiring({
+  memorisation: memorisationRepository,
+  plan: planRepository,
+  selection,
+  player,
+  sync,
+  context,
+  surahs: () => data.surahs,
+  ayahs: () => data.ayahs,
+  ledger: () => data.ledger,
+  showPage,
+  hideList: () => (listView = false),
+  closePlan: () => (planOpen = false),
+  onError: setError,
 })
-const voice = new PracticeVoice(
-  () => practice,
-  () => player,
-  sync.takes,
-)
+const { memorisation, plan, practice, voice, planActions } = wiring
 
 const current = $derived(navigation.current)
 const turnDirection = $derived(navigation.turnDirection)
@@ -156,24 +141,6 @@ const meta = $derived(data.meta)
 const surahs = $derived(data.surahs)
 const ayahs = $derived(data.ayahs)
 const ledger = $derived(data.ledger)
-/** Learned coverage, or null until the word index has loaded. */
-const coverage = $derived(memorisation.report(data.surahs, data.ayahs, data.ledger))
-/** The day's plan, built from the stores and the verse index on every change. */
-const dailyPlan: DailyPlan = $derived.by(() =>
-  buildDailyPlan({
-    surahs: data.surahs,
-    wordsPerVerse: memorisation.wordsPerVerse(data.surahs, data.ledger) ?? [],
-    ayahs: data.ayahs,
-    marks: memorisation.marks,
-    settings: plan.settings,
-    log: plan.log,
-    today: plan.today,
-  }),
-)
-const practiceLabel = $derived(practice.current ? runVersesLabel(surahs, practice.current) : "")
-/** The run the sheet hides while it is recorded; null in every other step. */
-const veiledRun = $derived(practice.stage === "record" ? practice.current : null)
-const planSummary = $derived(planSummaryText(dailyPlan, plan.streak, surahs))
 const juz = $derived(meta ? repository.juzOfPage(current, meta) : null)
 const hizb = $derived(meta ? repository.hizbOfPage(current, meta) : null)
 const currentSurah = $derived(surahOfPage(surahs, current))
@@ -210,10 +177,7 @@ $effect(() => {
 $effect(() => {
   const bookmarkError = readerBookmarks.load()
   if (bookmarkError) setError(bookmarkError)
-  const memorisationError = memorisation.load()
-  if (memorisationError) setError(memorisationError)
-  const planError = plan.load()
-  if (planError) setError(planError)
+  wiring.load()
   return data.load(PAGE_COUNT)
 })
 
@@ -273,38 +237,6 @@ const gestures = createReaderGestures({
   pageCount: PAGE_COUNT,
 })
 
-/** Bring a reviewed range on screen and clear the sheet of a selection. */
-function focusMark(mark: SelectionRun): void {
-  const page = firstPageOf(ayahs, mark)
-  if (page !== null) navigation.showPage(page)
-  // A sitting is read on the printed page, so the ayah list steps aside.
-  listView = false
-  selection.clear()
-  if (practice.recite) void listenToCurrent()
-}
-
-/** Play the current range through the reciter; the reader recites along. */
-function listenToCurrent(): void {
-  const mark = practice.current
-  if (mark === null) return
-  voice.silence()
-  void listenTo(player, context, surahs, mark, setError)
-}
-
-/** The plan's own commands: starting a sitting, showing and learning the portion. */
-const planActions = createPlanActions({
-  plan,
-  memorisation,
-  practice,
-  dailyPlan: () => dailyPlan,
-  surahs: () => data.surahs,
-  ayahs: () => data.ayahs,
-  selection,
-  context,
-  showPage,
-  closePlan: () => (planOpen = false),
-  onError: setError,
-})
 sync.attach({ bookmarks: readerBookmarks, memorisation, plan })
 
 /** Every selection gesture lands here: replace, or extend when asked. */
@@ -367,7 +299,7 @@ function changeTheme(): void {
     onCloseMenu={() => (menuOpen = false)}
     onOpenOfflineAudio={() => openDialog("audio")}
     onOpenPlan={() => openDialog("plan")}
-    {planSummary}
+    planSummary={wiring.planSummary}
     memorisationVisible={memorisation.show}
     onToggleMemorisation={(visible) => memorisation.setShow(visible)}
   />
@@ -375,8 +307,8 @@ function changeTheme(): void {
   <PracticeBar
     {practice}
     recorder={voice.recorder}
-    label={practiceLabel}
-    onListen={listenToCurrent}
+    label={wiring.practiceLabel}
+    onListen={wiring.listen}
     onRecord={() => voice.toggle()}
     onRecite={(enabled) => voice.setRecite(enabled)}
   />
@@ -414,9 +346,9 @@ function changeTheme(): void {
               {ledger}
               bookmarkedKeys={readerBookmarks.saved}
               bookmarkedWordRanges={readerBookmarks.wordRanges}
-              focusRun={selection.focus ? selection.run : practice.stage === "record" ? null : practice.current}
+              focusRun={selection.focus ? selection.run : wiring.veiledRun === null ? practice.current : null}
               memorisationRanges={memorisation.visibleMarks}
-              veiledRun={veiledRun}
+              veiledRun={wiring.veiledRun}
               onSelect={select}
             />
           </div>
@@ -453,7 +385,7 @@ function changeTheme(): void {
     {ayahs}
     {meta}
     {current}
-    {coverage}
+    coverage={wiring.coverage}
     onClose={() => (navOpen = false)}
     onGoSurah={goToSurah}
     onGoJuz={goToJuz}
@@ -470,7 +402,7 @@ function changeTheme(): void {
   />
   <PlanDialog
     open={planOpen}
-    plan={dailyPlan}
+    plan={wiring.dailyPlan}
     settings={plan.settings}
     streak={plan.streak}
     recentDays={plan.recentDays}
