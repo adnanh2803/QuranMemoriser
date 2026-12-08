@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="QuranMemoriser">
   <!-- The mihrab and its lamp, from the Light verse (An-Nur 24:35): one
        full-bleed tile, one open white arch, one gold lamp. No gradient or
-       inner detail, and the mark fills most of the tile, so it reads at 44 px
-       and masks on a home screen. -->
+       inner detail, and the mark fills two thirds of the tile, so it reads at
+       44 px and masks on a home screen. -->
   <rect width="512" height="512" fill="#0f6b4f"/>
   <path
-    d="M124 392V236a132 132 0 0 1 264 0v156"
+    d="M116 392V236a140 140 0 0 1 280 0v156"
     fill="none"
     stroke="#fffdf7"
     stroke-width="48"
     stroke-linecap="round"
   />
-  <circle cx="256" cy="288" r="46" fill="#e3bf6a"/>
+  <circle cx="256" cy="276" r="48" fill="#e3bf6a"/>
 </svg>
