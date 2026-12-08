@@ -116,7 +116,7 @@ describe("ReaderPractice", () => {
 
   it("keeps the range shown in a learning sitting", () => {
     const { practice } = model()
-    practice.startLearn(RUN)
+    practice.startLearn(RUN, 3)
     expect(practice.mode).toBe("learn")
     expect(practice.veiled).toBeNull()
   })

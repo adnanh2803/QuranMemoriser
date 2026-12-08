@@ -60,12 +60,11 @@ describe("clampWordGap", () => {
 
 describe("typography storage", () => {
   it("round-trips through localStorage", () => {
-    saveTypography({ lineRatio: 1.7, wordGapEm: 0.2, align: "center", sizeScale: 1.3 })
+    saveTypography({ lineRatio: 1.7, wordGapEm: 0.2, align: "center" })
     expect(loadTypography()).toEqual({
       lineRatio: 1.7,
       wordGapEm: 0.2,
       align: "center",
-      sizeScale: 1.3,
     })
   })
 

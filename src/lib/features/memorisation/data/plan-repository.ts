@@ -53,6 +53,8 @@ export interface PlanSettings {
 }
 
 export interface PlanFile extends PlanSettings {
+  /** When the plan last changed here, so two devices can pick the newer one. */
+  updatedAt: number
   log: PlanDay[]
 }
 

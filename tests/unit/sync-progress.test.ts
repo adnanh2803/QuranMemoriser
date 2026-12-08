@@ -92,7 +92,12 @@ describe("applyRemote", () => {
   it("adds what another device learned and keeps what is here", () => {
     const rows: RemoteItem[] = [
       { kind: "bookmark", key: "2:255", payload: {}, deleted: false },
-      { kind: "mark", key: wordRangeBookmarkKey(mark(4, 6)), payload: mark(4, 6), deleted: false },
+      {
+        kind: "mark",
+        key: wordRangeBookmarkKey(mark(4, 6)),
+        payload: { ...mark(4, 6) },
+        deleted: false,
+      },
     ]
     const merged = applyRemote({ ...EMPTY, bookmarks: ["1:1"] }, rows)
     expect(merged.bookmarks).toEqual(["1:1", "2:255"])
