@@ -124,27 +124,23 @@ export class SupabaseRest {
 
   /** Upload one file to the private bucket, replacing an older attempt. */
   async upload(path: string, blob: Blob, token: string): Promise<void> {
-    const response = await this.request(
-      `${this.url}/storage/v1/object/recordings/${path}`,
-      {
-        method: "POST",
-        headers: {
-          ...this.headers(token),
-          "content-type": blob.type || "audio/webm",
-          "x-upsert": "true",
-        },
-        body: blob,
+    const response = await this.request(`${this.url}/storage/v1/object/recordings/${path}`, {
+      method: "POST",
+      headers: {
+        ...this.headers(token),
+        "content-type": blob.type || "audio/webm",
+        "x-upsert": "true",
       },
-    )
+      body: blob,
+    })
     await this.expect(response)
   }
 
   /** Download one file from the private bucket, or null when it is absent. */
   async download(path: string, token: string): Promise<Blob | null> {
-    const response = await this.request(
-      `${this.url}/storage/v1/object/recordings/${path}`,
-      { headers: this.headers(token) },
-    )
+    const response = await this.request(`${this.url}/storage/v1/object/recordings/${path}`, {
+      headers: this.headers(token),
+    })
     if (response.status === 404) return null
     await this.expect(response)
     return await response.blob()
