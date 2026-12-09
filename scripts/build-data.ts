@@ -478,9 +478,7 @@ async function main(): Promise<void> {
   const basmalahGlyphs = bsmlBasmalahGlyphs(sources.layout.basmalah.v1)
   const layout = buildPageLayout(sources, basmalahGlyphs)
   problems.push(...checkPageLayout(layout.chunks, sources).slice(0, 10))
-  console.log(
-    `page layout: ${layout.chunks.length} pages, ${layout.openings.length} surah openings at the top of a page`,
-  )
+  console.log(`page layout: ${layout.chunks.length} pages`)
 
   await mkdir(OUT_DATA, { recursive: true })
   await mkdir(OUT_PAGES, { recursive: true })

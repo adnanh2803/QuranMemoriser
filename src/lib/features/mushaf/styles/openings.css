@@ -36,32 +36,6 @@
   -webkit-text-stroke: 0.018em currentColor;
 }
 
-/* A shared opening keeps one full frame high by tightening its own line
-   spacing; the printed lines sit at the foot, above the folio. */
-.mushaf.has-opening {
-  --m-line-ratio: 1.5;
-  --m-line-h: calc(var(--m-line-ratio) * 1em);
-  justify-content: flex-end;
-}
-
-/* A surah that begins at the top of a page: the framed name sits above the
-   basmalah, as in the print, with both on the page's first line. */
-.m-line.m-opening {
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.05em;
-  height: auto;
-  min-height: var(--m-line-h);
-  line-height: 1;
-  padding-block: 0.02em;
-}
-
-.m-line.m-opening .surah-decal {
-  flex: 0 0 auto;
-  height: var(--m-decal-h);
-}
-
 .m-line.m-basmalah {
   align-items: center;
   justify-items: center;
@@ -88,15 +62,7 @@
   cursor: default;
 }
 
-/* The framed name and basmalah share one printed line, so the basmalah is set
-   a little smaller to leave room for both. */
-.m-line.m-opening .m-basmalah-run {
-  font-size: 0.8em;
-  line-height: 1;
-}
-
 /* Give the first ayah a little breathing room below the bismillah. */
-.m-line.m-basmalah + .m-line.m-ayah,
-.m-line.m-opening + .m-line.m-ayah {
+.m-line.m-basmalah + .m-line.m-ayah {
   margin-top: 0.3em;
 }

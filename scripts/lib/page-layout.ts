@@ -14,11 +14,9 @@
  *
  *  - a surah whose first ayah is on line 3 or later has its header two lines
  *    above the ayah and its basmalah one line above;
- *  - a surah whose first ayah is on line 2 has only a basmalah line above it
- *    in the print, with the name band at the foot of the previous page.  The
- *    app keeps the name on the page where the surah begins, so the name and
- *    basmalah share the first line; the previous page keeps a blank spacer
- *    where the print had the band;
+ *  - a surah whose first ayah is on line 2 has its basmalah on line 1, and
+ *    its name band on the last line of the previous page, as the print sets
+ *    it;
  *  - surah 1 prints the basmalah as ayah 1 and surah 9 has no basmalah, so
  *    both have their header on the line above the first ayah.
  */
@@ -41,12 +39,6 @@ export interface PageLayoutSources {
 
 export interface PageLayoutResult {
   chunks: PageChunk[]
-  /**
-   * Surahs whose name and basmalah share the page's first line.  The print
-   * draws the name at the foot of the previous page; the app moves it to the
-   * page where the surah begins.
-   */
-  openings: { page: number; surah: number }[]
 }
 
 /** Line count of a page's grid: 8 on the two front-matter pages, else 15. */
@@ -75,7 +67,6 @@ export function buildPageLayout(
   const wordLines = new Map<number, Map<number, MushafWord[]>>()
   /** Surah headers and basmalah bands, keyed page -> printed line. */
   const extraLines = new Map<number, Map<number, MushafLine>>()
-  const openings: PageLayoutResult["openings"] = []
 
   function addWord(page: number, line: number, word: MushafWord): void {
     let pageLines = wordLines.get(page)
@@ -162,23 +153,15 @@ export function buildPageLayout(
           glyphs: basmalahGlyphs,
         })
       } else if (firstLine === 2) {
-        // The print puts the name band at the foot of the previous page and
-        // the basmalah on this page's first line.  Keep the name with the
-        // surah: both share line 1 here, and the previous page keeps the
-        // slot as a spacer so its printed lines stay on the same grid.
+        // The print sets the name band on the previous page's last line and
+        // the basmalah on this page's first line, as the surah begins here.
         const previousPage = page - 1
         if (previousPage < 1) {
           throw new Error(`p${page}: surah ${surah} starts on line 2 with no previous page`)
         }
-        const blankLine = lineCountOf(previousPage)
-        addExtra(previousPage, blankLine, { kind: "blank", line: blankLine })
-        addExtra(page, 1, {
-          kind: "opening",
-          line: 1,
-          surah,
-          glyphs: basmalahGlyphs,
-        })
-        openings.push({ page, surah })
+        const bandLine = lineCountOf(previousPage)
+        addExtra(previousPage, bandLine, { kind: "surah", line: bandLine, surah })
+        addExtra(page, 1, { kind: "basmalah", line: 1, glyphs: basmalahGlyphs })
       } else {
         throw new Error(`p${page}: surah ${surah} starts on line 1 without a header slot`)
       }
@@ -217,7 +200,7 @@ export function buildPageLayout(
     chunks.push({ page, lines })
   }
 
-  return { chunks, openings }
+  return { chunks }
 }
 
 /**
@@ -253,16 +236,10 @@ export function checkPageLayout(chunks: PageChunk[], sources: PageLayoutSources)
       if (line.line !== index + 1) {
         failures.push(`p${chunk.page}: line at index ${index} claims slot ${line.line}`)
       }
-      if (line.kind === "surah" || line.kind === "opening") {
+      if (line.kind === "surah") {
         headers.push({ page: chunk.page, line: line.line, surah: line.surah })
       }
-      if (line.kind === "basmalah" || line.kind === "opening") basmalahs++
-      if (line.kind === "opening" && line.line !== 1) {
-        failures.push(`p${chunk.page}: surah ${line.surah} opening is on line ${line.line}`)
-      }
-      if (line.kind === "blank" && line.line !== chunk.lines.length) {
-        failures.push(`p${chunk.page}: blank line ${line.line} is not the last line`)
-      }
+      if (line.kind === "basmalah") basmalahs++
     })
 
     const apiWords: MushafWord[] = []

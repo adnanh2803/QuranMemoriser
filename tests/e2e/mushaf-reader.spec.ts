@@ -109,99 +109,31 @@ test("frames a full-page surah opening without stretching its ornaments", async 
   expect(decal.width / decal.height).toBeCloseTo(742 / 223, 2)
 })
 
-test("stacks the framed surah name above its basmalah", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("qm.page", "77"))
+test("sets a surah's name band on the previous page's last line, as the print does", async ({
+  page,
+}) => {
   await page.goto("/", { waitUntil: "domcontentloaded" })
-  await page.waitForSelector('.sheet[data-page="77"] .mushaf.ready')
+  await page.getByRole("button", { name: "Show controls" }).click()
+  const pageInput = page.getByLabel("Go to page")
 
-  const opening = page.locator('.sheet[data-page="77"] .m-opening')
-  await expect(opening.locator(".surah-decal")).toBeVisible()
-  await expect(opening.locator(".surah-decal__standard path")).toHaveAttribute("d", /^M/)
-  await expect(opening.locator(".surah-decal__wide path")).toHaveAttribute("d", /^M/)
-  await expect(opening.locator(".surah-decal svg text")).toHaveCount(0)
-  await expect(opening.locator(".ph-surah")).not.toBeEmpty()
-  await expect(opening.locator(".m-basmalah-run")).toBeVisible()
+  // Page 584 ends with 79:46; the name band of Surah Abasa (80) sits on its
+  // last line, and its ayat start on the next page.
+  await pageInput.fill("584")
+  await pageInput.press("Enter")
+  await page.waitForSelector('.sheet[data-page="584"] .mushaf.ready', { timeout: 20000 })
+  const page584 = page.locator('.sheet[data-page="584"]')
+  await expect(page584.locator(".m-line.m-surah")).toHaveCount(1)
+  await expect(page584.locator('.m-word[data-s="80"]')).toHaveCount(0)
 
-  // The stacked opening uses the same pre-widened frame as a standard surah:
-  // its rules reach both margins on a phone, without stretching the ornaments.
-  await expect(opening.locator(".surah-decal__standard")).toBeHidden()
-  await expect(opening.locator(".surah-decal__wide")).toBeVisible()
-  const line = await opening.boundingBox()
-  const decal = await opening.locator(".surah-decal").boundingBox()
-  const wideBox = await opening.locator(".surah-decal__wide").boundingBox()
-  const name = await opening.locator(".ph-surah").boundingBox()
-  const basmalah = await opening.locator(".m-basmalah-run").boundingBox()
-  expect(line).not.toBeNull()
-  expect(decal).not.toBeNull()
-  expect(wideBox).not.toBeNull()
-  expect(name).not.toBeNull()
-  expect(basmalah).not.toBeNull()
-  if (!line || !decal || !wideBox || !name || !basmalah) {
-    throw new Error("Surah opening was not laid out")
-  }
-  expect(decal.width).toBeCloseTo(line.width, 0)
-  expect(wideBox.x).toBeCloseTo(line.x, 0)
-  expect(wideBox.width).toBeCloseTo(line.width, 0)
-  for (const box of [decal, basmalah]) {
-    expect(box.x).toBeGreaterThanOrEqual(line.x - 1)
-    expect(box.x + box.width).toBeLessThanOrEqual(line.x + line.width + 1)
-  }
-  expect(name.x).toBeGreaterThan(decal.x)
-  expect(name.x + name.width).toBeLessThan(decal.x + decal.width)
-  expect(decal.y + decal.height).toBeLessThanOrEqual(basmalah.y + 1)
-})
-
-test("sizes a shared opening frame like a standard surah frame", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 })
-  await page.goto("/", { waitUntil: "domcontentloaded" })
-  await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
-  const standard = await page.locator('.sheet[data-page="1"] .m-surah .surah-decal').boundingBox()
-
-  await page.addInitScript(() => localStorage.setItem("qm.page", "77"))
-  await page.goto("/", { waitUntil: "domcontentloaded" })
-  await page.waitForSelector('.sheet[data-page="77"] .mushaf.ready')
-  const opening = page.locator('.sheet[data-page="77"] .m-opening')
-  await expect(opening.locator(".surah-decal__standard")).toBeVisible()
-  await expect(opening.locator(".surah-decal__wide")).toBeHidden()
-  const shared = await opening.locator(".surah-decal").boundingBox()
-  const name = await opening.locator(".ph-surah").boundingBox()
-  expect(standard).not.toBeNull()
-  expect(shared).not.toBeNull()
-  expect(name).not.toBeNull()
-  if (!standard || !shared || !name) throw new Error("Surah frames were not laid out")
-  expect(shared.width).toBeCloseTo(standard.width, 0)
-  expect(shared.height).toBeCloseTo(standard.height, 0)
-  expect(shared.width / shared.height).toBeCloseTo(742 / 223, 2)
-  expect(name.x).toBeGreaterThan(shared.x + shared.width * 0.15)
-  expect(name.x + name.width).toBeLessThan(shared.x + shared.width * 0.85)
-
-  // The folio stays on the page; the opening stack fits above it and nothing
-  // is clipped.
-  await expect(page.locator(".sheet-foot")).toHaveCount(1)
-  await expect(page.locator(".folio")).toBeVisible()
-  const footer = await page.locator(".sheet-foot").boundingBox()
-  const folio = await page.locator(".folio").boundingBox()
-  expect(footer).not.toBeNull()
-  expect(folio).not.toBeNull()
-  if (!footer || !folio) throw new Error("Mushaf folio was not laid out")
-  expect(folio.x + folio.width).toBeCloseTo(footer.x + footer.width, 0)
-  const fit = await page.locator('.sheet[data-page="77"]').evaluate((sheet) => {
-    const mushaf = sheet.querySelector<HTMLElement>(".mushaf")
-    const stage = document.querySelector<HTMLElement>(".page-stage")
-    const lines = [...(mushaf?.querySelectorAll<HTMLElement>(".m-line") ?? [])]
-    const words = [...(mushaf?.querySelectorAll<HTMLElement>(".m-word") ?? [])]
-    if (!mushaf || !stage || lines.length === 0) return null
-    const last = lines.at(-1)?.getBoundingClientRect()
-    return {
-      footGap: last ? mushaf.getBoundingClientRect().bottom - last.bottom : -1,
-      clipped: words.filter(
-        (word) => word.getBoundingClientRect().bottom > stage.getBoundingClientRect().bottom + 1,
-      ).length,
-    }
-  })
-  expect(fit).not.toBeNull()
-  expect(fit?.footGap).toBeCloseTo(0, 0)
-  expect(fit?.clipped).toBe(0)
+  // Page 585 opens with the basmalah on its first line, then 80:1.
+  await page.getByRole("button", { name: "Show controls" }).click()
+  await pageInput.fill("585")
+  await pageInput.press("Enter")
+  await page.waitForSelector('.sheet[data-page="585"] .mushaf.ready', { timeout: 20000 })
+  const page585 = page.locator('.sheet[data-page="585"]')
+  await expect(page585.locator(".m-line.m-surah")).toHaveCount(0)
+  await expect(page585.locator(".m-line.m-basmalah")).toHaveCount(1)
+  await expect(page585.locator('.m-word[data-s="80"][data-a="1"]').first()).toBeVisible()
 })
 
 test("shows the revelation mark beside surah names in navigation", async ({ page }) => {
@@ -452,7 +384,7 @@ test("hides the surah shortcut with the controls and reveals them from an ellips
   await expect(dialog).toBeHidden()
 })
 
-test("floats the toolbar over the page and leaves the docks their room", async ({ page }) => {
+test("centres the page between the reader's bands", async ({ page }) => {
   await page.setViewportSize({ width: 357, height: 589 })
   await page.addInitScript(() => localStorage.setItem("qm.page", "3"))
   await page.goto("/", { waitUntil: "domcontentloaded" })
@@ -479,6 +411,7 @@ test("floats the toolbar over the page and leaves the docks their room", async (
       return { top: rect.top, bottom: rect.bottom }
     }
     const stageBox = stage.getBoundingClientRect()
+    const sheetBox = sheet.getBoundingClientRect()
     return {
       toolbar: bounds(toolbar),
       main: bounds(main),
@@ -489,27 +422,31 @@ test("floats the toolbar over the page and leaves the docks their room", async (
       folio: bounds(folio),
       theme: bounds(theme),
       settings: bounds(settings),
-      reserve: getComputedStyle(main).paddingBottom,
+      reserveTop: getComputedStyle(main).paddingTop,
+      reserveBottom: getComputedStyle(main).paddingBottom,
       themeBackground: getComputedStyle(theme).backgroundColor,
       settingsBackground: getComputedStyle(settings).backgroundColor,
       clipped: words.filter((word) => {
         const rect = word.getBoundingClientRect()
         return rect.top < stageBox.top - 1 || rect.bottom > stageBox.bottom + 1
       }).length,
+      gapAbove: sheetBox.top - stageBox.top,
+      gapBelow: stageBox.bottom - sheetBox.bottom,
     }
   })
 
   expect(metrics).not.toBeNull()
   if (!metrics) throw new Error("Reader toolbar or the printed page was not laid out")
-  // The band floats: the sheet starts at the window's top, so the surah pill
-  // covers the printed page's first line (intended) and no bar is reserved.
+  // The toolbar band sits over the window's top; the page starts below it.
   expect(metrics.main.top).toBeCloseTo(metrics.toolbar.top, 0)
-  expect(metrics.sheet.top).toBeCloseTo(metrics.main.top, 0)
-  expect(metrics.toolbar.bottom).toBeGreaterThan(metrics.sheet.top + 1)
-  // The player docks at the bottom, so that room stays clear of the print.
-  expect(metrics.reserve).toBe("56px")
-  expect(metrics.lastLine.bottom).toBeLessThanOrEqual(metrics.main.bottom - 56 + 1)
-  expect(metrics.folio.bottom).toBeLessThanOrEqual(metrics.main.bottom - 52 + 1)
+  expect(metrics.sheet.top).toBeGreaterThanOrEqual(metrics.toolbar.bottom)
+  expect(metrics.reserveTop).toBe(metrics.toolbar.bottom - metrics.main.top + "px")
+  // The docks keep their own band at the bottom of the window.
+  expect(metrics.reserveBottom).toBe("56px")
+  // The printed page is centred between the two bands, not pushed to the top.
+  expect(Math.abs(metrics.gapAbove - metrics.gapBelow)).toBeLessThanOrEqual(1)
+  expect(metrics.firstLine.top).toBeGreaterThanOrEqual(metrics.toolbar.bottom - 1)
+  expect(metrics.folio.bottom).toBeLessThanOrEqual(metrics.main.bottom - 56 + 1)
   expect(metrics.clipped).toBe(0)
   for (const button of [metrics.theme, metrics.settings]) {
     expect(button.top).toBeGreaterThanOrEqual(metrics.toolbar.top)
@@ -561,11 +498,11 @@ test("tightens the line grid on a short phone without clipping", async ({ page }
   })
   expect(result).not.toBeNull()
   expect(result?.ratio).toBe("1.5")
-  expect(result?.padTop).toBe("0px")
-  // The docked player keeps 3.5rem at the bottom of the window.
+  // Both reader bands are reserved, so the page is centred between them.
+  expect(result?.padTop).toBe("56px")
   expect(result?.padBottom).toBe("56px")
-  expect(result?.stageHeight).toBeCloseTo(667 - 56, 0)
-  expect(result?.fontSize).toBeGreaterThan(25)
+  expect(result?.stageHeight).toBeCloseTo(667 - 112, 0)
+  expect(result?.fontSize).toBeGreaterThan(21)
   expect(result?.clipped).toBe(0)
 })
 

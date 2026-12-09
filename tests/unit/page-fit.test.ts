@@ -4,13 +4,11 @@ import {
   COMPACT_LINE_RATIO,
   centreBelowForPage,
   DEFAULT_LINE_RATIO,
-  decalScale,
   fitStateFor,
   gridExtrasEm,
   isHeightBound,
   pageFitFontSize,
   SHEET_OVERHEAD_PX,
-  STACKED_OPENING_EXTRA_EM,
 } from "../../src/lib/features/mushaf/model/page-fit"
 
 const FIT_BODY = 19.76
@@ -108,71 +106,30 @@ describe("centreBelowForPage", () => {
     expect(centreBelowForPage(2, 0.55)).toBe(1)
   })
 
-  it("justifies every line after the opening folios", () => {
-    expect(centreBelowForPage(3, 0.55)).toBe(0)
-    expect(centreBelowForPage(604, 0.55)).toBe(0)
+  it("keeps the configured threshold after the opening folios", () => {
+    expect(centreBelowForPage(3, 0.55)).toBe(0.55)
+    expect(centreBelowForPage(604, 0.55)).toBe(0.55)
   })
 })
 
 describe("gridExtrasEm", () => {
   const words = (line: number) => ({ kind: "words" as const, line, words: [] })
   const basmalah = (line: number) => ({ kind: "basmalah" as const, line, glyphs: " glyphs " })
-  const opening = (line: number) => ({
-    kind: "opening" as const,
-    line,
-    surah: 2,
-    glyphs: " glyphs ",
-  })
 
   it("counts only basmalahs followed by an ayah line", () => {
     const lines = [basmalah(1), words(2), basmalah(3), words(4), basmalah(5)]
     expect(gridExtrasEm(lines)).toBeCloseTo(0.6, 5)
     expect(gridExtrasEm([words(1), basmalah(2)])).toBe(0)
   })
-
-  it("reserves the height a stacked opening adds to the line grid", () => {
-    expect(gridExtrasEm([opening(1), words(2)])).toBe(STACKED_OPENING_EXTRA_EM)
-  })
-})
-
-describe("decalScale", () => {
-  it("restores the decal size lost to an opening's height reserve", () => {
-    expect(decalScale(25, 20)).toBeCloseTo(1.25)
-  })
-
-  it("leaves ordinary pages untouched", () => {
-    expect(decalScale(25, 25)).toBe(1)
-    expect(decalScale(null, 25)).toBe(1)
-    expect(decalScale(25, null)).toBe(1)
-  })
 })
 
 describe("fitStateFor", () => {
   const words = (line: number) => ({ kind: "words" as const, line, words: [] })
-  const opening = (line: number) => ({
-    kind: "opening" as const,
-    line,
-    surah: 2,
-    glyphs: " glyphs ",
-  })
 
-  it("uses the roomy grid and full decals on a tall phone", () => {
+  it("uses the roomy grid on a tall phone", () => {
     const state = fitStateFor({ width: 390, height: 844, fitBody: FIT_BODY }, [words(1)])
     expect(state.lineRatio).toBe(DEFAULT_LINE_RATIO)
-    expect(state.decalScale).toBe(1)
     expect(state.fontSize).toBeGreaterThan(26)
-  })
-
-  it("reserves a stacked opening's height and restores its decal size", () => {
-    const input = { width: 375, height: 600, fitBody: FIT_BODY }
-    const state = fitStateFor(input, [opening(1), words(2)])
-    expect(state.lineRatio).toBe(COMPACT_LINE_RATIO)
-    expect(state.fontSize).toBeLessThan(pageFitFontSize({ ...input, lineRatio: state.lineRatio }))
-    expect(state.decalScale).toBeGreaterThan(1)
-    expect((state.fontSize ?? 0) * state.decalScale).toBeCloseTo(
-      pageFitFontSize({ ...input, lineRatio: state.lineRatio }),
-      5,
-    )
   })
 
   it("honours a reader-chosen line ratio instead of the automatic one", () => {
@@ -183,6 +140,7 @@ describe("fitStateFor", () => {
     expect(chosen.fontSize).toBeCloseTo(pageFitFontSize({ ...input, lineRatio: 1.8 }), 5)
   })
 })
+
 
 describe("reader word spacing", () => {
   it("widens the line budget so the words still fit the measure", () => {

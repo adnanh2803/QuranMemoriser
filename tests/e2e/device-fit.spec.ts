@@ -272,7 +272,7 @@ test("colors a pending word with the theme accent", async ({ page }) => {
   expect(colors.selected).toBe(colors.accent)
 })
 
-test("keeps the folio visible on a height-bound stacked-opening page", async ({ page }) => {
+test("keeps the folio visible on a height-bound page", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 600 })
   await page.addInitScript(() => localStorage.setItem("qm.page", "77"))
   await page.goto("/", { waitUntil: "domcontentloaded" })

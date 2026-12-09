@@ -37,8 +37,6 @@ interface Props {
   lineRatio: number
   /** Measured page size in px; null until the stage has been measured. */
   fontSize: number | null
-  /** Keeps a stacked opening's decal at the standard page's physical size. */
-  decalScale: number
   /** The reader's spacing and alignment choices. */
   typography: SheetTypography
   fonts: PageFontRegistry
@@ -65,7 +63,6 @@ let {
   centreBelow,
   lineRatio,
   fontSize,
-  decalScale,
   typography,
   fonts,
   selection,
@@ -79,9 +76,8 @@ let {
   onSelect,
 }: Props = $props()
 const bookmarkedSet = $derived(new Set(bookmarkedKeys))
-const hasOpening = $derived(chunk?.lines.some((line) => line.kind === "opening") ?? false)
 const sheetStyle = $derived(
-  `--m-fit-body:${fitBody};--m-line-ratio:${lineRatio};--m-decal-scale:${decalScale};${typographyStyle(typography)}${
+  `--m-fit-body:${fitBody};--m-line-ratio:${lineRatio};${typographyStyle(typography)}${
     fontSize !== null ? ` --m-size:${fontSize}px;` : ""
   }`,
 )
@@ -279,7 +275,6 @@ const isPending = (word: MushafWord): boolean => isPendingRef(wordRef(word), sel
       class:ready
       class:focus-selection={focusRun !== null}
       class:opening-folio={page <= 2}
-      class:has-opening={hasOpening}
       bind:this={box}
       style="font-family:'{fonts.familyFor(page)}';"
       aria-hidden="true"
@@ -289,26 +284,16 @@ const isPending = (word: MushafWord): boolean => isPendingRef(wordRef(word), sel
       {#if chunk}
         {#each chunk.lines as line, lineIndex (line.line)}
           {#if line.kind === "surah"}
-            <!-- Every surah the page opens gets its name; a mid-page opening is
-                 marked only here, since the sheet carries no running head. -->
+            <!-- Every surah the page opens gets its name band, as the print sets it:
+                 a surah that begins at the top of a page has its band on the
+                 previous page's last line. -->
             <div class="m-line m-surah">
               <SurahDecal><SurahTitle surah={line.surah} /></SurahDecal>
-            </div>
-          {:else if line.kind === "opening"}
-            <!-- A surah whose basmalah fills the page's first line: the same
-                 traced frame as a standard surah, with the name stacked above
-                 the basmalah so no printed line is added to the 15-line grid. -->
-            <div class="m-line m-opening">
-              <SurahDecal><SurahTitle surah={line.surah} /></SurahDecal>
-              <span class="m-basmalah-run">{line.glyphs.split("|").join(" ")}</span>
             </div>
           {:else if line.kind === "basmalah"}
             <div class="m-line m-basmalah">
               <span class="m-basmalah-run">{line.glyphs.split("|").join(" ")}</span>
             </div>
-          {:else if line.kind === "blank"}
-            <!-- A spacer where the print put the next surah's name band. -->
-            <div class="m-line m-blank"></div>
           {:else}
             <!-- A printed line of words; only the words themselves are targets. -->
             <div class="m-line m-ayah">
