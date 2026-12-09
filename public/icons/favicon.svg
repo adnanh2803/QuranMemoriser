@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="QuranMemoriser">
+  <!-- The app's mark as it is drawn in the reader menu: the mihrab and its
+       lamp from the Light verse (An-Nur 24:35), on the rounded tile
+       components/AppMark.svelte shows. This is the tab and bookmark icon, so
+       the page carries the same object as the app; `icon.svg` stays full bleed
+       for the manifest, where a maskable icon must not cut its corners.
+       Keep the two in step with AppMark.svelte. -->
+  <rect width="512" height="512" rx="112" fill="#0f6b4f"/>
+  <path
+    d="M116 392V236a140 140 0 0 1 280 0v156"
+    fill="none"
+    stroke="#fffdf7"
+    stroke-width="48"
+    stroke-linecap="round"
+  />
+  <circle cx="256" cy="276" r="48" fill="#e8c979"/>
+</svg>

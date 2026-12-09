@@ -21,7 +21,7 @@ npm run data:fetch
 npm run data:build
 ```
 
-`npm run build` runs `prebuild` (`data:fetch && data:build`) before Vite. Generated `public/data/` and `public/fonts/` are gitignored; `.cache/` is source cache.
+`npm run build` runs `prebuild` (`icons:build && data:fetch && data:build`) before Vite. Generated `public/data/`, `public/fonts/` and the PNG icons in `public/icons/` are gitignored; `.cache/` is source cache.
 
 `npm run test:e2e` builds before Playwright; a bare `playwright test` is guarded against a stale `dist/`. See `ARCHITECTURE.md` for layer/dependency rules, `TESTING.md` for test strategy, and `DESIGN_SYSTEM.md` for styling and component conventions. `npm run lint` also runs `lint:clean`, which enforces file sizes, import direction, and documented type escape hatches.
 
@@ -116,7 +116,7 @@ When refactoring, preserve public behavior and add/update tests around the extra
 
 - Keep commits local unless the user asks to push.
 - Do not revert unrelated user changes.
-- `dist/`, `public/data/`, `public/fonts/`, and `.cache/` are generated/ignored as configured; do not commit generated artifacts unless explicitly requested.
+- `dist/`, `public/data/`, `public/fonts/`, `public/icons/*.png`, and `.cache/` are generated/ignored as configured; do not commit generated artifacts unless explicitly requested.
 
 ## Refactoring checklist
 

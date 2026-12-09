@@ -9,6 +9,9 @@ coverage/
 public/data/
 public/fonts/
 
+# Generated home-screen icons (rebuild via `npm run icons:build`)
+public/icons/*.png
+
 # Downloaded source cache
 .cache/
 

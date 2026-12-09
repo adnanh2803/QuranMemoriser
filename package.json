@@ -6,7 +6,8 @@
   "description": "Offline-first Madani Mushaf reader with verse selection",
   "scripts": {
     "dev": "vite",
-    "prebuild": "npm run data:fetch && npm run data:build",
+    "predev": "npm run icons:build",
+    "prebuild": "npm run icons:build && npm run data:fetch && npm run data:build",
     "build": "vite build",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json",
@@ -20,6 +21,7 @@
     "data:fetch": "node scripts/fetch-sources.ts",
     "data:build": "node scripts/build-data.ts",
     "data:build:force": "node scripts/build-data.ts --force",
+    "icons:build": "node scripts/build-icons.ts",
     "serve:lan": "node scripts/serve-lan.mjs"
   },
   "devDependencies": {

@@ -69,6 +69,11 @@ metadata, and fonts before Vite builds the app and service-worker precache.
 That generation is skipped when nothing it reads has changed since the last clean
 build, since it stamps the fetched source manifest and the pipeline's own files;
 `npm run data:build:force` regenerates anyway.
+
+`prebuild` also draws the PNG icons an installed app and an iOS home screen take
+(`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`) from the mark in
+`public/icons/icon.svg`, with `npm run icons:build`; `npm run dev` draws them
+too, and they are generated rather than committed, like the Quran data.
 The installed PWA precaches the Quran text, metadata, and all 604 page fonts.
 The first visit/install must be online so the app and its precache can be
 downloaded; subsequent reading and selection work offline.
