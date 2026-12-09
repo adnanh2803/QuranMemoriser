@@ -7,12 +7,14 @@
   action is a callback to the reader.
 -->
 <script lang="ts">
-import type { SurahSummary } from "../../../domain/schemas"
+import type { SelectionRun, SurahSummary } from "../../../domain/schemas"
 import { runVersesLabel } from "../../mushaf/model/reader-helpers"
 import type { PlanDay, PlanSettings } from "../data/plan-repository"
+import type { Struggle } from "../data/struggle-repository"
 import type { DailyPlan } from "../model/day-plan"
 import { shiftDay } from "../model/plan-dates"
 import PlanReview from "./PlanReview.svelte"
+import PlanStruggles from "./PlanStruggles.svelte"
 
 interface Props {
   open: boolean
@@ -24,6 +26,8 @@ interface Props {
   recentDays: PlanDay[]
   today: string
   surahs: SurahSummary[]
+  /** The spots the reader stumbles on, and what the panel may do with them. */
+  struggles: Struggle[]
   onClose: () => void
   onStartReview: () => void
   onOpenPortion: () => void
@@ -33,6 +37,9 @@ interface Props {
   onSetRepeats: (repeats: number) => void
   onSetSabqiPages: (pages: number) => void
   onSetManzilPages: (pages: number) => void
+  onCheckStruggles: () => void
+  onShowStruggle: (run: SelectionRun) => void
+  onForgetStruggle: (run: SelectionRun) => void
 }
 
 let {
@@ -43,6 +50,7 @@ let {
   recentDays,
   today,
   surahs,
+  struggles,
   onClose,
   onStartReview,
   onOpenPortion,
@@ -52,6 +60,9 @@ let {
   onSetRepeats,
   onSetSabqiPages,
   onSetManzilPages,
+  onCheckStruggles,
+  onShowStruggle,
+  onForgetStruggle,
 }: Props = $props()
 
 const surah = $derived(settings.surah === null ? null : (surahs[settings.surah - 1] ?? null))
@@ -240,6 +251,15 @@ function onKeydown(event: KeyboardEvent): void {
           </p>
         {/if}
         <p class="mt-2 text-[11px] leading-relaxed text-ink-muted">{cycleLine}</p>
+
+        <PlanStruggles
+          {struggles}
+          {surahs}
+          {today}
+          onCheck={onCheckStruggles}
+          onShow={onShowStruggle}
+          onForget={onForgetStruggle}
+        />
 
         <section class="mt-3 rounded-xl border border-hairline bg-bg px-4 py-3" aria-label="Plan settings">
           <p class="text-[10px] font-semibold tracking-[0.14em] text-ink-muted uppercase">Daily target</p>

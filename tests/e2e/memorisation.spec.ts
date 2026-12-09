@@ -200,3 +200,27 @@ test("hides the learned marks from the reader menu and remembers it", async ({ p
   await page.getByRole("button", { name: "Close menu" }).click()
   await expect(page.locator(".m-memorisation-rule").first()).toBeVisible()
 })
+
+test("keeps a word the reader struggles with and checks it", async ({ page }) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+
+  // Two taps on one word select it alone, the way the dock's gesture works.
+  const word = page.locator('.m-word[data-s="1"][data-a="1"]').first()
+  await word.click()
+  await word.click()
+  await expect(page.getByRole("status")).toContainText("1 word selected")
+  await page.getByRole("button", { name: "More selection actions" }).click()
+  await page.getByRole("button", { name: "Mark as a word you struggle with" }).click()
+  await expect(page.locator(".m-struggle-rule").first()).toBeVisible()
+
+  const dialog = await openHifz(page)
+  await expect(dialog).toContainText("word 1")
+  const check = dialog.getByRole("button", { name: "Check the words you struggle with" })
+  await expect(check).toBeVisible()
+  await check.click()
+
+  const bar = page.getByRole("region", { name: "Review practice" })
+  await expect(bar).toBeVisible()
+  await expect(bar.getByRole("status")).toContainText("Read the range")
+})

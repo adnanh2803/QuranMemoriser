@@ -19,6 +19,7 @@ import PlanDialog from "../../memorisation/components/PlanDialog.svelte"
 import PracticeBar from "../../memorisation/components/PracticeBar.svelte"
 import type { MemorisationRepository } from "../../memorisation/data/memorisation-repository"
 import type { PlanRepository } from "../../memorisation/data/plan-repository"
+import type { StruggleRepository } from "../../memorisation/data/struggle-repository"
 import { createReaderWiring } from "../../memorisation/model/reader-wiring.svelte"
 import type { SyncEngine } from "../../sync/model/sync.svelte"
 import type { BookmarkRepository } from "../data/bookmark-repository"
@@ -54,6 +55,7 @@ interface Props {
   bookmarks: BookmarkRepository
   memorisationRepository: MemorisationRepository
   planRepository: PlanRepository
+  struggleRepository: StruggleRepository
   sync: SyncEngine
   fonts: PageFontRegistry
   selection: SelectionEngine
@@ -66,6 +68,7 @@ let {
   bookmarks,
   memorisationRepository,
   planRepository,
+  struggleRepository,
   sync,
   fonts,
   selection,
@@ -121,6 +124,7 @@ const readerBookmarks = new ReaderBookmarks(bookmarks)
 const wiring = createReaderWiring({
   memorisation: memorisationRepository,
   plan: planRepository,
+  struggles: struggleRepository,
   selection,
   player,
   sync,
@@ -133,7 +137,7 @@ const wiring = createReaderWiring({
   closePlan: () => (planOpen = false),
   onError: setError,
 })
-const { memorisation, plan, practice, voice, planActions } = wiring
+const { memorisation, plan, practice, struggles, voice, planActions } = wiring
 
 const current = $derived(navigation.current)
 const turnDirection = $derived(navigation.turnDirection)
@@ -359,6 +363,7 @@ function changeTheme(): void {
               bookmarkedWordRanges={readerBookmarks.wordRanges}
               focusRun={selection.focus ? selection.run : wiring.veiledRun === null ? practice.current : null}
               memorisationRanges={memorisation.visibleMarks}
+              struggleRanges={struggles.runs}
               veiledRun={wiring.veiledRun}
               onSelect={select}
             />
@@ -374,6 +379,7 @@ function changeTheme(): void {
       {repository}
       {bookmarks}
       {memorisation}
+      {struggles}
       {player}
       {context}
       onPlay={() => playback.noteStarted()}
@@ -419,6 +425,7 @@ function changeTheme(): void {
     recentDays={plan.recentDays}
     today={plan.today}
     {surahs}
+    struggles={struggles.words}
     onClose={() => (planOpen = false)}
     onStartReview={planActions.startReview}
     onOpenPortion={planActions.openPortion}
@@ -428,5 +435,8 @@ function changeTheme(): void {
     onSetRepeats={planActions.setRepeats}
     onSetSabqiPages={planActions.setSabqiPages}
     onSetManzilPages={planActions.setManzilPages}
+    onCheckStruggles={wiring.checkStruggles}
+    onShowStruggle={wiring.showStruggle}
+    onForgetStruggle={wiring.forgetStruggle}
   />
 </div>

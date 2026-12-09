@@ -1,6 +1,7 @@
 /**
  * The memorisation feature as the reader wires it: the learned marks, the plan,
- * the review sitting and the voice that records it.
+ * the review sitting, the spots the reader stumbles on, and the voice that
+ * records it.
  *
  * The stores need each other — a learned range's next check is capped by the
  * day's plan's cycle, and the plan is built from the marks — so they are made in
@@ -13,10 +14,15 @@ import type { AudioPlayer } from "../../audio/model/player.svelte"
 import type { CommandContext } from "../../mushaf/data/mushaf-repository"
 import type { WordLedger } from "../../mushaf/data/word-ledger"
 import { planSummaryText, runVersesLabel } from "../../mushaf/model/reader-helpers"
-import type { SelectionEngine } from "../../mushaf/model/selection.svelte"
+import {
+  dispatchSelection,
+  SelectRun,
+  type SelectionEngine,
+} from "../../mushaf/model/selection.svelte"
 import type { SyncEngine } from "../../sync/model/sync.svelte"
 import type { MemorisationRepository } from "../data/memorisation-repository"
 import type { PlanRepository } from "../data/plan-repository"
+import type { StruggleRepository } from "../data/struggle-repository"
 import { buildDailyPlan, type DailyPlan, firstPageOf } from "./day-plan"
 import type { CoverageReport } from "./memorisation-coverage"
 import { createPlanActions, type PlanActions } from "./plan-actions"
@@ -25,11 +31,13 @@ import { PracticeVoice } from "./practice-voice"
 import { ReaderMemorisation } from "./reader-memorisation.svelte"
 import { ReaderPlan } from "./reader-plan.svelte"
 import { ReaderPractice } from "./reader-practice.svelte"
+import { ReaderStruggles } from "./reader-struggles.svelte"
 
 /** What the reader gives the memorisation feature, and gets back. */
 export interface ReaderWiringDeps {
   memorisation: MemorisationRepository
   plan: PlanRepository
+  struggles: StruggleRepository
   selection: SelectionEngine
   player: AudioPlayer
   sync: SyncEngine
@@ -53,6 +61,7 @@ export interface ReaderWiring {
   readonly memorisation: ReaderMemorisation
   readonly plan: ReaderPlan
   readonly practice: ReaderPractice
+  readonly struggles: ReaderStruggles
   readonly voice: PracticeVoice
   readonly planActions: PlanActions
   /** The day's plan, built from the stores and the verse index on every change. */
@@ -69,6 +78,12 @@ export interface ReaderWiring {
   focusMark(run: SelectionRun): void
   /** Play the range on screen through the reciter; the reader recites along. */
   listen(): void
+  /** Check the words the reader stumbles on: a sitting over each spot. */
+  checkStruggles(): void
+  /** Bring one struggled spot on screen and select it. */
+  showStruggle(run: SelectionRun): void
+  /** Drop a struggle the reader no longer wants checked. */
+  forgetStruggle(run: SelectionRun): void
   /** Read the saved marks and the plan; a failure is reported through `onError`. */
   load(): void
 }
@@ -81,6 +96,7 @@ export function createReaderWiring(deps: ReaderWiringDeps): ReaderWiring {
     () => day.pages.cycle,
   )
   const plan = new ReaderPlan(deps.plan)
+  const struggles = new ReaderStruggles(deps.struggles)
   const practice = new ReaderPractice({
     onFocus: focusMark,
     onLearn: (run) => planActions.learnRun(run),
@@ -112,7 +128,10 @@ export function createReaderWiring(deps: ReaderWiringDeps): ReaderWiring {
   const report = $derived(memorisation.report(deps.surahs(), deps.ayahs(), deps.ledger()))
   const label = $derived.by(() => {
     const mark = practice.current
-    return mark === null ? "" : runVersesLabel(deps.surahs(), mark)
+    if (mark === null) return ""
+    const verses = runVersesLabel(deps.surahs(), mark)
+    // One checked word is named by its slot, since an ayah can hold several.
+    return mark.start.word === mark.end.word ? `${verses} · word ${mark.start.word}` : verses
   })
   const veiled = $derived(practice.stage === "record" ? practice.current : null)
   const summary = $derived(planSummaryText(day, plan.streak, deps.surahs()))
@@ -153,18 +172,45 @@ export function createReaderWiring(deps: ReaderWiringDeps): ReaderWiring {
     await listenTo(deps.player, deps.context, deps.surahs(), mark, deps.onError)
   }
 
+  /** Check the words the reader stumbles on, one spot after another. */
+  function checkStruggles(): void {
+    const queue = struggles.runs
+    if (queue.length === 0) return
+    deps.closePlan()
+    practice.start(queue, plan.settings.repeats)
+  }
+
+  /** Bring a struggled spot on screen, selected in the page's own ink. */
+  function showStruggle(run: SelectionRun): void {
+    const page = firstPageOf(deps.ayahs(), run)
+    if (page !== null) deps.showPage(page)
+    deps.closePlan()
+    deps.hideList()
+    deps.selection.clear()
+    dispatchSelection(deps.selection, new SelectRun(run), deps.context)
+  }
+
+  /** Drop a struggle the reader no longer wants checked. */
+  function forgetStruggle(run: SelectionRun): void {
+    const error = struggles.remove(run)
+    if (error) deps.onError(error)
+  }
+
   /** Read what the device saved, so the panel opens on the reader's own plan. */
   function load(): void {
     const markError = memorisation.load()
     if (markError) deps.onError(markError)
     const planError = plan.load()
     if (planError) deps.onError(planError)
+    const struggleError = struggles.load()
+    if (struggleError) deps.onError(struggleError)
   }
 
   return {
     memorisation,
     plan,
     practice,
+    struggles,
     voice,
     planActions,
     get dailyPlan() {
@@ -184,6 +230,9 @@ export function createReaderWiring(deps: ReaderWiringDeps): ReaderWiring {
     },
     focusMark,
     listen,
+    checkStruggles,
+    showStruggle,
+    forgetStruggle,
     load,
   }
 }
