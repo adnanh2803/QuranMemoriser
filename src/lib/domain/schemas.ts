@@ -144,7 +144,7 @@ export const mushafLayoutFileSchema = z.object({
       centreBelow: z.object({ v1: z.number(), v2: z.number() }),
     })
     .optional(),
-  /** The page each of the 30 juz opens on (navigation + running head). */
+  /** The page each of the 30 juz opens on (navigation). */
   juzPages: z.array(pageNumberSchema).length(30).optional(),
 })
 export type MushafLayoutFile = z.infer<typeof mushafLayoutFileSchema>

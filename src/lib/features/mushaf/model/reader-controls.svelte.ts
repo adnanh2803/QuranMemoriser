@@ -1,13 +1,18 @@
 /**
  * Auto-hiding reader controls.
  *
- * The toolbar band stays reserved, so hiding its buttons never reflows the mushaf.
- * Reading activity resets the idle timer; toolbar activity or a key press reveals them.
+ * The toolbar band floats over the page, so the whole window's height goes to the
+ * mushaf. Reading activity resets the idle timer; toolbar activity, a key press
+ * or a pointer over the band reveals the controls again.
  */
 
 const HIDE_MS = 2600
+/** Height of the floating band: a pointer above this brings the controls up. */
+const REVEAL_PX = 56
 
 export interface ReaderControls {
+  /** How far down the page the floating band reaches, in px. */
+  readonly revealZone: number
   readonly visible: boolean
   reveal(): void
   touch(): void
@@ -33,6 +38,7 @@ export function createReaderControls(isBlocked: () => boolean): ReaderControls {
   }
 
   return {
+    revealZone: REVEAL_PX,
     get visible() {
       return visible
     },

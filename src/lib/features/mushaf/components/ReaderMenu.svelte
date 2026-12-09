@@ -35,9 +35,10 @@ let {
 let syncOpen = $state(false)
 </script>
 
+<!-- The menu's own surfaces take pointer events out of the floating band. -->
 <header
   id="reader-menu"
-  class={open ? "fixed inset-0 z-40 overflow-y-auto bg-transparent" : "hidden"}
+  class={open ? "pointer-events-auto fixed inset-0 z-40 overflow-y-auto bg-transparent" : "hidden"}
 >
   {#if open}
     <div class="relative flex min-h-full flex-col gap-y-4 bg-page px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
@@ -158,7 +159,7 @@ let syncOpen = $state(false)
 {#if !open && visible}
   <button
     type="button"
-    class="col-start-3 flex h-10 w-10 items-center justify-center justify-self-end rounded-full border border-hairline bg-surface/95 text-ink-muted shadow-sm backdrop-blur-md transition hover:bg-accent-soft hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    class="pointer-events-auto col-start-3 flex h-10 w-10 items-center justify-center justify-self-end rounded-full border border-hairline bg-surface/95 text-ink-muted shadow-sm backdrop-blur-md transition hover:bg-accent-soft hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     onclick={onOpen}
     aria-label="Show controls"
     aria-expanded={open}

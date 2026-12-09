@@ -1,6 +1,6 @@
 # Design System
 
-QuranMemoriser preserves the Madani Mushaf visual language: centred opening folios, justified body lines, calligraphic surah names, and a minimal running head. These rules keep the UI consistent across mobile, tablet, and desktop.
+QuranMemoriser preserves the Madani Mushaf visual language: centred opening folios, justified body lines and calligraphic surah names. These rules keep the UI consistent across mobile, tablet, and desktop.
 
 ## CSS tokens
 
@@ -55,7 +55,7 @@ When a component approaches 300 lines, extract presentational children into `com
 ### Naming
 
 - Components: `PascalCase.svelte` (e.g. `NavItem.svelte`, `ReaderMenu.svelte`)
-- CSS classes: `kebab-case` with feature prefix when shared (e.g. `.nav-item`, `.mushaf-area`, `.sheet-head`)
+- CSS classes: `kebab-case` with feature prefix when shared (e.g. `.nav-item`, `.mushaf-area`, `.sheet-foot`)
 - BEM-style within a component: `.block__element--modifier` (e.g. `.nav-item__title`, `.nav-item.active`)
 
 ### Props

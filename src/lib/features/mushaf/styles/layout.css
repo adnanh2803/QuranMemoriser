@@ -41,10 +41,15 @@
   --m-decal-h: calc(var(--m-line-ratio) * var(--m-decal-scale, 1) * 1em);
   --sheet-pad-x: clamp(2px, calc(2px + (100vw - 640px) * 0.015), 10px);
   --sheet-pad-right: calc(var(--sheet-pad-x) + 6px);
-  --sheet-pad-t: 8px;
+  /* The page runs to the very top, under the floating surah pill: the print
+     reads taller and the reader accepts the pill covering its first line. */
+  --sheet-pad-t: 0px;
   --sheet-pad-b: 8px;
-  /* Running head, folio, and sheet padding outside the 15-line grid. */
-  --sheet-overhead: 56px;
+  /* Sheet footer and bottom padding outside the 15-line grid. The reader's
+     toolbar and docks float over the page, so nothing is reserved above the
+     grid; the runtime fit budgets the same amount (SHEET_OVERHEAD_PX in
+     model/page-fit.ts). */
+  --sheet-overhead: 36px;
 
   /* Fallback type size before the reader measures the stage. The runtime
      value is set inline from model/page-fit.ts and wins over this formula. */
@@ -80,33 +85,7 @@
   }
 }
 
-/* --- running head: juz and hizb ----------------------------------------- */
-
-.sheet-head {
-  direction: rtl;
-  display: flex;
-  align-items: center;
-  /* The labels sit together at the physical left edge of the page. */
-  justify-content: flex-end;
-  gap: clamp(0.5rem, 2vw, 1.25rem);
-  padding-inline: 0;
-  margin-bottom: 8px;
-  flex: 0 0 auto;
-  font-family: var(--font-sans);
-  color: var(--ink);
-}
-
-.ph-label {
-  flex: 0 0 auto;
-  font-size: clamp(0.72rem, calc(100cqw * 0.018), 0.85rem);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: var(--accent);
-}
-
-.ph-hizb {
-  font-variant-numeric: tabular-nums;
-}
+/* --- the surah name glyph ------------------------------------------------- */
 
 /* The bundled name glyphs use a dedicated calligraphic face. */
 .ph-surah {
