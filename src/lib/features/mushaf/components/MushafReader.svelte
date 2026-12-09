@@ -215,6 +215,17 @@ function showPage(page: number): void {
   navigation.showPage(page)
 }
 
+/**
+ * A pointer over the floating toolbar brings the controls back. The band only
+ * takes pointer events on its buttons, so the page behind it stays readable and
+ * selectable; the move itself arrives here.
+ */
+function revealFromTop(event: PointerEvent): void {
+  if (controls.visible) return
+  if (event.clientY > controls.revealZone) return
+  controls.reveal()
+}
+
 function goToSurah(surah: number): void {
   navigation.goToSurah(surah)
 }
@@ -316,7 +327,8 @@ function changeTheme(): void {
   <main
     bind:this={viewport}
     onpointerdown={gestures.pointerDown}
-    class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none bg-page"
+    onpointermove={revealFromTop}
+    class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none bg-page pb-[calc(3.5rem_+_env(safe-area-inset-bottom))]"
   >
     {#if loadError}
       <p class="mx-auto mt-6 max-w-xl rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800" role="alert">{loadError}</p>

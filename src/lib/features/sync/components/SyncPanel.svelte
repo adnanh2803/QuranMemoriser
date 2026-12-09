@@ -87,7 +87,7 @@ function disconnect(): void {
 <svelte:window onkeydown={onKeydown} />
 
 {#if open}
-  <div class="fixed inset-0 z-50 bg-transparent text-ink" role="dialog" aria-modal="true" aria-label="Account and sync">
+  <div class="pointer-events-auto fixed inset-0 z-50 bg-transparent text-ink" role="dialog" aria-modal="true" aria-label="Account and sync">
   <div class="absolute inset-0 bg-page" aria-hidden="true"></div>
   <div class="relative flex h-full flex-col">
     <header class="border-b border-hairline px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-4">

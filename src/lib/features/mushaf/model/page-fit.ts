@@ -5,6 +5,11 @@
  * Width sets the natural size, but the 15-line grid must also fit the visible
  * stage: without a height cap a large window grows the sheet past the clipped
  * page stage and hides the lower ayahs.
+ *
+ * The stage is the whole window: the reader's toolbar and docks float over the
+ * page, so nothing of the page's height is spent on a bar above it. Only the
+ * sheet's own footer below the grid is reserved, and the reader keeps the
+ * window's bottom, below the stage, for the floating player.
  */
 
 import type { MushafLine } from "../../../domain/schemas.ts"
@@ -24,7 +29,7 @@ export interface PageFitInput {
   referenceWidth?: number
   /** User type-scale preference. */
   scale?: number
-  /** Running head and sheet padding outside the grid, in px. */
+  /** The sheet's footer and bottom padding outside the grid, in px. */
   overhead?: number
   /** Extra vertical breathing room inside the grid, in ems (basmalah margins). */
   extraEm?: number
@@ -42,8 +47,12 @@ const MOBILE_BREAKPOINT = 640
 export const DEFAULT_LINE_RATIO = 1.6
 export const COMPACT_LINE_RATIO = 1.5
 
-/** Matches --sheet-overhead in styles/layout.css, including the folio. */
-export const SHEET_OVERHEAD_PX = 56
+/**
+ * Matches --sheet-overhead in styles/layout.css: the sheet's own footer and
+ * bottom padding below the 15-line grid. The head is not reserved, since the
+ * surah pill and the hidden controls' ellipsis float over the page's top.
+ */
+export const SHEET_OVERHEAD_PX = 36
 
 /** Breathing room below a basmalah before the first ayah line. */
 const BREATHING_EM = 0.3

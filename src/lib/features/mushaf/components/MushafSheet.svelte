@@ -4,10 +4,10 @@ const arabicNumber = new Intl.NumberFormat("ar-EG")
 </script>
 
 <!--
-  One mushaf sheet: the paper, its running head, the printed lines and the
-  folio. The shell reserves the sheet's height (its line count on the 15-line
-  grid); the lines are drawn once the page's chunk and its own QCF font are
-  in, and settled against the measure before they are shown.
+  One mushaf sheet: the paper, the printed lines and the folio. The shell
+  gives the sheet the whole stage (its line count on the 15-line grid); the
+  lines are drawn once the page's chunk and its own QCF font are in, and settled
+  against the measure before they are shown.
 -->
 <script lang="ts">
 import type { MushafWord, PageChunk, VerseKey } from "../../../domain/schemas"
@@ -268,8 +268,8 @@ const isPending = (word: MushafWord): boolean => isPendingRef(wordRef(word), sel
   data-page={page}
   style={sheetStyle}
 >
-  <header class="sheet-head"></header>
-
+  <!-- No running head: the page's printed lines start at the sheet's top, under
+       the reader's floating surah pill, so the height goes to the mushaf. -->
   <div class="mushaf-area">
     <!-- Private-use glyphs are not useful to reading modes; word and ayah
          selection is handled by the reader instead of native text selection. -->
@@ -290,7 +290,7 @@ const isPending = (word: MushafWord): boolean => isPendingRef(wordRef(word), sel
         {#each chunk.lines as line, lineIndex (line.line)}
           {#if line.kind === "surah"}
             <!-- Every surah the page opens gets its name; a mid-page opening is
-                 marked only here, since the running head carries no surah. -->
+                 marked only here, since the sheet carries no running head. -->
             <div class="m-line m-surah">
               <SurahDecal><SurahTitle surah={line.surah} /></SurahDecal>
             </div>

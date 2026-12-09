@@ -37,6 +37,15 @@ describe("pageFitFontSize", () => {
     expect(size * GRID_HEIGHT + OVERHEAD).toBeLessThanOrEqual(844)
   })
 
+  it("spends the whole stage on the page, with no bar above the grid", () => {
+    // The toolbar and the docks float over the page, so the only height outside
+    // the grid is the sheet's own footer: no running head is reserved.
+    const size = pageFitFontSize({ width: 768, height: 968, fitBody: FIT_BODY })
+    const behindBar = pageFitFontSize({ width: 768, height: 968 - 56, fitBody: FIT_BODY })
+    expect(size * GRID_HEIGHT).toBeCloseTo(968 - OVERHEAD, 1)
+    expect(size).toBeGreaterThan(behindBar)
+  })
+
   it("never lets the scale push a line past the measure", () => {
     const size = pageFitFontSize({ width: 768, height: 2000, fitBody: FIT_BODY, scale: 5 })
     expect(size).toBeLessThanOrEqual(768 / (FIT_BODY * 0.82))
@@ -66,19 +75,20 @@ describe("pageFitFontSize", () => {
 
 describe("isHeightBound", () => {
   it("leaves tall phones on the print's line grid", () => {
-    expect(isHeightBound({ width: 390, height: 844, fitBody: FIT_BODY })).toBe(false)
+    expect(isHeightBound({ width: 390, height: 788, fitBody: FIT_BODY })).toBe(false)
   })
 
   it("spots short phones where height, not the measure, limits the type", () => {
-    expect(isHeightBound({ width: 375, height: 667, fitBody: FIT_BODY })).toBe(true)
-    expect(isHeightBound({ width: 360, height: 640, fitBody: FIT_BODY })).toBe(true)
+    // A 375 × 667 phone keeps 3.5rem at the bottom for its floating docks.
+    expect(isHeightBound({ width: 375, height: 611, fitBody: FIT_BODY })).toBe(true)
+    expect(isHeightBound({ width: 360, height: 584, fitBody: FIT_BODY })).toBe(true)
   })
 
   it("uses the tighter grid to reclaim height on a short phone", () => {
-    const input = { width: 375, height: 667, fitBody: FIT_BODY }
+    const input = { width: 375, height: 611, fitBody: FIT_BODY }
     const standard = pageFitFontSize({ ...input, lineRatio: DEFAULT_LINE_RATIO })
     const compact = pageFitFontSize({ ...input, lineRatio: COMPACT_LINE_RATIO })
-    expect(compact).toBeCloseTo(375 / (FIT_BODY * 0.72), 1)
+    expect(compact).toBeCloseTo((611 - OVERHEAD) / (15 * COMPACT_LINE_RATIO), 1)
     expect(compact).toBeGreaterThan(standard)
   })
 })
@@ -166,7 +176,7 @@ describe("fitStateFor", () => {
   })
 
   it("honours a reader-chosen line ratio instead of the automatic one", () => {
-    const input = { width: 375, height: 667, fitBody: FIT_BODY }
+    const input = { width: 375, height: 611, fitBody: FIT_BODY }
     expect(fitStateFor(input, [words(1)]).lineRatio).toBe(COMPACT_LINE_RATIO)
     const chosen = fitStateFor({ ...input, lineRatioPreference: 1.8 }, [words(1)])
     expect(chosen.lineRatio).toBe(1.8)

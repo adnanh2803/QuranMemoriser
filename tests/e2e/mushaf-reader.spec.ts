@@ -452,7 +452,7 @@ test("hides the surah shortcut with the controls and reveals them from an ellips
   await expect(dialog).toBeHidden()
 })
 
-test("keeps the top toolbar clear of Mushaf text on a short phone", async ({ page }) => {
+test("floats the toolbar over the page and leaves the docks their room", async ({ page }) => {
   await page.setViewportSize({ width: 357, height: 589 })
   await page.addInitScript(() => localStorage.setItem("qm.page", "3"))
   await page.goto("/", { waitUntil: "domcontentloaded" })
@@ -461,33 +461,61 @@ test("keeps the top toolbar clear of Mushaf text on a short phone", async ({ pag
   const metrics = await page.evaluate(() => {
     const toolbar = document.querySelector<HTMLElement>("[data-reader-toolbar]")
     const main = document.querySelector<HTMLElement>("main")
-    const firstLine = document.querySelector<HTMLElement>('.sheet[data-page="3"] .m-line.m-ayah')
+    const stage = document.querySelector<HTMLElement>(".page-stage")
+    const lines = [
+      ...document.querySelectorAll<HTMLElement>('.sheet[data-page="3"] .m-line.m-ayah'),
+    ]
+    const words = [...document.querySelectorAll<HTMLElement>('.sheet[data-page="3"] .m-word')]
+    const sheet = document.querySelector<HTMLElement>('.sheet[data-page="3"]')
+    const folio = document.querySelector<HTMLElement>('.sheet[data-page="3"] .folio')
     const theme = document.querySelector<HTMLElement>('button[aria-label="Change theme"]')
     const settings = document.querySelector<HTMLElement>('button[aria-label="Show controls"]')
-    if (!toolbar || !main || !firstLine || !theme || !settings) return null
+    const firstLine = lines[0]
+    const lastLine = lines.at(-1)
+    if (!toolbar || !main || !stage || !sheet || !firstLine || !lastLine || !folio) return null
+    if (!theme || !settings) return null
     const bounds = (element: HTMLElement) => {
       const rect = element.getBoundingClientRect()
       return { top: rect.top, bottom: rect.bottom }
     }
+    const stageBox = stage.getBoundingClientRect()
     return {
       toolbar: bounds(toolbar),
       main: bounds(main),
-      line: bounds(firstLine),
+      stage: bounds(stage),
+      sheet: bounds(sheet),
+      firstLine: bounds(firstLine),
+      lastLine: bounds(lastLine),
+      folio: bounds(folio),
       theme: bounds(theme),
       settings: bounds(settings),
+      reserve: getComputedStyle(main).paddingBottom,
       themeBackground: getComputedStyle(theme).backgroundColor,
       settingsBackground: getComputedStyle(settings).backgroundColor,
+      clipped: words.filter((word) => {
+        const rect = word.getBoundingClientRect()
+        return rect.top < stageBox.top - 1 || rect.bottom > stageBox.bottom + 1
+      }).length,
     }
   })
 
   expect(metrics).not.toBeNull()
-  if (!metrics) throw new Error("Reader toolbar or first line was not laid out")
-  expect(metrics.toolbar.bottom).toBeLessThanOrEqual(metrics.main.top + 1)
-  expect(metrics.line.top).toBeGreaterThanOrEqual(metrics.toolbar.bottom)
+  if (!metrics) throw new Error("Reader toolbar or the printed page was not laid out")
+  // The band floats: the sheet starts at the window's top, so the surah pill
+  // covers the printed page's first line (intended) and no bar is reserved.
+  expect(metrics.main.top).toBeCloseTo(metrics.toolbar.top, 0)
+  expect(metrics.sheet.top).toBeCloseTo(metrics.main.top, 0)
+  expect(metrics.toolbar.bottom).toBeGreaterThan(metrics.sheet.top + 1)
+  // The player docks at the bottom, so that room stays clear of the print.
+  expect(metrics.reserve).toBe("56px")
+  expect(metrics.lastLine.bottom).toBeLessThanOrEqual(metrics.main.bottom - 56 + 1)
+  expect(metrics.folio.bottom).toBeLessThanOrEqual(metrics.main.bottom - 52 + 1)
+  expect(metrics.clipped).toBe(0)
   for (const button of [metrics.theme, metrics.settings]) {
     expect(button.top).toBeGreaterThanOrEqual(metrics.toolbar.top)
     expect(button.bottom).toBeLessThanOrEqual(metrics.toolbar.bottom)
   }
+  // Legible over the page's ink.
   expect(metrics.themeBackground).not.toBe("rgba(0, 0, 0, 0)")
   expect(metrics.settingsBackground).not.toBe("rgba(0, 0, 0, 0)")
 
@@ -522,6 +550,7 @@ test("tightens the line grid on a short phone without clipping", async ({ page }
     return {
       ratio: sheet.style.getPropertyValue("--m-line-ratio").trim(),
       padTop: getComputedStyle(main).paddingTop,
+      padBottom: getComputedStyle(main).paddingBottom,
       stageHeight: box.height,
       fontSize: Number.parseFloat(getComputedStyle(mushaf).fontSize),
       clipped: words.filter((word) => {
@@ -533,8 +562,10 @@ test("tightens the line grid on a short phone without clipping", async ({ page }
   expect(result).not.toBeNull()
   expect(result?.ratio).toBe("1.5")
   expect(result?.padTop).toBe("0px")
-  expect(result?.stageHeight).toBeCloseTo(667, 0)
-  expect(result?.fontSize).toBeGreaterThan(26)
+  // The docked player keeps 3.5rem at the bottom of the window.
+  expect(result?.padBottom).toBe("56px")
+  expect(result?.stageHeight).toBeCloseTo(667 - 56, 0)
+  expect(result?.fontSize).toBeGreaterThan(25)
   expect(result?.clipped).toBe(0)
 })
 

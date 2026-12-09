@@ -13,7 +13,8 @@ an independent box and the browser does no Arabic shaping.
 The layout is driven by three things:
 
 - `model/page-fit.ts` picks one type size from the stage width and the 15-line
-  height budget (`fit.body`, `lineRatio` 1.6, or 1.5 when height-bound).
+  height budget (`fit.body`, `lineRatio` 1.6, or 1.5 when height-bound). The
+  stage is the whole window: the toolbar and the docks float over the page.
 - `model/settle.ts` measures each line's natural width, shrinks a line that
   overflows, and lets CSS `justify-content: space-between` spread the rest.
 - `styles/layout.css` owns the line box (`--m-line-h`) and the word boxes.
@@ -146,11 +147,14 @@ Two supporting changes ship with it:
 
   `WIDEST_WORDS_PER_LINE` is 12, the densest printed line (page 554); a line
   of twelve words has eleven gaps.
-- Height budget unchanged:
-  `(height - 56) / (15 * lineRatio + extraEm)`.
+- Height budget: `(height - 36) / (15 * lineRatio + extraEm)`. The 36px is the
+  sheet's own footer and bottom padding (`SHEET_OVERHEAD_PX`); the reader's
+  toolbar and docks float over the page, so nothing is reserved above the grid.
+  The reader keeps `3.5rem` of the window's bottom for its floating docks,
+  and the surah pill may cover the page's first line by design.
 
 Trade-off stated in the panel: in page mode the row gap _is_ the line box, so a
-larger ratio shrinks the type. At 393 x 659: ratio 1.5 gives ~26.4px, ratio 1.8
+larger ratio shrinks the type. At 393 x 659: ratio 1.5 gives ~25.2px, ratio 1.8
 gives ~22.3px. That is the honest limit of a fixed 15-line page.
 
 ### Preferences

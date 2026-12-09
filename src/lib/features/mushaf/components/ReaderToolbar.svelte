@@ -1,7 +1,12 @@
 <!--
   The reader's toolbar band: theme, the current surah chip, and the menu that
   holds the day's plan and the reader's panels. It is presentational: every
-  action is a callback, and the band stays reserved while its buttons idle out.
+  action is a callback.
+
+  The band floats over the page, so the whole window's height goes to the mushaf.
+  Only the buttons take pointer events: the paper around them stays tappable, and
+  the surah pill covering the page's first line is intended. Taps on a button
+  bubble to the band, which keeps the controls up.
 -->
 <script lang="ts">
 import type { SurahSummary } from "../../../domain/schemas"
@@ -58,14 +63,14 @@ let {
   data-reader-toolbar
   role="group"
   aria-label="Reader controls"
-  class="grid h-[calc(3.5rem_+_env(safe-area-inset-top))] shrink-0 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-x-1 px-2 pt-[env(safe-area-inset-top)]"
+  class="pointer-events-none absolute inset-x-0 top-0 z-30 grid h-[calc(3.5rem_+_env(safe-area-inset-top))] grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-x-1 px-2 pt-[env(safe-area-inset-top)]"
   onpointerdown={onReveal}
   onpointermove={onReveal}
 >
   {#if !blocked && visible}
     <button
       type="button"
-      class="col-start-1 flex h-10 w-10 items-center justify-center justify-self-start rounded-full border border-hairline bg-surface/95 text-ink-muted shadow-sm backdrop-blur-md transition hover:bg-accent-soft hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      class="pointer-events-auto col-start-1 flex h-10 w-10 items-center justify-center justify-self-start rounded-full border border-hairline bg-surface/95 text-ink-muted shadow-sm backdrop-blur-md transition hover:bg-accent-soft hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       onclick={onTheme}
       aria-label="Change theme"
       title="Change theme"
@@ -89,7 +94,7 @@ let {
   {#if !blocked && visible && surah}
     <button
       type="button"
-      class="col-start-2 flex h-10 w-fit min-w-0 max-w-full items-center justify-self-center gap-2 overflow-hidden rounded-full border border-hairline bg-surface/95 px-3 text-sm font-medium text-ink shadow-sm backdrop-blur-md transition hover:bg-accent-soft hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      class="pointer-events-auto col-start-2 flex h-10 w-fit min-w-0 max-w-full items-center justify-self-center gap-2 overflow-hidden rounded-full border border-hairline bg-surface/95 px-3 text-sm font-medium text-ink shadow-sm backdrop-blur-md transition hover:bg-accent-soft hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       onclick={onOpenNav}
       aria-label="Current surah: {surah.name}{juz ? `, Juz ${juz}` : ""}{hizb ? `, Hizb ${hizb}` : ""}. Open navigation"
       aria-haspopup="dialog"
@@ -123,7 +128,7 @@ let {
   {:else if !blocked && !visible && surah}
     <button
       type="button"
-      class="col-start-2 flex h-11 w-11 items-center justify-center justify-self-center rounded-full text-ink-muted/50 transition hover:bg-accent-soft hover:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      class="pointer-events-auto col-start-2 flex h-11 w-11 items-center justify-center justify-self-center rounded-full text-ink-muted/50 transition hover:bg-accent-soft hover:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       onclick={onReveal}
       onpointerdown={(event) => event.stopPropagation()}
       onpointermove={(event) => event.stopPropagation()}
