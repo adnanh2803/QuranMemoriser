@@ -14,8 +14,8 @@ The layout is driven by three things:
 
 - `model/page-fit.ts` picks one type size from the stage width and the 15-line
   height budget (`fit.body`, `lineRatio` 1.6, or 1.5 when height-bound). The
-  stage is the window between the reader's bands: the toolbar above and the
-  docks below, so the printed block sits centred between them.
+  stage is the whole window: the toolbar, title pill and docks float over the
+  page, so the printed block runs from the window's top to its foot.
 - `model/settle.ts` measures each line's natural width, shrinks a line that
   overflows, and lets CSS `justify-content: space-between` spread the rest. The
   opening folios centre a short line instead, and so does a surah's closing line
@@ -150,14 +150,15 @@ Two supporting changes ship with it:
 
   `WIDEST_WORDS_PER_LINE` is 12, the densest printed line (page 554); a line
   of twelve words has eleven gaps.
-- Height budget: `(height - 36) / (15 * lineRatio + extraEm)`. The 36px is the
-  sheet's own footer and bottom padding (`SHEET_OVERHEAD_PX`); the reader's
-  toolbar and docks take their bands around the stage, so the printed block is
-  centred between them. `extraEm` carries the basmalah's breathing margin.
+- Height budget: `(height - 24) / (15 * lineRatio + extraEm)`. The 24px is the
+  sheet's own folio line (`SHEET_OVERHEAD_PX`); the reader's toolbar and docks
+  float over the page, so nothing is reserved for them. `extraEm` carries the
+  basmalah's breathing margin. Any height left over opens between the printed
+  lines (`justify-content: space-between`), not above and below the block.
 
 Trade-off stated in the panel: in page mode the row gap _is_ the line box, so a
-larger ratio shrinks the type. At 393 x 659: ratio 1.5 gives ~25.2px, ratio 1.8
-gives ~22.3px. That is the honest limit of a fixed 15-line page.
+larger ratio shrinks the type. At 393 x 659: ratio 1.5 gives ~28.2px, ratio 1.8
+gives ~23.5px. That is the honest limit of a fixed 15-line page.
 
 ### Preferences
 

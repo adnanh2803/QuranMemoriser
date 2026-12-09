@@ -6,9 +6,9 @@
  * stage: without a height cap a large window grows the sheet past the clipped
  * page stage and hides the lower ayahs.
  *
- * The stage is the window less the reader's bands above and below it: the
- * toolbar's band on top and the docks' band at the bottom. The printed block
- * sits centred between them, so only the sheet's own footer is reserved here.
+ * The stage is the whole window: the reader's toolbar, title pill and docks
+ * float over the page, so the printed block runs from the window's top to its
+ * foot. Only the sheet's folio, below the grid, is reserved here.
  */
 
 import type { MushafLine } from "../../../domain/schemas.ts"
@@ -28,7 +28,7 @@ export interface PageFitInput {
   referenceWidth?: number
   /** User type-scale preference. */
   scale?: number
-  /** The sheet's footer and bottom padding outside the grid, in px. */
+  /** The sheet's folio and padding outside the grid, in px. */
   overhead?: number
   /** Extra vertical breathing room inside the grid, in ems (basmalah margins). */
   extraEm?: number
@@ -47,11 +47,11 @@ export const DEFAULT_LINE_RATIO = 1.6
 export const COMPACT_LINE_RATIO = 1.5
 
 /**
- * Matches --sheet-overhead in styles/layout.css: the sheet's own footer and
- * bottom padding below the 15-line grid. The reader's toolbar and docks are
- * reserved around the stage, not here.
+ * Matches --sheet-overhead in styles/layout.css: the folio line below the
+ * 15-line grid. The reader's toolbar and docks float over the page, so they are
+ * not reserved here.
  */
-export const SHEET_OVERHEAD_PX = 36
+export const SHEET_OVERHEAD_PX = 24
 
 /** Breathing room below a basmalah before the first ayah line. */
 const BREATHING_EM = 0.3

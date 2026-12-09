@@ -94,6 +94,44 @@ for (const viewport of viewports) {
   })
 }
 
+test("refits the page and settled lines when the stage grows", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 640 })
+  await page.addInitScript(() => localStorage.setItem("qm.page", "77"))
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="77"] .mushaf.ready')
+
+  const mushaf = page.locator('.sheet[data-page="77"] .mushaf')
+  const initialSize = await mushaf.evaluate((element) =>
+    Number.parseFloat(getComputedStyle(element).fontSize),
+  )
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect
+    .poll(() => mushaf.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize)))
+    .toBeGreaterThan(initialSize * 1.1)
+
+  await expect
+    .poll(() =>
+      mushaf.evaluate((element) => {
+        const rootSize = Number.parseFloat(getComputedStyle(element).fontSize)
+        const firstLine = element.querySelector<HTMLElement>(".m-ayah")
+        if (!firstLine) return false
+        const style = getComputedStyle(firstLine)
+        const linePadding =
+          (Number.parseFloat(style.paddingInlineStart) || 0) +
+          (Number.parseFloat(style.paddingInlineEnd) || 0)
+        const availableEm = (element.clientWidth - linePadding) / rootSize
+        return [...element.querySelectorAll<HTMLElement>(".m-ayah")].every((line) => {
+          const naturalEm = Number.parseFloat(line.dataset.natEm ?? "")
+          if (!(naturalEm > 0)) return false
+          const expected = naturalEm > availableEm ? (availableEm / naturalEm) * 0.995 : 1
+          const actual = line.style.fontSize ? Number.parseFloat(line.style.fontSize) / 100 : 1
+          return Math.abs(actual - expected) < 0.015
+        })
+      }),
+    )
+    .toBe(true)
+})
+
 test("keeps mobile glyphs clear of the screen edges", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.addInitScript(() => localStorage.setItem("qm.page", "554"))

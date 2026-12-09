@@ -384,7 +384,7 @@ test("hides the surah shortcut with the controls and reveals them from an ellips
   await expect(dialog).toBeHidden()
 })
 
-test("centres the page between the reader's bands", async ({ page }) => {
+test("fills the window from top to bottom, with the chrome over the page", async ({ page }) => {
   await page.setViewportSize({ width: 357, height: 589 })
   await page.addInitScript(() => localStorage.setItem("qm.page", "3"))
   await page.goto("/", { waitUntil: "domcontentloaded" })
@@ -402,7 +402,7 @@ test("centres the page between the reader's bands", async ({ page }) => {
     const folio = document.querySelector<HTMLElement>('.sheet[data-page="3"] .folio')
     const theme = document.querySelector<HTMLElement>('button[aria-label="Change theme"]')
     const settings = document.querySelector<HTMLElement>('button[aria-label="Show controls"]')
-    const firstLine = lines[0]
+    const firstLine = document.querySelector<HTMLElement>('.sheet[data-page="3"] .m-line')
     const lastLine = lines.at(-1)
     if (!toolbar || !main || !stage || !sheet || !firstLine || !lastLine || !folio) return null
     if (!theme || !settings) return null
@@ -411,7 +411,6 @@ test("centres the page between the reader's bands", async ({ page }) => {
       return { top: rect.top, bottom: rect.bottom }
     }
     const stageBox = stage.getBoundingClientRect()
-    const sheetBox = sheet.getBoundingClientRect()
     return {
       toolbar: bounds(toolbar),
       main: bounds(main),
@@ -430,23 +429,28 @@ test("centres the page between the reader's bands", async ({ page }) => {
         const rect = word.getBoundingClientRect()
         return rect.top < stageBox.top - 1 || rect.bottom > stageBox.bottom + 1
       }).length,
-      gapAbove: sheetBox.top - stageBox.top,
-      gapBelow: stageBox.bottom - sheetBox.bottom,
     }
   })
 
   expect(metrics).not.toBeNull()
   if (!metrics) throw new Error("Reader toolbar or the printed page was not laid out")
-  // The toolbar band sits over the window's top; the page starts below it.
+  // The stage is the whole window: the toolbar, the surah pill and the docks
+  // float over the page instead of taking bands around it.
   expect(metrics.main.top).toBeCloseTo(metrics.toolbar.top, 0)
-  expect(metrics.sheet.top).toBeGreaterThanOrEqual(metrics.toolbar.bottom)
-  expect(metrics.reserveTop).toBe(metrics.toolbar.bottom - metrics.main.top + "px")
-  // The docks keep their own band at the bottom of the window.
-  expect(metrics.reserveBottom).toBe("56px")
-  // The printed page is centred between the two bands, not pushed to the top.
-  expect(Math.abs(metrics.gapAbove - metrics.gapBelow)).toBeLessThanOrEqual(1)
-  expect(metrics.firstLine.top).toBeGreaterThanOrEqual(metrics.toolbar.bottom - 1)
-  expect(metrics.folio.bottom).toBeLessThanOrEqual(metrics.main.bottom - 56 + 1)
+  expect(metrics.reserveTop).toBe("0px")
+  expect(metrics.reserveBottom).toBe("0px")
+  // The printed page runs from the window's top to its foot.
+  expect(metrics.sheet.top).toBeCloseTo(metrics.main.top, 0)
+  expect(metrics.main.bottom - metrics.sheet.bottom).toBeLessThanOrEqual(1)
+  // The block starts at the top, under the pill, and its last line reaches the
+  // folio instead of stopping short of it.
+  expect(metrics.firstLine.top - metrics.stage.top).toBeLessThanOrEqual(3)
+  expect(metrics.lastLine.bottom - metrics.stage.top).toBeGreaterThan(
+    (metrics.stage.bottom - metrics.stage.top) * 0.9,
+  )
+  // The folio stays on the page, below the last printed line.
+  expect(metrics.folio.top).toBeGreaterThanOrEqual(metrics.lastLine.bottom)
+  expect(metrics.folio.bottom).toBeLessThanOrEqual(metrics.main.bottom + 1)
   expect(metrics.clipped).toBe(0)
   for (const button of [metrics.theme, metrics.settings]) {
     expect(button.top).toBeGreaterThanOrEqual(metrics.toolbar.top)
@@ -498,11 +502,11 @@ test("tightens the line grid on a short phone without clipping", async ({ page }
   })
   expect(result).not.toBeNull()
   expect(result?.ratio).toBe("1.5")
-  // Both reader bands are reserved, so the page is centred between them.
-  expect(result?.padTop).toBe("56px")
-  expect(result?.padBottom).toBe("56px")
-  expect(result?.stageHeight).toBeCloseTo(667 - 112, 0)
-  expect(result?.fontSize).toBeGreaterThan(21)
+  // Nothing is reserved above or below the page, so it spans the window.
+  expect(result?.padTop).toBe("0px")
+  expect(result?.padBottom).toBe("0px")
+  expect(result?.stageHeight).toBeCloseTo(667, 0)
+  expect(result?.fontSize).toBeGreaterThan(28)
   expect(result?.clipped).toBe(0)
 })
 

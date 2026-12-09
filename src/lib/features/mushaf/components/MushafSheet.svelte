@@ -136,17 +136,20 @@ $effect(() => {
 })
 
 // The settle ratio (line width over measure) survives a resize; re-run to
-// re-derive the shrunk percentages and the short-line threshold. Ignore the
-// observer's first delivery, which only reports the initial observation.
+// re-derive the shrunk percentages and the short-line threshold. Compare against
+// the size at observation so a resize before the first delivery is not missed.
 $effect(() => {
   const el = box
   if (!el || !chunk) return
-  let first = true
-  const observer = new ResizeObserver(() => {
-    if (first) {
-      first = false
-      return
-    }
+  let width = el.clientWidth
+  let height = el.clientHeight
+  const observer = new ResizeObserver(([entry]) => {
+    if (!entry) return
+    const nextWidth = entry.contentRect.width
+    const nextHeight = entry.contentRect.height
+    if (nextWidth === width && nextHeight === height) return
+    width = nextWidth
+    height = nextHeight
     session?.resettle()
   })
   observer.observe(el)
@@ -164,17 +167,17 @@ $effect(() => {
   session?.refreshOverlays()
 })
 
-// A spacing or alignment change re-settles the lines without hiding the
-// painted sheet. The first run only records the setting the page opened with.
-let typographyKey = ""
+// A fit, spacing or alignment change re-settles the lines without hiding the
+// painted sheet. The first run only records the layout it opened with.
+let layoutKey = ""
 $effect(() => {
-  const key = `${typography.lineRatio}:${typography.wordGapEm}:${typography.align}`
-  if (typographyKey === "") {
-    typographyKey = key
+  const key = `${fitBody}:${lineRatio}:${fontSize}:${typography.lineRatio}:${typography.wordGapEm}:${typography.align}`
+  if (layoutKey === "") {
+    layoutKey = key
     return
   }
-  if (typographyKey === key) return
-  typographyKey = key
+  if (layoutKey === key) return
+  layoutKey = key
   session?.relayout()
 })
 

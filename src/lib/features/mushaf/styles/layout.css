@@ -37,15 +37,14 @@
   /* Keep only a hairline outer gutter; ayah rows retain their own glyph-safe inset. */
   --sheet-pad-x: 1px;
   --sheet-pad-right: 1px;
-  /* The stage starts below the reader's toolbar band, so the printed block is
-     centred between the surah pill above it and the docks below. */
+  /* The page runs edge to edge: the reader's title pill and docks float over
+     it, so only the folio is reserved below the grid. */
   --sheet-pad-t: 0px;
-  --sheet-pad-b: 8px;
-  /* Sheet footer and bottom padding outside the 15-line grid. The reader's
-     toolbar and docks float over the page, so nothing is reserved above the
-     grid; the runtime fit budgets the same amount (SHEET_OVERHEAD_PX in
-     model/page-fit.ts). */
-  --sheet-overhead: 36px;
+  --sheet-pad-b: 0px;
+  /* Folio line outside the 15-line grid. The reader's toolbar and docks float
+     over the page, so nothing is reserved above the grid; the runtime fit
+     budgets the same amount (SHEET_OVERHEAD_PX in model/page-fit.ts). */
+  --sheet-overhead: 24px;
 
   /* Fallback type size before the reader measures the stage. The runtime
      value is set inline from model/page-fit.ts and wins over this formula. */
@@ -111,7 +110,10 @@
   direction: rtl;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  /* The printed block spans the page from its top to the folio: the type size is
+     fixed by the measure, and any height left over opens between the lines
+     rather than above and below the block. */
+  justify-content: space-between;
   position: relative;
   font-size: var(--m-size);
   color: var(--mushaf-ink);
@@ -128,6 +130,11 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+
+/* The front-matter folios print fewer lines: they stay centred on the paper. */
+.mushaf.opening-folio {
+  justify-content: center;
 }
 
 .m-line {
