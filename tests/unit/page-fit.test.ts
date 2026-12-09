@@ -18,8 +18,8 @@ const OVERHEAD = SHEET_OVERHEAD_PX
 describe("pageFitFontSize", () => {
   it("uses a tighter measure and larger glyphs on a phone", () => {
     const size = pageFitFontSize({ width: 390, height: 788, fitBody: FIT_BODY })
-    expect(size).toBeCloseTo(390 / (FIT_BODY * 0.72), 1)
-    expect(size).toBeGreaterThan(390 / (FIT_BODY * 0.82))
+    expect(size).toBeCloseTo(390 / (FIT_BODY * 0.64), 1)
+    expect(size).toBeGreaterThan(390 / (FIT_BODY * 0.73))
     expect(size * GRID_HEIGHT).toBeLessThan(788 - OVERHEAD)
   })
 
@@ -46,12 +46,12 @@ describe("pageFitFontSize", () => {
 
   it("never lets the scale push a line past the measure", () => {
     const size = pageFitFontSize({ width: 768, height: 2000, fitBody: FIT_BODY, scale: 5 })
-    expect(size).toBeLessThanOrEqual(768 / (FIT_BODY * 0.82))
+    expect(size).toBeLessThanOrEqual(768 / (FIT_BODY * 0.73))
   })
 
   it("clamps the scale at its lower bound", () => {
     const size = pageFitFontSize({ width: 768, height: 2000, fitBody: FIT_BODY, scale: 0.1 })
-    expect(size).toBeCloseTo((640 / (FIT_BODY * 0.82)) * 0.85, 1)
+    expect(size).toBeCloseTo((640 / (FIT_BODY * 0.73)) * 0.85, 1)
   })
 
   it("reserves room for the basmalah breathing space", () => {
@@ -93,10 +93,10 @@ describe("isHeightBound", () => {
 
 describe("baseFactorForWidth", () => {
   it("tightens the measure below the mobile breakpoint only", () => {
-    expect(baseFactorForWidth(390)).toBe(0.72)
-    expect(baseFactorForWidth(639)).toBe(0.72)
-    expect(baseFactorForWidth(640)).toBe(0.82)
-    expect(baseFactorForWidth(1440)).toBe(0.82)
+    expect(baseFactorForWidth(390)).toBe(0.64)
+    expect(baseFactorForWidth(639)).toBe(0.64)
+    expect(baseFactorForWidth(640)).toBe(0.73)
+    expect(baseFactorForWidth(1440)).toBe(0.73)
   })
 })
 
@@ -148,7 +148,7 @@ describe("reader word spacing", () => {
     const plain = pageFitFontSize(input)
     const gapped = pageFitFontSize({ ...input, wordGapEm: 0.5 })
     expect(gapped).toBeLessThan(plain)
-    expect(gapped).toBeCloseTo(768 / (FIT_BODY * 0.82 + 0.5 * 11), 1)
+    expect(gapped).toBeCloseTo(768 / (FIT_BODY * 0.73 + 0.5 * 11), 1)
   })
 
   it("keeps a phone page inside its stage after the gap shrinks the type", () => {

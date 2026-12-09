@@ -68,9 +68,9 @@ export function gapsForWordCount(wordCount: number): number {
   return wordCount > 0 ? Math.max(0, wordCount - 1) : WIDEST_WORDS_PER_LINE - 1
 }
 
-/** Tighter mobile measures need a lower em budget, so the glyphs read larger. */
-const DESKTOP_BASE_FACTOR = 0.82
-const MOBILE_BASE_FACTOR = 0.72
+/** Larger default text uses tighter measures; keep mirrored in styles/layout.css. */
+const DESKTOP_BASE_FACTOR = 0.73
+const MOBILE_BASE_FACTOR = 0.64
 
 /** The em budget available to one printed line at this stage width. */
 export function baseFactorForWidth(width: number): number {
