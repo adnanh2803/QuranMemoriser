@@ -53,6 +53,8 @@ interface Props {
   focusRun: SelectionRun | null
   /** Learned runs, ruled under the words in their own layer. */
   memorisationRanges: MemorisationMark[]
+  /** Spots the reader stumbles on, ruled in the same layer. */
+  struggleRanges: SelectionRun[]
   /** The range under review, hidden behind a veil until it is revealed. */
   veiledRun: SelectionRun | null
   onSelect: (candidate: RunCandidate, extend: boolean) => void
@@ -75,6 +77,7 @@ let {
   bookmarkedWordRanges,
   focusRun,
   memorisationRanges,
+  struggleRanges,
   veiledRun,
   onSelect,
 }: Props = $props()
@@ -158,6 +161,7 @@ $effect(() => {
   void bookmarkedKeys
   void bookmarkedWordRanges
   void memorisationRanges
+  void struggleRanges
   void bookmarkLayer
   void memorisationLayer
   if (!overlaysReady) return
@@ -250,6 +254,7 @@ const isWordBookmarked = (word: MushafWord): boolean =>
   refInRanges(wordRef(word), bookmarkedWordRanges)
 const isMemorised = (word: MushafWord): boolean =>
   refInRanges(wordRef(word), memorisationRanges)
+const isStruggled = (word: MushafWord): boolean => refInRanges(wordRef(word), struggleRanges)
 const isVeiled = (word: MushafWord): boolean =>
   veiledRun !== null && refInRanges(wordRef(word), [veiledRun])
 const isPractice = (word: MushafWord): boolean =>
@@ -325,6 +330,7 @@ const isPending = (word: MushafWord): boolean => isPendingRef(wordRef(word), sel
                   class:m-bookmarked={isBookmarked(word)}
                   class:m-word-bookmarked={isWordBookmarked(word)}
                   class:m-memorised={isMemorised(word)}
+                  class:m-struggled={isStruggled(word)}
                   class:m-veiled={isVeiled(word)}
                   class:m-bookmark-start={isBookmarkStart(line.words, index)}
                   class:m-pending={isPending(word)}

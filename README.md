@@ -28,7 +28,10 @@ local, with a streak and a day log. Learned words are reported as a percentage o
 every surah, page, juz and hizb row of the navigation sheet. A selection can be
 read on its own: **Blur rest** in the selection dock blurs every other word of the
 page and shows the selection in the page's own ink, kept on the device between
-selections.
+selections. Words that keep slipping while reciting are marked from the same
+dock — **Struggle** — and ruled dotted on the page: Hifz lists them with the day
+they were marked, **Check** runs a sitting over them, and a row or its ✕ brings
+one back on screen or drops it. They are kept on this device.
 
 Progress can cross devices: connect your own Supabase project, sign in with a
 magic link or Google, and bookmarks, learned ranges with their review dates, the

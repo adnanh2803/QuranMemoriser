@@ -7,6 +7,7 @@ import { onMount } from "svelte"
 import { OfflineAudioRepository } from "./lib/features/audio/data/offline-audio-repository"
 import { MemorisationRepository } from "./lib/features/memorisation/data/memorisation-repository"
 import { PlanRepository } from "./lib/features/memorisation/data/plan-repository"
+import { StruggleRepository } from "./lib/features/memorisation/data/struggle-repository"
 import MushafReader from "./lib/features/mushaf/components/MushafReader.svelte"
 import { BookmarkRepository } from "./lib/features/mushaf/data/bookmark-repository"
 import { MushafRepository } from "./lib/features/mushaf/data/mushaf-repository"
@@ -25,6 +26,7 @@ const repository = new MushafRepository()
 const bookmarks = new BookmarkRepository()
 const memorisationRepository = new MemorisationRepository()
 const planRepository = new PlanRepository()
+const struggleRepository = new StruggleRepository()
 const offlineAudio = new OfflineAudioRepository()
 const fonts = new PageFontRegistry()
 const selection = new SelectionEngine()
@@ -56,6 +58,7 @@ registerStaticFonts()
     {bookmarks}
     {memorisationRepository}
     {planRepository}
+    {struggleRepository}
     {fonts}
     {selection}
     {offlineAudio}

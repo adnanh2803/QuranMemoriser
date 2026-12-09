@@ -11,6 +11,7 @@ import {
   selectionPlaybackLabel,
 } from "../../audio/model/selection-playback"
 import type { ReaderMemorisation } from "../../memorisation/model/reader-memorisation.svelte"
+import type { ReaderStruggles } from "../../memorisation/model/reader-struggles.svelte"
 import type { BookmarkRepository, WordRangeBookmark } from "../data/bookmark-repository"
 import type { CommandContext, MushafRepository } from "../data/mushaf-repository"
 import type { SelectionEngine, SelectionRun } from "../model/selection.svelte"
@@ -24,6 +25,8 @@ interface Props {
   player: AudioPlayer
   /** The learned runs the selection can be marked into, or removed from. */
   memorisation: ReaderMemorisation
+  /** The spots the reader stumbles on, marked or dropped from the selection. */
+  struggles: ReaderStruggles
   /** The selection commands' context, resolved once playback starts. */
   context: Promise<CommandContext>
   /** Tells the reader a selection playlist was intentionally started. */
@@ -42,6 +45,7 @@ let {
   bookmarks,
   player,
   memorisation,
+  struggles,
   context,
   onPlay,
   onBookmarks,
@@ -65,6 +69,8 @@ const pending = $derived(selection.pending)
 /** The current run, or null while a start is only marked. */
 const run = $derived(selection.run)
 const learned = $derived(run !== null && memorisation.has(run))
+/** The selection is already kept as a spot the reader stumbles on. */
+const struggled = $derived(run !== null && struggles.has(run))
 /** The marked start's hint: where the range begins, and what comes next. */
 const pendingLabel = $derived(
   pending ? `${pending.surah}:${pending.ayah} · word ${pending.word} — tap the end` : "",
@@ -190,6 +196,20 @@ function toggleLearned(): void {
     ? `${selection.verseCount} ${selection.verseCount === 1 ? "verse" : "verses"}`
     : `${selection.size} ${selection.size === 1 ? "word" : "words"}`
   flash(`Marked ${amount} as learned`)
+}
+
+/** Keep the selection as a spot to check, or drop the one it is already in. */
+function toggleStruggle(): void {
+  const current = selection.run
+  if (current === null) return
+  const amount = `${selection.size} ${selection.size === 1 ? "word" : "words"}`
+  if (struggles.has(current)) {
+    const error = struggles.remove(current)
+    flash(error ?? `Dropped ${amount} you struggle with`)
+    return
+  }
+  const error = struggles.add(current)
+  flash(error ?? `Marked ${amount} you struggle with`)
 }
 
 $effect(() => {
@@ -333,6 +353,19 @@ $effect(() => {
         >
           <SelectionActionIcon action="learned" />
           Learned
+        </button>
+        <button
+          type="button"
+          class="{moreAction} {struggled ? 'bg-accent-soft text-info' : 'text-info'}"
+          onclick={toggleStruggle}
+          aria-label={struggled
+            ? "Drop from the words you struggle with"
+            : "Mark as a word you struggle with"}
+          aria-pressed={struggled}
+          title={struggled ? "Drop from your struggles" : "Mark as a word you struggle with"}
+        >
+          <SelectionActionIcon action="struggle" />
+          Struggle
         </button>
         <button
           type="button"

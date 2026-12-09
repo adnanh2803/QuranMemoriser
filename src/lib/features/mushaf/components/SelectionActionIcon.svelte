@@ -5,7 +5,14 @@
   tokens, so it reads the same on parchment, sepia and night.
 -->
 <script lang="ts">
-export type SelectionAction = "play" | "copy" | "bookmark" | "practise" | "learned" | "blur"
+export type SelectionAction =
+  | "play"
+  | "copy"
+  | "bookmark"
+  | "practise"
+  | "learned"
+  | "struggle"
+  | "blur"
 
 interface Props {
   action: SelectionAction
@@ -41,6 +48,8 @@ let { action, class: className = "h-4 w-4" }: Props = $props()
     {:else if action === "learned"}
       <circle cx="12" cy="12" r="8.5"></circle>
       <path d="m8.3 12.2 2.5 2.5 4.9-5.1"></path>
+    {:else if action === "struggle"}
+      <path d="M3.5 13.5h3.4l2-5 2.7 8.5 2.2-6.5 1.4 3H20.5"></path>
     {:else if action === "blur"}
       <circle cx="12" cy="12" r="8.5"></circle>
       <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"></path>
