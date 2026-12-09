@@ -36,8 +36,9 @@
   --m-line-ratio: 1.6;
   --m-grid: 15;
   --m-line-h: calc(var(--m-line-ratio) * 1em);
-  --sheet-pad-x: clamp(2px, calc(2px + (100vw - 640px) * 0.015), 10px);
-  --sheet-pad-right: calc(var(--sheet-pad-x) + 6px);
+  /* Keep only a hairline outer gutter; ayah rows retain their own glyph-safe inset. */
+  --sheet-pad-x: 1px;
+  --sheet-pad-right: 1px;
   /* The stage starts below the reader's toolbar band, so the printed block is
      centred between the surah pill above it and the docks below. */
   --sheet-pad-t: 0px;
@@ -180,6 +181,7 @@
   align-items: center;
   direction: ltr;
   justify-content: flex-end;
+  padding-inline: 8px;
   padding-top: 8px;
   flex: 0 0 auto;
 }

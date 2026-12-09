@@ -23,7 +23,8 @@ const runtimeCaching: RuntimeCaching[] = [
   },
   {
     matcher: /\/data\/pages\/p\d{3}\.json$/,
-    handler: new StaleWhileRevalidate({ cacheName: "qm-page-data" }),
+    // v2 invalidates chunks from the old opening/blank page schema.
+    handler: new StaleWhileRevalidate({ cacheName: "qm-page-data-v2" }),
   },
   {
     // The larger, non-default voice timing maps are cached when first used.
