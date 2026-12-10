@@ -125,22 +125,6 @@ let {
         <path d="m6 9 6 6 6-6"></path>
       </svg>
     </button>
-  {:else if !blocked && !visible && surah}
-    <button
-      type="button"
-      class="pointer-events-auto col-start-2 flex h-11 w-11 items-center justify-center justify-self-center rounded-full text-ink-muted/50 transition hover:bg-accent-soft hover:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-      onclick={onReveal}
-      onpointerdown={(event) => event.stopPropagation()}
-      onpointermove={(event) => event.stopPropagation()}
-      aria-label="Show reader controls"
-      title="Show reader controls"
-    >
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <circle cx="5" cy="12" r="1.7"></circle>
-        <circle cx="12" cy="12" r="1.7"></circle>
-        <circle cx="19" cy="12" r="1.7"></circle>
-      </svg>
-    </button>
   {/if}
 
   <ReaderMenu

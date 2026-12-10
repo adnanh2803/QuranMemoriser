@@ -219,6 +219,14 @@ function showPage(page: number): void {
   navigation.showPage(page)
 }
 
+// A page turn brings the reader's chrome back: the surah pill names the folio it
+// turned to, so no ellipsis has to be found to bring it up. It idles out again
+// after the usual delay, and a pointer over the band or a key reveals it.
+$effect(() => {
+  void current
+  controls.reveal()
+})
+
 /**
  * A pointer over the floating toolbar brings the controls back. The band only
  * takes pointer events on its buttons, so the page behind it stays readable and

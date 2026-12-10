@@ -365,7 +365,7 @@ test("keeps Mushaf sizing stable and lets the selection dock move on a short win
   expect(resetBox.y).toBeCloseTo(defaultBox.y, 0)
 })
 
-test("hides the surah shortcut with the controls and reveals them from an ellipsis", async ({
+test("hides the surah shortcut with the controls and shows them on a page turn", async ({
   page,
 }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" })
@@ -374,7 +374,6 @@ test("hides the surah shortcut with the controls and reveals them from an ellips
   const theme = page.getByRole("button", { name: "Change theme" })
   const surah = page.getByRole("button", { name: /Current surah:/ })
   const menu = page.getByRole("button", { name: "Show controls" })
-  const reveal = page.getByRole("button", { name: "Show reader controls" })
   await expect(theme).toBeVisible()
   await expect(surah).toBeVisible()
   await expect(menu).toBeVisible()
@@ -383,10 +382,15 @@ test("hides the surah shortcut with the controls and reveals them from an ellips
   await expect(theme).toBeHidden({ timeout: 5000 })
   await expect(surah).toBeHidden()
   await expect(menu).toBeHidden()
-  await expect(reveal).toBeVisible()
-  await expect(reveal.locator("circle")).toHaveCount(3)
+  // The idle controls leave no ellipsis behind to bring them back.
+  await expect(page.getByRole("button", { name: "Show reader controls" })).toHaveCount(0)
 
-  await reveal.click()
+  // A slide to the next page brings the band back, the pill naming the folio.
+  await page.mouse.move(120, 420)
+  await page.mouse.down()
+  await page.mouse.move(300, 420, { steps: 6 })
+  await page.mouse.up()
+  await page.waitForSelector('.sheet[data-page="2"] .mushaf.ready')
   await expect(theme).toBeVisible()
   await expect(surah).toBeVisible()
   await expect(menu).toBeVisible()
@@ -485,13 +489,19 @@ test("fills the window from top to bottom, with the chrome over the page", async
   const mainTop = metrics.main.top
   await expect(page.getByRole("button", { name: "Change theme" })).toBeHidden({ timeout: 5000 })
   await expect(page.getByRole("button", { name: /Current surah:/ })).toBeHidden()
-  const reveal = page.getByRole("button", { name: "Show reader controls" })
-  await expect(reveal).toBeVisible()
-  const indicator = await reveal.boundingBox()
-  expect(indicator).not.toBeNull()
-  if (!indicator) throw new Error("Hidden-controls indicator was not laid out")
-  expect(indicator.y).toBeGreaterThanOrEqual(metrics.toolbar.top)
-  expect(indicator.y + indicator.height).toBeLessThanOrEqual(metrics.toolbar.bottom)
+  // With no ellipsis, a slide to the next page is what brings the band back.
+  await page.mouse.move(120, 300)
+  await page.mouse.down()
+  await page.mouse.move(300, 300, { steps: 6 })
+  await page.mouse.up()
+  await page.waitForSelector('.sheet[data-page="4"] .mushaf.ready')
+  const pill = page.getByRole("button", { name: /Current surah:/ })
+  await expect(pill).toBeVisible()
+  const pillBox = await pill.boundingBox()
+  expect(pillBox).not.toBeNull()
+  if (!pillBox) throw new Error("Surah pill was not laid out")
+  expect(pillBox.y).toBeGreaterThanOrEqual(metrics.toolbar.top)
+  expect(pillBox.y + pillBox.height).toBeLessThanOrEqual(metrics.toolbar.bottom)
   expect(
     await page.locator("main").evaluate((element) => element.getBoundingClientRect().top),
   ).toBe(mainTop)
