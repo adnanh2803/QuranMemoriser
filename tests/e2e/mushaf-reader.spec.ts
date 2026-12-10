@@ -402,6 +402,45 @@ test("hides the surah shortcut with the controls and shows them on a page turn",
   await expect(dialog).toBeHidden()
 })
 
+test("turns the page from a swipe anywhere on screen", async ({ page }) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+  await revealControls(page)
+
+  /** A horizontal swipe to the next page, started at y on the window. */
+  const swipe = async (y: number, from: number, to: number): Promise<void> => {
+    await page.mouse.move(from, y)
+    await page.mouse.down()
+    await page.mouse.move(to, y, { steps: 6 })
+    await page.mouse.up()
+  }
+
+  // From the toolbar band at the window's top, clear of its buttons.
+  await swipe(4, 120, 300)
+  await page.waitForSelector('.sheet[data-page="2"] .mushaf.ready')
+  // From the window's foot, below the printed page.
+  await swipe(840, 120, 300)
+  await page.waitForSelector('.sheet[data-page="3"] .mushaf.ready')
+
+  // A drag that starts on a control stays with the control.
+  await revealControls(page)
+  const theme = page.getByRole("button", { name: "Change theme" })
+  await expect(theme).toBeVisible()
+  const box = await theme.boundingBox()
+  expect(box).not.toBeNull()
+  if (!box) throw new Error("Theme button was not laid out")
+  await swipe(box.y + box.height / 2, box.x + box.width / 2, box.x + box.width / 2 + 180)
+  await page.waitForTimeout(400)
+  await expect(page.locator('.sheet[data-page="3"]')).toBeVisible()
+
+  // A swipe inside the open menu leaves the page where it is.
+  await page.getByRole("button", { name: "Show controls" }).click()
+  await expect(page.getByRole("button", { name: "Close menu" })).toBeVisible()
+  await swipe(420, 120, 300)
+  await page.waitForTimeout(400)
+  await expect(page.locator('.sheet[data-page="3"]')).toBeVisible()
+})
+
 test("fills the window from top to bottom, with the chrome over the page", async ({ page }) => {
   await page.setViewportSize({ width: 357, height: 589 })
   await page.addInitScript(() => localStorage.setItem("qm.page", "3"))

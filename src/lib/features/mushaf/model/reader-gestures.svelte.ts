@@ -1,7 +1,8 @@
 /**
- * The reader's pointer and keyboard gestures: swipe to turn, arrow keys and
- * Home/End to jump, and the short window after a swipe in which a tap must not
- * count as a selection.
+ * The reader's pointer and keyboard gestures: the window hears the swipe, so a
+ * drag anywhere on screen turns the page while a control keeps its own drag. Arrow
+ * keys and Home/End jump, and the short window after a swipe keeps a tap from
+ * counting as a selection.
  *
  * The component supplies what a gesture does; this keeps the decisions — when a
  * swipe is a turn, when a key is a page move — in one testable place.
@@ -11,12 +12,30 @@ import { keyTurn, swipeTurn } from "./reader-navigation.svelte"
 export interface GestureTarget {
   /** The ayah list is showing, where a swipe scrolls rather than turns. */
   isList: () => boolean
+  /** A dialog owns the screen, so a swipe must not turn the page behind it. */
+  isBlocked: () => boolean
   reveal: () => void
   /** Reading activity, for the idle timer. */
   touch: () => void
   turn: (by: number) => void
   showPage: (page: number) => void
   pageCount: number
+}
+
+/** Any element that takes the horizontal drag itself, not the page turn. */
+const CONTROL_SELECTOR =
+  'button, a, input, textarea, select, summary, [role="button"], [role="slider"]'
+
+/**
+ * Whether a swipe started on a control that owns the drag: a button, a field or a
+ * slider. Anywhere else — the printed page, the toolbar band, the player bar — a
+ * horizontal drag turns the page. The target is any element, so a test can hand in
+ * a stand-in with `closest`.
+ */
+export function startsOnControl(target: EventTarget | null): boolean {
+  const element = target as { closest?: (selector: string) => unknown } | null
+  if (typeof element?.closest !== "function") return false
+  return element.closest(CONTROL_SELECTOR) !== null
 }
 
 export interface ReaderGestures {
@@ -39,7 +58,9 @@ export function createReaderGestures(target: GestureTarget): ReaderGestures {
     },
 
     pointerDown(event) {
-      if (target.isList() || (event.pointerType === "mouse" && event.button !== 0)) return
+      if (target.isList() || target.isBlocked()) return
+      if (event.pointerType === "mouse" && event.button !== 0) return
+      if (startsOnControl(event.target)) return
       target.touch()
       origin = { x: event.clientX, y: event.clientY }
     },

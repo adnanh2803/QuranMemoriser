@@ -253,6 +253,7 @@ function turn(by: number): void {
 /** Swipes, arrow keys and the post-swipe tap guard, resolved in the model. */
 const gestures = createReaderGestures({
   isList: () => listView,
+  isBlocked: () => dialogOpen,
   reveal: () => controls.reveal(),
   touch: () => controls.touch(),
   turn: (by) => turn(by),
@@ -297,8 +298,12 @@ function changeTheme(): void {
 }
 </script>
 
+<!-- A swipe anywhere on screen turns the page: the window hears the drag, so
+     the toolbar band, the printed page and the player bar all swipe. A control
+     keeps its own drag, and an open dialog blocks the turn. -->
 <svelte:window
   onkeydown={(event) => gestures.keydown(event, offlineAudioOpen || planOpen)}
+  onpointerdown={gestures.pointerDown}
   onpointerup={gestures.pointerUp}
   onpointercancel={gestures.cancel}
 />
@@ -338,7 +343,6 @@ function changeTheme(): void {
 
   <main
     bind:this={viewport}
-    onpointerdown={gestures.pointerDown}
     onpointermove={revealFromTop}
     class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none bg-page"
   >
