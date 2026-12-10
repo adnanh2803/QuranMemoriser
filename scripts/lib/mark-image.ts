@@ -2,11 +2,13 @@
  * Draws one of the app's icon SVGs into PNG pixels.
  *
  * The marks are written in a small part of SVG: an opaque `rect` (the tile,
- * often with rounded corners), a `circle` (the lamp), and a stroked `path` of
- * lines and circular arcs with round caps (the arch). That is all this renderer
- * reads, which keeps the icon pipeline free of an image dependency; a mark that
- * needs more than this fails with the command it used, rather than drawing
- * something wrong.
+ * often with rounded corners), a `circle` (the lamp), a `path` that is either
+ * stroked (lines, circular arcs and cubic curves, with round caps) or filled by
+ * the even-odd rule (a leaf, a medallion), and a `g` group whose paint falls
+ * through to the paths it encloses. That is all this renderer reads, which keeps
+ * the icon pipeline free of an image dependency; a mark that needs more than this
+ * fails with the command it used, rather than drawing something wrong. Opacity
+ * is not blended: a shape is painted or it is not.
  *
  * Each pixel is sampled 4x4, so an edge is smoothed without any antialiasing
  * code, and the PNG is encoded here and deflated with `node:zlib`.
@@ -50,6 +52,7 @@ type Segment = LineSegment | ArcSegment
 /** One tag of the mark, with the attributes it carries. */
 interface SvgElement {
   tag: string
+  closing: boolean
   attributes: Record<string, string>
 }
 
@@ -134,22 +137,35 @@ function paintAt(shapes: Shape[], x: number, y: number): Color | null {
 
 function readShapes(svg: string): Shape[] {
   const shapes: Shape[] = []
-  for (const { tag, attributes } of elements(svg)) {
+  // A group's paint falls through to the shapes it encloses: an older drawing of
+  // the mark keeps its text lines in one stroked group.
+  const groups: Array<Record<string, string>> = []
+  for (const { tag, closing, attributes } of elements(svg)) {
+    if (tag === "g") {
+      if (closing) groups.pop()
+      else groups.push(attributes)
+      continue
+    }
+    const paint = Object.assign({}, ...groups, attributes)
     if (tag === "rect") {
-      const corner = attributes.rx === undefined ? 0 : numberOf(attributes.rx)
-      const width = numberOf(attributes.width)
-      const height = numberOf(attributes.height)
-      shapes.push(tile(width, height, corner, colorOf(attributes.fill)))
+      const corner = paint.rx === undefined ? 0 : numberOf(paint.rx)
+      const width = numberOf(paint.width)
+      const height = numberOf(paint.height)
+      shapes.push(tile(width, height, corner, colorOf(paint.fill)))
     } else if (tag === "circle") {
-      const center = { x: numberOf(attributes.cx), y: numberOf(attributes.cy) }
-      shapes.push(disc(center, numberOf(attributes.r), colorOf(attributes.fill)))
+      const center = { x: numberOf(paint.cx), y: numberOf(paint.cy) }
+      shapes.push(disc(center, numberOf(paint.r), colorOf(paint.fill)))
     } else if (tag === "path") {
-      const fill = attributes.fill
-      if (fill !== undefined && fill !== "none") {
-        throw new Error(`The icon SVG fills a path with "${fill}"; only a stroke is read.`)
+      const segments = readPath(paint.d)
+      if (paint.stroke !== undefined) {
+        shapes.push(stroked(segments, numberOf(paint["stroke-width"]), colorOf(paint.stroke)))
       }
-      const width = numberOf(attributes["stroke-width"])
-      shapes.push(stroked(readPath(attributes.d), width, colorOf(attributes.stroke)))
+      if (paint.fill !== undefined && paint.fill !== "none") {
+        shapes.push(filled(segments, colorOf(paint.fill)))
+      }
+      if (paint.stroke === undefined && (paint.fill === undefined || paint.fill === "none")) {
+        throw new Error("The icon SVG has a path with neither a stroke nor a fill.")
+      }
     }
   }
   return shapes
@@ -157,12 +173,16 @@ function readShapes(svg: string): Shape[] {
 
 function elements(svg: string): SvgElement[] {
   const found: SvgElement[] = []
-  for (const match of svg.matchAll(/<([a-z]+)\s([^>]*)>/gi)) {
+  for (const match of svg.matchAll(/<(\/?)([a-z]+)\s*([^>]*)>/gi)) {
     const attributes: Record<string, string> = {}
-    for (const attribute of (match[2] ?? "").matchAll(/([\w:-]+)="([^"]*)"/g)) {
+    for (const attribute of (match[3] ?? "").matchAll(/([\w:-]+)="([^"]*)"/g)) {
       attributes[attribute[1] ?? ""] = attribute[2] ?? ""
     }
-    found.push({ tag: (match[1] ?? "").toLowerCase(), attributes })
+    found.push({
+      tag: (match[2] ?? "").toLowerCase(),
+      closing: match[1] === "/",
+      attributes,
+    })
   }
   return found
 }
@@ -226,6 +246,18 @@ function stroked(segments: Segment[], width: number, color: Color): Shape {
   }
 }
 
+/** A filled path: its outline's area by the even-odd rule, so a ring is a hole. */
+function filled(segments: Segment[], color: Color): Shape {
+  return {
+    color,
+    covers(x, y) {
+      let crossings = 0
+      for (const segment of segments) crossings += crossingsIn(segment, x, y)
+      return crossings % 2 === 1
+    },
+  }
+}
+
 // --- Strokes ------------------------------------------------------------
 
 /** How far the point is from the segment's centre line. */
@@ -272,14 +304,46 @@ function insideArc(angle: number, arc: ArcSegment): boolean {
   return offset <= span
 }
 
+// --- Fills --------------------------------------------------------------
+
+/** How many times the ray through the point crosses the segment to its right. */
+function crossingsIn(segment: Segment, x: number, y: number): number {
+  if (segment.kind === "line") return crossesLine(segment, x, y) ? 1 : 0
+  return crossesArc(segment, x, y)
+}
+
+function crossesLine(segment: LineSegment, x: number, y: number): boolean {
+  const { from, to } = segment
+  if ((from.y > y) === (to.y > y)) return false
+  const along = (y - from.y) / (to.y - from.y)
+  return from.x + along * (to.x - from.x) > x
+}
+
+function crossesArc(segment: ArcSegment, x: number, y: number): number {
+  const down = y - segment.center.y
+  const reach = segment.radius * segment.radius - down * down
+  if (reach < 0) return 0
+  const span = Math.sqrt(reach)
+  let crossings = 0
+  for (const at of [segment.center.x - span, segment.center.x + span]) {
+    if (at <= x) continue
+    const angle = Math.atan2(down, at - segment.center.x)
+    if (insideArc(angle, segment)) crossings += 1
+  }
+  return crossings
+}
+
 // --- Paths --------------------------------------------------------------
 
 /** How many numbers each path command takes. */
-const ARITY: Record<string, number> = { A: 7, H: 1, L: 2, M: 2, V: 1 }
+const ARITY: Record<string, number> = { A: 7, C: 6, H: 1, L: 2, M: 2, V: 1 }
 
-const COMMAND = /([MmLlHhVvAaZz])|(-?\d*\.?\d+(?:[eE][-+]?\d+)?)/g
+/** How many lines a cubic curve is flattened into before it is sampled. */
+const CURVE_STEPS = 12
 
-/** The line and arc segments a path's `d` strokes. */
+const COMMAND = /([MmLlHhVvAaCcZz])|(-?\d*\.?\d+(?:[eE][-+]?\d+)?)/g
+
+/** The line and arc segments a path's `d` outlines, curves flattened to lines. */
 function readPath(d: string | undefined): Segment[] {
   if (d === undefined) throw new Error("The icon SVG has a path without a 'd'.")
   const segments: Segment[] = []
@@ -323,6 +387,19 @@ function readPath(d: string | undefined): Segment[] {
         const to = { x: current.x, y: relative ? current.y + y : y }
         segments.push({ kind: "line", from: current, to })
         current = to
+      } else if (name === "C") {
+        const [x1 = 0, y1 = 0, x2 = 0, y2 = 0, x = 0, y = 0] = step
+        const from = current
+        const control1 = relative ? { x: current.x + x1, y: current.y + y1 } : { x: x1, y: y1 }
+        const control2 = relative ? { x: current.x + x2, y: current.y + y2 } : { x: x2, y: y2 }
+        const to = relative ? { x: current.x + x, y: current.y + y } : { x, y }
+        let previous = from
+        for (let along = 1; along <= CURVE_STEPS; along++) {
+          const next = curvePoint(from, control1, control2, to, along / CURVE_STEPS)
+          segments.push({ kind: "line", from: previous, to: next })
+          previous = next
+        }
+        current = to
       } else {
         const arc = readArc(step, current, relative)
         segments.push(arc)
@@ -331,6 +408,25 @@ function readPath(d: string | undefined): Segment[] {
     }
   }
   return segments
+}
+
+/** The point `along` of the way from `from` to `to`, through its two controls. */
+function curvePoint(
+  from: Point,
+  control1: Point,
+  control2: Point,
+  to: Point,
+  along: number,
+): Point {
+  const rest = 1 - along
+  const start = rest * rest * rest
+  const first = 3 * rest * rest * along
+  const second = 3 * rest * along * along
+  const end = along * along * along
+  return {
+    x: start * from.x + first * control1.x + second * control2.x + end * to.x,
+    y: start * from.y + first * control1.y + second * control2.y + end * to.y,
+  }
 }
 
 /** The path's commands, each with the numbers that follow it. */

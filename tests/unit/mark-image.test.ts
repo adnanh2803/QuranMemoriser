@@ -10,6 +10,16 @@ const SIZE = 128
 const fullBleed = readFileSync(new URL("../../public/icons/icon.svg", import.meta.url), "utf8")
 const rounded = readFileSync(new URL("../../public/icons/favicon.svg", import.meta.url), "utf8")
 
+/** An older drawing of the mark: a filled leaf, a stroked group and a curve. */
+const olderMark = `<svg viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#0f6b4f"/>
+  <path d="M96 128h320v256H96z" fill="#fffdf7"/>
+  <g stroke="#0f6b4f" stroke-width="32">
+    <path d="M256 160v224"/>
+  </g>
+  <path d="M160 400c32-16 160-16 192 0" fill="none" stroke="#e8c979" stroke-width="24"/>
+</svg>`
+
 const TILE = [15, 107, 79, 255]
 const ARCH = [255, 253, 247, 255]
 const LAMP = [232, 201, 121, 255]
@@ -46,6 +56,17 @@ describe("the mark's rasteriser", () => {
     expect(pixelAt(pixels, SIZE - 1, 0)).toEqual(CLEAR)
     expect(pixelAt(pixels, 63, 10)).toEqual(TILE)
     expect(pixelAt(pixels, 62, 68)).toEqual(LAMP)
+  })
+
+  it("draws a filled path, a group's stroke and a cubic curve", () => {
+    const pixels = drawMark(olderMark, SIZE)
+    expect(pixelAt(pixels, 2, 2)).toEqual(TILE)
+    // The filled leaf.
+    expect(pixelAt(pixels, 40, 40)).toEqual(ARCH)
+    // The line inside the stroked group, in the group's paint.
+    expect(pixelAt(pixels, 63, 40)).toEqual(TILE)
+    // Halfway along the cubic: (256, 388) of the mark.
+    expect(pixelAt(pixels, 64, 97)).toEqual(LAMP)
   })
 
   it("encodes the pixels as a PNG a platform can read", () => {
