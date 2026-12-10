@@ -81,12 +81,12 @@ for (const viewport of viewports) {
         `words past the side of the stage on page ${target}`,
       ).toBe(0)
       if (viewport.name === "mobile") {
-        // The printed measure fills the stage, less the sheet's 10px sides, so
+        // The printed measure fills the stage, less the sheet's 2px sides, so
         // one glyph size serves every line on every page.
         expect(
           Number.parseFloat(result?.fontSize ?? "0"),
           `type fills the measure on page ${target}`,
-        ).toBeCloseTo((390 - 10) / (19.76 + 0.3), 0)
+        ).toBeCloseTo((390 - 2) / (19.76 + 0.3), 0)
       }
       expect(result?.sheetHeight, `sheet taller than stage on page ${target}`).toBeLessThanOrEqual(
         (result?.stageHeight ?? 0) + 1,
@@ -160,6 +160,45 @@ test("keeps the print's rows and centres the page on a tall phone", async ({ pag
   )
   // ... and the rows stay centred, with the page's own white above and below.
   expect(Math.abs(result.above - result.below), "page centred vertically").toBeLessThanOrEqual(1)
+})
+
+test("refits the page and settled lines when the stage grows", async ({ page }) => {
+  // A stage shorter than the printed page is the one the height budget limits.
+  await page.setViewportSize({ width: 390, height: 400 })
+  await page.addInitScript(() => localStorage.setItem("qm.page", "77"))
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="77"] .mushaf.ready')
+
+  const mushaf = page.locator('.sheet[data-page="77"] .mushaf')
+  const initialSize = await mushaf.evaluate((element) =>
+    Number.parseFloat(getComputedStyle(element).fontSize),
+  )
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect
+    .poll(() => mushaf.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize)))
+    .toBeGreaterThan(initialSize * 1.1)
+
+  await expect
+    .poll(() =>
+      mushaf.evaluate((element) => {
+        const rootSize = Number.parseFloat(getComputedStyle(element).fontSize)
+        const firstLine = element.querySelector<HTMLElement>(".m-ayah")
+        if (!firstLine) return false
+        const style = getComputedStyle(firstLine)
+        const linePadding =
+          (Number.parseFloat(style.paddingInlineStart) || 0) +
+          (Number.parseFloat(style.paddingInlineEnd) || 0)
+        const availableEm = (element.clientWidth - linePadding) / rootSize
+        return [...element.querySelectorAll<HTMLElement>(".m-ayah")].every((line) => {
+          const naturalEm = Number.parseFloat(line.dataset.natEm ?? "")
+          if (!(naturalEm > 0)) return false
+          const expected = naturalEm > availableEm ? (availableEm / naturalEm) * 0.995 : 1
+          const actual = line.style.fontSize ? Number.parseFloat(line.style.fontSize) / 100 : 1
+          return Math.abs(actual - expected) < 0.015
+        })
+      }),
+    )
+    .toBe(true)
 })
 
 test("keeps mobile glyphs clear of the screen edges", async ({ page }) => {
@@ -340,7 +379,7 @@ test("colors a pending word with the theme accent", async ({ page }) => {
   expect(colors.selected).toBe(colors.accent)
 })
 
-test("keeps the folio visible on a height-bound stacked-opening page", async ({ page }) => {
+test("keeps the folio visible on a height-bound page", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 600 })
   await page.addInitScript(() => localStorage.setItem("qm.page", "77"))
   await page.goto("/", { waitUntil: "domcontentloaded" })

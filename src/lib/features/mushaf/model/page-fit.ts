@@ -14,10 +14,9 @@
  * of the last folios kept the full size: their words read a third larger than
  * the rest of the page and their gaps were spread across the measure.
  *
- * The stage is the whole window: the reader's toolbar and docks float over the
- * page, so nothing of the page's height is spent on a bar above it. Only the
- * sheet's own footer below the grid is reserved, and the reader keeps the
- * window's bottom, below the stage, for the floating player.
+ * The stage is the whole window: the reader's toolbar, title pill and docks
+ * float over the page, so the printed block runs from the window's top to its
+ * foot. Only the sheet's folio, below the grid, is reserved here.
  */
 
 import type { MushafLine } from "../../../domain/schemas.ts"
@@ -37,7 +36,7 @@ export interface PageFitInput {
   referenceWidth?: number
   /** User type-scale preference. */
   scale?: number
-  /** The sheet's footer and bottom padding outside the grid, in px. */
+  /** The sheet's folio and padding outside the grid, in px. */
   overhead?: number
   /** Extra vertical breathing room inside the grid, in ems (basmalah margins). */
   extraEm?: number
@@ -60,11 +59,11 @@ export const CENTRED_FIRST_PAGE = 2
 export const CENTRED_LAST_PAGE = 600
 
 /**
- * Matches --sheet-overhead in styles/layout.css: the sheet's own footer and
- * bottom padding below the 15-line grid. The head is not reserved, since the
- * surah pill and the hidden controls' ellipsis float over the page's top.
+ * Matches --sheet-overhead in styles/layout.css: the folio line below the
+ * 15-line grid. The reader's toolbar and docks float over the page, so they are
+ * not reserved here.
  */
-export const SHEET_OVERHEAD_PX = 36
+export const SHEET_OVERHEAD_PX = 24
 
 /** Breathing room below a basmalah before the first ayah line. */
 const BREATHING_EM = 0.3
@@ -76,6 +75,13 @@ const BREATHING_EM = 0.3
 const LINE_GUTTER_EM = 0.3
 
 /**
+ * Matches --sheet-pad-x and --sheet-pad-right in styles/layout.css: the
+ * hairline the sheet keeps at its sides. Reserving it here is what keeps a full
+ * line exactly at the measure, so it is not shrunk back.
+ */
+const SHEET_GUTTER_PX = 2
+
+/**
  * The densest printed line (page 554 carries twelve words). A reader-chosen
  * word gap adds one gap between each pair, so the widest line's em budget
  * grows by eleven gaps at most.
@@ -83,31 +89,17 @@ const LINE_GUTTER_EM = 0.3
 export const WIDEST_WORDS_PER_LINE = 12
 
 /**
- * A stacked opening puts the framed surah name above its basmalah, so it is
- * taller than the line it replaces. Reserving that height keeps the folio on
- * short pages; the decal is scaled back up so it still matches a standard one.
- */
-export const STACKED_OPENING_EXTRA_EM = 0.95
-
-/**
- * Matches --sheet-pad-x and --sheet-pad-right in styles/layout.css: the white
- * the sheet keeps at its sides, outside the printed measure. Reserving it here
- * is what keeps a full line exactly at the measure, so it is not shrunk back.
- */
-export function sheetGutterPx(width: number): number {
-  const side = Math.min(10, Math.max(2, 2 + (width - 640) * 0.015))
-  return side * 2 + 6
-}
-
-/**
  * Which lines centre instead of spreading across the measure. The opening folios
  * and the last folios' short surahs keep the print's own gaps between words;
- * every folio between them stays justified. The threshold is 1, so every line is
- * narrower than the measure and a reader gap cannot flip those lines back to
+ * elsewhere a line centres only under the print's own threshold, which catches a
+ * surah's closing line. The threshold is 1 on those folios, so every line there
+ * is narrower than the measure and a reader gap cannot flip them back to
  * justified. Zero disables centring in `settleLines`.
  */
 export function centreBelowForPage(page: number, configured: number): number {
-  return page <= CENTRED_FIRST_PAGE || page >= CENTRED_LAST_PAGE ? Math.max(configured, 1) : 0
+  return page <= CENTRED_FIRST_PAGE || page >= CENTRED_LAST_PAGE
+    ? Math.max(configured, 1)
+    : configured
 }
 
 /** The type size in px, or 0 when the measurements are not usable yet. */
@@ -138,7 +130,7 @@ function fitLimits(input: PageFitInput): FitLimits | null {
   if (!(base > 0) || !(lines > 0)) return null
 
   const boundedScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale))
-  const stage = Math.max(0, width - sheetGutterPx(width))
+  const stage = Math.max(0, width - SHEET_GUTTER_PX)
   const measure = Math.min(referenceWidth, stage)
   return {
     widthSize: Math.min((measure / base) * boundedScale, stage / base),
@@ -152,25 +144,18 @@ export function pageFitFontSize(input: PageFitInput): number {
   return Math.max(0, Math.min(limits.widthSize, limits.heightSize))
 }
 
-/** Keep a stacked opening's decal at the size it would have without the reserve. */
-export function decalScale(baseSize: number | null, reservedSize: number | null): number {
-  return baseSize !== null && reservedSize !== null && reservedSize > 0
-    ? baseSize / reservedSize
-    : 1
-}
-
 /**
  * One pass derives every size a sheet needs from the measured stage and the
  * lines the page prints.
  *
  * @param input  Reader-chosen typography settings (lineRatio, wordGapEm, etc.)
  * @param lines  The page's line data, as read from the Mushaf source.
- * @returns      Font size and associated scaling values.
+ * @returns      Font size and the line ratio it is drawn at.
  */
 export function fitStateFor(
   input: PageFitInput,
   lines: readonly MushafLine[],
-): { lineRatio: number; fontSize: number | null; decalScale: number } {
+): { lineRatio: number; fontSize: number | null } {
   const preferred = input.lineRatioPreference
   // The printed page keeps one line grid: a short stage shrinks the type
   // instead of tightening the rows, so the pitch stays the print's own.
@@ -180,28 +165,18 @@ export function fitStateFor(
       : DEFAULT_LINE_RATIO
 
   const extraEm = gridExtrasEm(lines)
-  const fontSize = pageFitFontSize({ ...input, lineRatio, extraEm })
-  return {
-    lineRatio,
-    fontSize,
-    decalScale: decalScale(pageFitFontSize({ ...input, lineRatio }), fontSize),
-  }
+  return { lineRatio, fontSize: pageFitFontSize({ ...input, lineRatio, extraEm }) }
 }
 
 /**
  * CSS puts 0.3em between a standalone basmalah and the first printed ayah
- * line, and a stacked opening occupies more than the one line it replaces.
- * Both must be reserved in the height budget. Pages such as 604 open four
- * surahs; the caller scales shared decals back up so they stay full size.
+ * line, so that margin is reserved in the height budget.
  */
 export function gridExtrasEm(lines: readonly MushafLine[]): number {
   let em = 0
   for (let index = 0; index < lines.length; index++) {
     if (lines[index]?.kind === "basmalah" && lines[index + 1]?.kind === "words") {
       em += BREATHING_EM
-    }
-    if (lines[index]?.kind === "opening") {
-      em += STACKED_OPENING_EXTRA_EM
     }
   }
   return em

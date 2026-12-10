@@ -35,7 +35,6 @@ the stage.
 | `--m-word-gap`     | Extra gap between printed words, in em                          |
 | `--m-fit-body`     | The page's printed em budget from `meta.json`                   |
 | `--m-line-h`       | Derived line height: `calc(var(--m-line-ratio) * 1em)`          |
-| `--m-decal-scale`  | Keeps a stacked opening's decal at the standard physical size   |
 
 Keep these variables as the only coupling between `model/page-fit.ts`,
 `model/settle.ts` and the feature CSS. The opening folios (1-2) and the last

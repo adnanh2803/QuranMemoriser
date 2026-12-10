@@ -28,7 +28,6 @@ export interface ReaderFit {
   lineRatio: number
   /** Measured page type size; null until the stage has been measured. */
   fontSize: number | null
-  decalScale: number
 }
 
 export function createReaderFit(sources: FitSources): ReaderFit {
@@ -54,7 +53,6 @@ export function createReaderFit(sources: FitSources): ReaderFit {
   })
   const lineRatio = $derived(fitState?.lineRatio ?? DEFAULT_LINE_RATIO)
   const fontSize = $derived(fitState?.fontSize ?? null)
-  const decalScale = $derived(fitState?.decalScale ?? 1)
   // The numbers are read through getters: a returned plain object would capture
   // them once, and a resize or a typography change would never reach the sheet.
   return {
@@ -69,9 +67,6 @@ export function createReaderFit(sources: FitSources): ReaderFit {
     },
     get fontSize() {
       return fontSize
-    },
-    get decalScale() {
-      return decalScale
     },
   }
 }

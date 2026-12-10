@@ -30,20 +30,17 @@
   --m-line-ratio: 1.6;
   --m-grid: 15;
   --m-line-h: calc(var(--m-line-ratio) * 1em);
-  /* The frame is one printed line high, on every page. The reader scales it
-     back up when an opening's height reserve shrinks the type. */
-  --m-decal-h: calc(var(--m-line-ratio) * var(--m-decal-scale, 1) * 1em);
-  --sheet-pad-x: clamp(2px, calc(2px + (100vw - 640px) * 0.015), 10px);
-  --sheet-pad-right: calc(var(--sheet-pad-x) + 6px);
-  /* The page runs to the very top, under the floating surah pill: the print
-     reads taller and the reader accepts the pill covering its first line. */
+  /* Keep only a hairline outer gutter; ayah rows retain their own glyph-safe inset. */
+  --sheet-pad-x: 1px;
+  --sheet-pad-right: 1px;
+  /* The page runs edge to edge: the reader's title pill and docks float over
+     it, so only the folio is reserved below the grid. */
   --sheet-pad-t: 0px;
-  --sheet-pad-b: 8px;
-  /* Sheet footer and bottom padding outside the 15-line grid. The reader's
-     toolbar and docks float over the page, so nothing is reserved above the
-     grid; the runtime fit budgets the same amount (SHEET_OVERHEAD_PX in
-     model/page-fit.ts). */
-  --sheet-overhead: 36px;
+  --sheet-pad-b: 0px;
+  /* Folio line outside the 15-line grid. The reader's toolbar and docks float
+     over the page, so nothing is reserved above the grid; the runtime fit
+     budgets the same amount (SHEET_OVERHEAD_PX in model/page-fit.ts). */
+  --sheet-overhead: 24px;
 
   /* Fallback type size before the reader measures the stage. The runtime
      value is set inline from model/page-fit.ts and wins over this formula. */
@@ -102,6 +99,9 @@
   direction: rtl;
   display: flex;
   flex-direction: column;
+  /* The printed block keeps the page's proportions and sits centred: the type
+     size is fixed by the measure, and any height left over stays above and
+     below the block, as on the printed page. */
   justify-content: center;
   position: relative;
   font-size: var(--m-size);
@@ -170,6 +170,7 @@
   align-items: center;
   direction: ltr;
   justify-content: flex-end;
+  padding-inline: 8px;
   padding-top: 8px;
   flex: 0 0 auto;
 }

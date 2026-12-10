@@ -37,8 +37,6 @@ interface Props {
   lineRatio: number
   /** Measured page size in px; null until the stage has been measured. */
   fontSize: number | null
-  /** Keeps a stacked opening's decal at the standard page's physical size. */
-  decalScale: number
   /** The reader's spacing and alignment choices. */
   typography: SheetTypography
   fonts: PageFontRegistry
@@ -67,7 +65,6 @@ let {
   centreBelow,
   lineRatio,
   fontSize,
-  decalScale,
   typography,
   fonts,
   selection,
@@ -83,7 +80,7 @@ let {
 }: Props = $props()
 const bookmarkedSet = $derived(new Set(bookmarkedKeys))
 const sheetStyle = $derived(
-  `--m-fit-body:${fitBody};--m-line-ratio:${lineRatio};--m-decal-scale:${decalScale};${typographyStyle(typography)}${
+  `--m-fit-body:${fitBody};--m-line-ratio:${lineRatio};${typographyStyle(typography)}${
     fontSize !== null ? ` --m-size:${fontSize}px;` : ""
   }`,
 )
@@ -139,17 +136,20 @@ $effect(() => {
 })
 
 // The settle ratio (line width over measure) survives a resize; re-run to
-// re-derive the shrunk percentages and the short-line threshold. Ignore the
-// observer's first delivery, which only reports the initial observation.
+// re-derive the shrunk percentages and the short-line threshold. Compare against
+// the size at observation so a resize before the first delivery is not missed.
 $effect(() => {
   const el = box
   if (!el || !chunk) return
-  let first = true
-  const observer = new ResizeObserver(() => {
-    if (first) {
-      first = false
-      return
-    }
+  let width = el.clientWidth
+  let height = el.clientHeight
+  const observer = new ResizeObserver(([entry]) => {
+    if (!entry) return
+    const nextWidth = entry.contentRect.width
+    const nextHeight = entry.contentRect.height
+    if (nextWidth === width && nextHeight === height) return
+    width = nextWidth
+    height = nextHeight
     session?.resettle()
   })
   observer.observe(el)
@@ -167,17 +167,17 @@ $effect(() => {
   session?.refreshOverlays()
 })
 
-// A spacing or alignment change re-settles the lines without hiding the
-// painted sheet. The first run only records the setting the page opened with.
-let typographyKey = ""
+// A fit, spacing or alignment change re-settles the lines without hiding the
+// painted sheet. The first run only records the layout it opened with.
+let layoutKey = ""
 $effect(() => {
-  const key = `${typography.lineRatio}:${typography.wordGapEm}:${typography.align}`
-  if (typographyKey === "") {
-    typographyKey = key
+  const key = `${fitBody}:${lineRatio}:${fontSize}:${typography.lineRatio}:${typography.wordGapEm}:${typography.align}`
+  if (layoutKey === "") {
+    layoutKey = key
     return
   }
-  if (typographyKey === key) return
-  typographyKey = key
+  if (layoutKey === key) return
+  layoutKey = key
   session?.relayout()
 })
 
@@ -282,7 +282,6 @@ const isPending = (word: MushafWord): boolean => isPendingRef(wordRef(word), sel
       class="mushaf"
       class:ready
       class:focus-selection={focusRun !== null}
-      class:opening-folio={page <= 2}
       bind:this={box}
       style="font-family:'{fonts.familyFor(page)}';"
       aria-hidden="true"
@@ -292,26 +291,16 @@ const isPending = (word: MushafWord): boolean => isPendingRef(wordRef(word), sel
       {#if chunk}
         {#each chunk.lines as line, lineIndex (line.line)}
           {#if line.kind === "surah"}
-            <!-- Every surah the page opens gets its name; a mid-page opening is
-                 marked only here, since the sheet carries no running head. -->
+            <!-- Every surah the page opens gets its name band, as the print sets it:
+                 a surah that begins at the top of a page has its band on the
+                 previous page's last line. -->
             <div class="m-line m-surah">
               <SurahDecal><SurahTitle surah={line.surah} /></SurahDecal>
-            </div>
-          {:else if line.kind === "opening"}
-            <!-- A surah whose basmalah fills the page's first line: the same
-                 traced frame as a standard surah, with the name stacked above
-                 the basmalah so no printed line is added to the 15-line grid. -->
-            <div class="m-line m-opening">
-              <SurahDecal><SurahTitle surah={line.surah} /></SurahDecal>
-              <span class="m-basmalah-run">{line.glyphs.split("|").join(" ")}</span>
             </div>
           {:else if line.kind === "basmalah"}
             <div class="m-line m-basmalah">
               <span class="m-basmalah-run">{line.glyphs.split("|").join(" ")}</span>
             </div>
-          {:else if line.kind === "blank"}
-            <!-- A spacer where the print put the next surah's name band. -->
-            <div class="m-line m-blank"></div>
           {:else}
             <!-- A printed line of words; only the words themselves are targets. -->
             <div class="m-line m-ayah">

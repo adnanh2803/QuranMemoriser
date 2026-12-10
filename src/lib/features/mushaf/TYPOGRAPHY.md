@@ -14,13 +14,15 @@ The layout is driven by three things:
 
 - `model/page-fit.ts` picks one type size for every glyph from the stage width
   and the 15-line height budget (`fit.body`, the printed measure, and
-  `lineRatio` 1.6). The stage is the whole window: the toolbar and the docks
-  float over the page. A stage taller than the printed page keeps the print's
-  rows and shows the sheet centred, with the page's own white above and below.
+  `lineRatio` 1.6). The stage is the whole window: the toolbar, title pill and
+  docks float over the page, and only the folio stays reserved below the grid.
+  A stage taller than the printed page keeps the print's rows and shows the sheet
+  centred, with the page's own white above and below.
 - `model/settle.ts` measures each line's natural width and shrinks a line that
   overflows. The opening folios (1-2) and the last folios (600-604) centre their
-  lines, so their words keep the print's own gaps; every folio between them stays
-  justified.
+  lines, so their words keep the print's own gaps; elsewhere CSS
+  `justify-content: space-between` spreads the rest, and a closing line below
+  the print's own threshold centres.
 - `styles/layout.css` owns the line box (`--m-line-h`) and the word boxes.
 
 A reader's spacing and alignment preference (`qm.typography`) is layered on top
@@ -108,8 +110,8 @@ Variables only; no behavioural CSS change:
 - `center`: `justify-content: center` plus the same gap. This is the printed
   setting for the opening folios and for the last folios, whose short surahs keep
   their own word gaps; the preference applies it everywhere else.
-- The 0.3em basmalah breathing margin and the 0.95em stacked-opening reserve
-  (`page-fit.ts`) stay em-based and keep working.
+- The 0.3em basmalah breathing margin (`openings.css`, `page-fit.ts`) stays
+  em-based and keeps working.
 
 ### Layout math
 
@@ -156,15 +158,14 @@ Two supporting changes ship with it:
 
   `WIDEST_WORDS_PER_LINE` is 12, the densest printed line (page 554); a line
   of twelve words has eleven gaps.
-- Width budget: `(width - sheet sides) / base`. `sheetGutterPx()` matches the
-  sheet's `--sheet-pad-x` and `--sheet-pad-right`, so the widest line lands
-  exactly on the measure and is not shrunk back.
-- Height budget: `(height - 36) / (15 * lineRatio + extraEm)`. The 36px is the
-  sheet's own footer and bottom padding (`SHEET_OVERHEAD_PX`); the reader's
-  toolbar and docks float over the page, so nothing is reserved above the grid.
-  The reader keeps `3.5rem` of the window's bottom for its floating docks,
-  and the surah pill may cover the page's first line by design.
-- The type size is `min(width / base, height budget)`. A stage taller than the
+- Width budget: `(width - 2px) / base`. The 2px matches the sheet's
+  `--sheet-pad-x` and `--sheet-pad-right` (`SHEET_GUTTER_PX`), so the widest
+  line lands exactly on the measure and is not shrunk back.
+- Height budget: `(height - 24) / (15 * lineRatio + extraEm)`. The 24px is the
+  sheet's own folio line (`SHEET_OVERHEAD_PX`); the reader's toolbar and docks
+  float over the page, so nothing is reserved for them. `extraEm` carries the
+  basmalah's breathing margin.
+- The type size is `min(width budget, height budget)`. A stage taller than the
   printed page (about `fitBody : 15 × lineRatio`, or 1 : 1.22) is width-bound,
   so the 15-row page keeps the print's proportions and sits centred, with the
   page's white above and below; a shorter stage is height-bound, so the type
@@ -208,8 +209,8 @@ Unit (`tests/unit/typography.test.ts`, `settle.test.ts`, `page-fit.test.ts`):
 - `fitStateFor` keeps the print's ratio, or the reader's, and still fits 15 lines;
 - `fitStateFor` fits one glyph size to the width on a tall stage and caps it by
   height only on a short one;
-- `centreBelowForPage` centres the opening and the last folios, and justifies
-  every folio between them;
+- `centreBelowForPage` centres the opening and the last folios, and keeps the
+  print's own threshold between them, for a surah's closing line;
 - natural width in em adds the gap between each pair and is invariant across
   font sizes;
 - the gap is included in the overflow test;
@@ -232,8 +233,9 @@ E2E (`tests/e2e/device-fit.spec.ts`):
 Manual:
 
 - iPhone 15, 375 x 560, 320 x 480, Chromium and WebKit;
-- pages 1-2 (centred openings), 554 (basmalah + mid-page surah), 556/604
-  (stacked openings), 604 (four openings, short surahs centred).
+- pages 1-2 (centred openings), 554 (basmalah + mid-page surah), 584/585
+  (name band on the previous page's last line), 604 (three openings, short
+  surahs centred).
 
 ## Risks and mitigations
 
@@ -241,7 +243,7 @@ Manual:
 | --------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | A larger row gap shrinks type below comfort         | Clamp 1.5-1.9, with the print's 1.6 as the default                                             |
 | Word gap overflows dense pages unevenly             | Include the gap in the width budget with the densest line's gap count                         |
-| Opening folios and stacked openings regress         | Keep `centreBelow` and `STACKED_OPENING_EXTRA_EM`; E2E covers pages 1-2 and 556/604           |
+| Opening folios and page-top surah names regress     | Keep `centreBelow` and the name band on the previous page's last line; E2E covers pages 1-2 and 584/585 |
 | A tall stage leaves white above and below the page  | The page is centred and keeps the print's rows; E2E measures the white above and below          |
 | Selected-word color is lost after a settings change | Selection color follows the selected class and theme token; the stored-setting test covers it |
 | Stale `data-nat` after a type-size change           | Replaced by the em cache (`data-nat-em` / `data-nat-gap`)                                     |

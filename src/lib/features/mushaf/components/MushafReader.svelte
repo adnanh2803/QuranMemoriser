@@ -332,7 +332,7 @@ function changeTheme(): void {
     bind:this={viewport}
     onpointerdown={gestures.pointerDown}
     onpointermove={revealFromTop}
-    class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none bg-page pb-[calc(3.5rem_+_env(safe-area-inset-bottom))]"
+    class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none bg-page"
   >
     {#if loadError}
       <p class="mx-auto mt-6 max-w-xl rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800" role="alert">{loadError}</p>
@@ -354,7 +354,6 @@ function changeTheme(): void {
               centreBelow={fit.centreBelow}
               lineRatio={fit.lineRatio}
               fontSize={fit.fontSize}
-              decalScale={fit.decalScale}
               typography={typography.value}
               {fonts}
               {selection}
