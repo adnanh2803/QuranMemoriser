@@ -299,7 +299,7 @@ test("centres every ayah line on the opening folios", async ({ page }) => {
   }
 })
 
-test("justifies every ayah line after the opening folios", async ({ page }) => {
+test("keeps the last folios' words at their printed spacing", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/", { waitUntil: "domcontentloaded" })
   await page.keyboard.press("End")
@@ -307,26 +307,40 @@ test("justifies every ayah line after the opening folios", async ({ page }) => {
 
   const lines = await page.locator('.sheet[data-page="604"]').evaluate((sheet) => {
     return [...sheet.querySelectorAll<HTMLElement>(".m-line.m-ayah")].map((line, index) => {
-      const words = [...line.querySelectorAll<HTMLElement>(".m-word")]
-      const first = words[0]?.getBoundingClientRect()
-      const last = words[words.length - 1]?.getBoundingClientRect()
-      if (!first || !last) return { index: index + 1, short: true, rightGap: 0, leftGap: 0 }
+      const words = [...line.querySelectorAll<HTMLElement>(".m-word")].map((word) =>
+        word.getBoundingClientRect(),
+      )
+      if (words.length === 0) return { index: index + 1, gaps: [] as number[], insets: 0 }
       const box = line.getBoundingClientRect()
       const style = getComputedStyle(line)
+      const left = box.left + (Number.parseFloat(style.paddingLeft) || 0)
+      const right = box.right - (Number.parseFloat(style.paddingRight) || 0)
+      const gaps: number[] = []
+      for (let at = 1; at < words.length; at++) {
+        const previous = words[at - 1]!
+        const current = words[at]!
+        gaps.push(Math.max(previous.left, current.left) - Math.min(previous.right, current.right))
+      }
       return {
         index: index + 1,
-        short: line.classList.contains("m-short"),
-        rightGap: box.right - Number.parseFloat(style.paddingRight) - first.right,
-        leftGap: last.left - box.left - Number.parseFloat(style.paddingLeft),
+        gaps,
+        insets: Math.abs(
+          Math.min(...words.map((word) => word.left)) -
+            left -
+            (right - Math.max(...words.map((word) => word.right))),
+        ),
       }
     })
   })
 
   expect(lines.length).toBeGreaterThan(0)
   for (const line of lines) {
-    expect(line.short, `line ${line.index} centred`).toBe(false)
-    expect(Math.abs(line.rightGap), `line ${line.index} right gap`).toBeLessThan(1.5)
-    expect(Math.abs(line.leftGap), `line ${line.index} left gap`).toBeLessThan(1.5)
+    // The short surahs keep the gaps they were printed with, as on the opening
+    // folios: the line is centred and its words are never spread to fill it.
+    expect(line.insets, `line ${line.index} centred`).toBeLessThanOrEqual(1.5)
+    for (const gap of line.gaps) {
+      expect(gap, `line ${line.index} word gap`).toBeLessThanOrEqual(6)
+    }
   }
 })
 
@@ -534,7 +548,7 @@ test("floats the toolbar over the page and leaves the docks their room", async (
   ).toBe(mainTop)
 })
 
-test("tightens the line grid on a short phone without clipping", async ({ page }) => {
+test("keeps the print's line grid on a short phone without clipping", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 })
   await page.addInitScript(() => localStorage.setItem("qm.page", "100"))
   await page.goto("/", { waitUntil: "domcontentloaded" })
@@ -560,12 +574,13 @@ test("tightens the line grid on a short phone without clipping", async ({ page }
     }
   })
   expect(result).not.toBeNull()
-  expect(result?.ratio).toBe("1.5")
+  expect(result?.ratio).toBe("1.6")
   expect(result?.padTop).toBe("0px")
   // The docked player keeps 3.5rem at the bottom of the window.
   expect(result?.padBottom).toBe("56px")
   expect(result?.stageHeight).toBeCloseTo(667 - 56, 0)
-  expect(result?.fontSize).toBeGreaterThan(25)
+  // The printed measure fills the stage width, less the sheet's 10px sides.
+  expect(result?.fontSize).toBeCloseTo((375 - 10) / (19.76 + 0.3), 1)
   expect(result?.clipped).toBe(0)
 })
 

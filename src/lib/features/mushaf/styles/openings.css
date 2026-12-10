@@ -36,14 +36,6 @@
   -webkit-text-stroke: 0.018em currentColor;
 }
 
-/* A shared opening keeps one full frame high by tightening its own line
-   spacing; the printed lines sit at the foot, above the folio. */
-.mushaf.has-opening {
-  --m-line-ratio: 1.5;
-  --m-line-h: calc(var(--m-line-ratio) * 1em);
-  justify-content: flex-end;
-}
-
 /* A surah that begins at the top of a page: the framed name sits above the
    basmalah, as in the print, with both on the page's first line. */
 .m-line.m-opening {

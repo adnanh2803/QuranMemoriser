@@ -20,7 +20,7 @@ export const WORD_GAP_STEP = 0.05
 export type SheetAlign = "justify" | "center"
 
 export interface SheetTypography {
-  /** null keeps the automatic ratio (1.6, or 1.5 on a height-bound stage). */
+  /** null keeps the print's 1.6 line ratio. */
   lineRatio: number | null
   /** Extra space between words, in em. Zero is the print's own spacing. */
   wordGapEm: number

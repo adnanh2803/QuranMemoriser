@@ -22,22 +22,16 @@
 }
 
 .sheet {
-  /* A slightly tighter measure gives a bit more type without breaking the fit. */
-  /* Lower factor = bigger glyphs, tighter word spacing. The runtime model uses
-     the same factors against the measured stage width. */
-  --m-base-factor: 0.82;
-  /* The printed line's own ems plus the reader's word gaps: the densest line
-     carries twelve words, so at most eleven gaps widen it. The runtime fit
-     budgets the same amount (WIDEST_WORDS_PER_LINE in model/page-fit.ts); if
-     this measure left the gaps out, the page would shrink to a narrow column
-     as soon as the reader widened the word spacing. */
-  --m-base: calc(var(--m-fit-body, 19.76) * var(--m-base-factor));
+  /* fit.body is the printed measure: the widest printed line, in ems of the
+     print's own type size. The runtime model sizes the sheet against the same
+     measure (model/page-fit.ts), so every line keeps one glyph size. */
+  --m-base: var(--m-fit-body, 19.76);
   --mushaf-ink: color-mix(in srgb, var(--ink) 82%, #777);
   --m-line-ratio: 1.6;
   --m-grid: 15;
   --m-line-h: calc(var(--m-line-ratio) * 1em);
-  /* The frame is one printed line high, even where openings tighten the grid.
-     The reader scales it back up when an opening's height reserve shrinks type. */
+  /* The frame is one printed line high, on every page. The reader scales it
+     back up when an opening's height reserve shrinks the type. */
   --m-decal-h: calc(var(--m-line-ratio) * var(--m-decal-scale, 1) * 1em);
   --sheet-pad-x: clamp(2px, calc(2px + (100vw - 640px) * 0.015), 10px);
   --sheet-pad-right: calc(var(--sheet-pad-x) + 6px);
@@ -76,13 +70,6 @@
   border-radius: 0;
   box-shadow: none;
   scroll-margin-top: 12px;
-}
-
-/* Phones get the tighter measure, so the same line count reads comfortably. */
-@media (max-width: 640px) {
-  .sheet {
-    --m-base-factor: 0.72;
-  }
 }
 
 /* --- the surah name glyph ------------------------------------------------- */
@@ -156,8 +143,8 @@
   padding-inline: 0.15em;
 }
 
-/* Only the first two folios centre short lines. Their word spacing is carried
-   in the QCF glyphs; a reader-chosen gap still applies. */
+/* The opening and the last folios centre every line: their words keep the
+   spacing they were printed with, and a reader-chosen gap still applies. */
 .m-line.m-short {
   justify-content: center;
 }

@@ -81,10 +81,12 @@ for (const viewport of viewports) {
         `words past the side of the stage on page ${target}`,
       ).toBe(0)
       if (viewport.name === "mobile") {
+        // The printed measure fills the stage, less the sheet's 10px sides, so
+        // one glyph size serves every line on every page.
         expect(
           Number.parseFloat(result?.fontSize ?? "0"),
-          `small type on page ${target}`,
-        ).toBeGreaterThanOrEqual(26)
+          `type fills the measure on page ${target}`,
+        ).toBeCloseTo((390 - 10) / (19.76 + 0.3), 0)
       }
       expect(result?.sheetHeight, `sheet taller than stage on page ${target}`).toBeLessThanOrEqual(
         (result?.stageHeight ?? 0) + 1,
@@ -93,6 +95,72 @@ for (const viewport of viewports) {
     await context.close()
   })
 }
+
+test("keeps one glyph size on every page", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="1"] .mushaf.ready')
+
+  const sizes: number[] = []
+  for (const target of [4, 604]) {
+    await goTo(page, target)
+    sizes.push(
+      await page.locator(`.sheet[data-page="${target}"]`).evaluate((sheet) => {
+        const word = sheet.querySelector<HTMLElement>(".m-word")
+        return word ? Number.parseFloat(getComputedStyle(word).fontSize) : 0
+      }),
+    )
+  }
+
+  // The printed page has one type size: the short surahs of the last folios are
+  // not drawn larger than the full lines of the rest, as they were when the fit
+  // sized the sheet by a tighter measure than the print's own.
+  const [body, last] = sizes
+  expect(body ?? 0, "body word measured").toBeGreaterThan(0)
+  expect(last ?? 0, "last folio word measured").toBeGreaterThan(0)
+  expect(Math.abs((last ?? 0) - (body ?? 0)), "one glyph size").toBeLessThanOrEqual(0.5)
+})
+
+test("keeps the print's rows and centres the page on a tall phone", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 })
+  await page.addInitScript(() => localStorage.setItem("qm.page", "4"))
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.waitForSelector('.sheet[data-page="4"] .mushaf.ready')
+  // Let the overlay controls idle away so only the mushaf ink is measured.
+  await page.waitForTimeout(2800)
+
+  const result = await page.locator('.sheet[data-page="4"]').evaluate((sheet) => {
+    const stage = document.querySelector<HTMLElement>(".page-stage")
+    const mushaf = sheet.querySelector<HTMLElement>(".mushaf")
+    if (!stage || !mushaf) return null
+    const lines = [...sheet.querySelectorAll<HTMLElement>(".m-line.m-ayah")]
+    if (lines.length === 0) return null
+    const size = Number.parseFloat(getComputedStyle(mushaf).fontSize)
+    const boxes = lines.map((line) => line.getBoundingClientRect())
+    const mushafBox = mushaf.getBoundingClientRect()
+    return {
+      lines: lines.length,
+      ratio: getComputedStyle(sheet).getPropertyValue("--m-line-ratio").trim(),
+      pitch: Math.max(...boxes.map((box) => box.height)),
+      printed: size * 1.6,
+      above: Math.min(...boxes.map((box) => box.top)) - mushafBox.top,
+      below: mushafBox.bottom - Math.max(...boxes.map((box) => box.bottom)),
+      stageHeight: stage.getBoundingClientRect().height,
+    }
+  })
+
+  expect(result, "page 4 laid out").not.toBeNull()
+  if (!result) return
+  expect(result.lines, "printed lines").toBe(15)
+  expect(result.ratio, "line ratio").toBe("1.6")
+  // Every row keeps the print's pitch: a tall stage does not stretch it.
+  expect(Math.abs(result.pitch - result.printed), "row pitch").toBeLessThanOrEqual(1)
+  expect(result.printed * result.lines, "grid shorter than the stage").toBeLessThan(
+    result.stageHeight,
+  )
+  // ... and the rows stay centred, with the page's own white above and below.
+  expect(Math.abs(result.above - result.below), "page centred vertically").toBeLessThanOrEqual(1)
+})
 
 test("keeps mobile glyphs clear of the screen edges", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })

@@ -39,7 +39,7 @@ For every user-visible behavior, add an E2E test. Current flows include:
 - Surah/juz/hizb selection and revelation-mark placement
 - Verse selection and the selection dock
 - Theme toggle
-- Opening-folio centring
+- Opening-folio centring, and the last folios' own word gaps
 - Device fit (mobile, tablet, desktop)
 - Audio download and offline playback
 - Memorisation marks, sheet rules, surah percentages, the progress panel and the

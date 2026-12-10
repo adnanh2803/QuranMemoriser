@@ -82,7 +82,6 @@ let {
   onSelect,
 }: Props = $props()
 const bookmarkedSet = $derived(new Set(bookmarkedKeys))
-const hasOpening = $derived(chunk?.lines.some((line) => line.kind === "opening") ?? false)
 const sheetStyle = $derived(
   `--m-fit-body:${fitBody};--m-line-ratio:${lineRatio};--m-decal-scale:${decalScale};${typographyStyle(typography)}${
     fontSize !== null ? ` --m-size:${fontSize}px;` : ""
@@ -284,7 +283,6 @@ const isPending = (word: MushafWord): boolean => isPendingRef(wordRef(word), sel
       class:ready
       class:focus-selection={focusRun !== null}
       class:opening-folio={page <= 2}
-      class:has-opening={hasOpening}
       bind:this={box}
       style="font-family:'{fonts.familyFor(page)}';"
       aria-hidden="true"

@@ -1,12 +1,13 @@
 /**
  * Settling a sheet's lines against the measure.
  *
- * The QCF v1 type scale (fit.body = 19.76 ems) sizes the sheet so the widest
- * printed line just fills it; every line outside the opening folios then
- * justifies by spreading the leftover space between the words, exactly as the
- * user reads the mushaf. Two ends are settled at runtime: a handful of lines
- * drawn wider than the rest shrink a hair, and the opening folios keep their
- * printed centred setting.
+ * The QCF v1 type scale (fit.body = 19.76 ems) is the printed measure, so the
+ * sheet's one type size draws every line at the width it was printed at; every
+ * line outside the opening and the last folios then justifies by spreading the
+ * leftover space between the words, exactly as the user reads the mushaf. Two
+ * ends are settled at runtime: a handful of lines drawn wider than the measure
+ * shrink a hair, and the opening (1-2) and last (600-604) folios keep their
+ * printed centred setting, so their short surahs keep their own word gaps.
  *
  * Widths are measured in ems, so a re-settle survives a type-size change and
  * a reader-chosen word gap can be added without re-reading the DOM.
@@ -18,7 +19,7 @@ export function shrinkPercent(width: number, avail: number): string {
   return `${((avail / width) * 99.5).toFixed(3)}%`
 }
 
-/** Whether a short opening-folio line can be centred without overflowing. */
+/** Whether a line of the opening or last folios can be centred. */
 export function shouldCentreLine(input: {
   width: number
   avail: number

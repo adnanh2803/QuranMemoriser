@@ -30,7 +30,7 @@ the stage.
 | Variable           | Meaning                                                         |
 | ------------------ | --------------------------------------------------------------- |
 | `--m-size`         | Measured type size in px (absent until the stage is measured)   |
-| `--m-line-ratio`   | Line box as a multiple of the type size (1.5-1.9, auto 1.5/1.6) |
+| `--m-line-ratio`   | Line box as a multiple of the type size (the print's 1.6, or 1.5-1.9 from the reader) |
 | `--m-line-justify` | `space-between` (justify) or `center`                           |
 | `--m-word-gap`     | Extra gap between printed words, in em                          |
 | `--m-fit-body`     | The page's printed em budget from `meta.json`                   |
@@ -38,9 +38,10 @@ the stage.
 | `--m-decal-scale`  | Keeps a stacked opening's decal at the standard physical size   |
 
 Keep these variables as the only coupling between `model/page-fit.ts`,
-`model/settle.ts` and the feature CSS. The printed opening folios still centre
-short lines through `.m-line.m-short`; a reader's centre preference applies the
-same alignment to every line.
+`model/settle.ts` and the feature CSS. The opening folios (1-2) and the last
+folios (600-604) centre their lines through `.m-line.m-short`, so the words keep
+the print's own gaps; every folio between them stays justified. A reader's centre
+preference applies the same alignment to those pages.
 
 ## Component standards
 
