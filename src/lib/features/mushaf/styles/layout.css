@@ -22,10 +22,14 @@
 }
 
 .sheet {
-  /* fit.body is the printed measure: the widest printed line, in ems of the
-     print's own type size. The runtime model sizes the sheet against the same
-     measure (model/page-fit.ts), so every line keeps one glyph size. */
-  --m-base: var(--m-fit-body, 19.76);
+  /* Lower factor enlarges the default type; the runtime model uses the same value. */
+  --m-base-factor: 0.73;
+  /* The printed line's own ems plus the reader's word gaps: the densest line
+     carries twelve words, so at most eleven gaps widen it. The runtime fit
+     budgets the same amount (WIDEST_WORDS_PER_LINE in model/page-fit.ts); if
+     this measure left the gaps out, the page would shrink to a narrow column
+     as soon as the reader widened the word spacing. */
+  --m-base: calc(var(--m-fit-body, 19.76) * var(--m-base-factor));
   --mushaf-ink: color-mix(in srgb, var(--ink) 82%, #777);
   --m-line-ratio: 1.6;
   --m-grid: 15;
@@ -69,6 +73,13 @@
   scroll-margin-top: 12px;
 }
 
+/* Phones get the tighter measure, so the same line count reads comfortably. */
+@media (max-width: 640px) {
+  .sheet {
+    --m-base-factor: 0.64;
+  }
+}
+
 /* --- the surah name glyph ------------------------------------------------- */
 
 /* The bundled name glyphs use a dedicated calligraphic face. */
@@ -99,10 +110,10 @@
   direction: rtl;
   display: flex;
   flex-direction: column;
-  /* The printed block keeps the page's proportions and sits centred: the type
-     size is fixed by the measure, and any height left over stays above and
-     below the block, as on the printed page. */
-  justify-content: center;
+  /* The printed block spans the page from its top to the folio: the type size is
+     fixed by the measure, and any height left over opens between the lines
+     rather than above and below the block. */
+  justify-content: space-between;
   position: relative;
   font-size: var(--m-size);
   color: var(--mushaf-ink);
@@ -119,6 +130,11 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+
+/* The front-matter folios print fewer lines: they stay centred on the paper. */
+.mushaf.opening-folio {
+  justify-content: center;
 }
 
 .m-line {

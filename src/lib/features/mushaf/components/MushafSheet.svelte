@@ -282,6 +282,7 @@ const isPending = (word: MushafWord): boolean => isPendingRef(wordRef(word), sel
       class="mushaf"
       class:ready
       class:focus-selection={focusRun !== null}
+      class:opening-folio={page <= 2}
       bind:this={box}
       style="font-family:'{fonts.familyFor(page)}';"
       aria-hidden="true"

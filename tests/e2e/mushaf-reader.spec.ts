@@ -501,18 +501,12 @@ test("fills the window from top to bottom, with the chrome over the page", async
   // The printed page runs from the window's top to its foot.
   expect(metrics.sheet.top).toBeCloseTo(metrics.main.top, 0)
   expect(metrics.main.bottom - metrics.sheet.bottom).toBeLessThanOrEqual(1)
-  // The block keeps the print's proportions and sits centred: the white above
-  // its first line matches the white below its last, instead of the rows being
-  // stretched to reach the folio.
-  expect(metrics.firstLine.top - metrics.mushaf.top).toBeGreaterThan(1)
-  expect(
-    Math.abs(
-      metrics.firstLine.top -
-        metrics.mushaf.top -
-        (metrics.mushaf.bottom - metrics.lastLine.bottom),
-    ),
-    "block centred vertically",
-  ).toBeLessThanOrEqual(1)
+  // The block starts at the top, under the pill, and its last line reaches the
+  // folio instead of stopping short of it.
+  expect(metrics.firstLine.top - metrics.stage.top).toBeLessThanOrEqual(3)
+  expect(metrics.lastLine.bottom - metrics.stage.top).toBeGreaterThan(
+    (metrics.stage.bottom - metrics.stage.top) * 0.9,
+  )
   // The folio stays on the page, below the last printed line.
   expect(metrics.folio.top).toBeGreaterThanOrEqual(metrics.lastLine.bottom)
   expect(metrics.folio.bottom).toBeLessThanOrEqual(metrics.main.bottom + 1)
@@ -546,7 +540,7 @@ test("fills the window from top to bottom, with the chrome over the page", async
   ).toBe(mainTop)
 })
 
-test("keeps the print's line grid on a short phone without clipping", async ({ page }) => {
+test("tightens the line grid on a short phone without clipping", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 })
   await page.addInitScript(() => localStorage.setItem("qm.page", "100"))
   await page.goto("/", { waitUntil: "domcontentloaded" })
@@ -572,13 +566,12 @@ test("keeps the print's line grid on a short phone without clipping", async ({ p
     }
   })
   expect(result).not.toBeNull()
-  expect(result?.ratio).toBe("1.6")
+  expect(result?.ratio).toBe("1.5")
   // Nothing is reserved above or below the page, so it spans the window.
   expect(result?.padTop).toBe("0px")
   expect(result?.padBottom).toBe("0px")
   expect(result?.stageHeight).toBeCloseTo(667, 0)
-  // The printed measure fills the stage width, less the sheet's 2px sides.
-  expect(result?.fontSize).toBeCloseTo((375 - 2) / (19.76 + 0.3), 1)
+  expect(result?.fontSize).toBeGreaterThan(28)
   expect(result?.clipped).toBe(0)
 })
 

@@ -12,17 +12,15 @@ an independent box and the browser does no Arabic shaping.
 
 The layout is driven by three things:
 
-- `model/page-fit.ts` picks one type size for every glyph from the stage width
-  and the 15-line height budget (`fit.body`, the printed measure, and
-  `lineRatio` 1.6). The stage is the whole window: the toolbar, title pill and
-  docks float over the page, and only the folio stays reserved below the grid.
-  A stage taller than the printed page keeps the print's rows and shows the sheet
-  centred, with the page's own white above and below.
-- `model/settle.ts` measures each line's natural width and shrinks a line that
-  overflows. The opening folios (1-2) and the last folios (600-604) centre their
-  lines, so their words keep the print's own gaps; elsewhere CSS
-  `justify-content: space-between` spreads the rest, and a closing line below
-  the print's own threshold centres.
+- `model/page-fit.ts` picks one type size from the stage width and the 15-line
+  height budget (`fit.body`, `lineRatio` 1.6, or 1.5 when height-bound). The
+  stage is the whole window: the toolbar, title pill and docks float over the
+  page, so the printed block runs from the window's top to its foot.
+- `model/settle.ts` measures each line's natural width, shrinks a line that
+  overflows, and lets CSS `justify-content: space-between` spread the rest. The
+  opening folios (1-2) and the last folios (600-604) centre their lines instead,
+  so their short surahs keep the print's own gaps, and a closing line below the
+  print's own threshold centres too.
 - `styles/layout.css` owns the line box (`--m-line-h`) and the word boxes.
 
 A reader's spacing and alignment preference (`qm.typography`) is layered on top
@@ -57,7 +55,7 @@ deterministically while keeping:
 
 ```ts
 export interface SheetTypography {
-  /** null = the print's 1.6 line grid. */
+  /** null = automatic (1.6, or 1.5 when the stage is height-bound). */
   lineRatio: number | null
   /** Extra space between words, in em. 0 = the print's own spacing. */
   wordGapEm: number
@@ -89,7 +87,7 @@ Ranges:
 
 | Setting      | Range            | Step   | Default          |
 | ------------ | ---------------- | ------ | ---------------- |
-| line spacing | 1.5 - 1.9        | 0.05   | 1.6 (the print)  |
+| line spacing | 1.5 - 1.9        | 0.05   | auto (1.5 / 1.6) |
 | word spacing | 0 - 0.5em        | 0.05em | 0                |
 | alignment    | justify / centre | -      | justify          |
 
@@ -125,9 +123,7 @@ natural   = sum(advance_i) * font-size + gapPx * (n - 1)
 ```
 
 - `natural > measure` -> existing `shrinkPercent()` inline `font-size`, with
-  height and line-height locked in px to the current ratio. With the printed
-  measure as the em base this only fires on rounding, so every line keeps one
-  glyph size.
+  height and line-height locked in px to the current ratio.
 - otherwise -> no shrink; `column-gap` + `justify-content` do the rest.
 
 Two supporting changes ship with it:
@@ -145,35 +141,27 @@ Two supporting changes ship with it:
 
 `model/page-fit.ts`:
 
-- `lineRatio = userRatio ?? DEFAULT_LINE_RATIO` (1.6). The print's row pitch is
-  kept on every stage: a short stage shrinks the type instead of tightening the
-  rows, and a tall stage keeps them instead of stretching them.
-- The printed measure is the em base, so one glyph size serves every line. It
-  takes the line's own 0.3em gutter and the reader's word gaps, or dense lines
-  overflow and shrink unevenly:
+- `lineRatio = userRatio ?? autoRatio`, where `autoRatio` is 1.6, tightened to
+  1.5 on a stage whose height, not the measure, limits the type. "Auto" keeps
+  the current behaviour.
+- The width budget includes the reader's word gaps, on a measure tightened by the
+  stage width, or dense lines overflow and shrink unevenly:
 
   ```text
-  base = fitBody + 0.3 + wordGapEm * (WIDEST_WORDS_PER_LINE - 1)
+  base = fitBody * baseFactorForWidth(width) + wordGapEm * (WIDEST_WORDS_PER_LINE - 1)
   ```
 
   `WIDEST_WORDS_PER_LINE` is 12, the densest printed line (page 554); a line
   of twelve words has eleven gaps.
-- Width budget: `(width - 2px) / base`. The 2px matches the sheet's
-  `--sheet-pad-x` and `--sheet-pad-right` (`SHEET_GUTTER_PX`), so the widest
-  line lands exactly on the measure and is not shrunk back.
 - Height budget: `(height - 24) / (15 * lineRatio + extraEm)`. The 24px is the
   sheet's own folio line (`SHEET_OVERHEAD_PX`); the reader's toolbar and docks
   float over the page, so nothing is reserved for them. `extraEm` carries the
-  basmalah's breathing margin.
-- The type size is `min(width budget, height budget)`. A stage taller than the
-  printed page (about `fitBody : 15 × lineRatio`, or 1 : 1.22) is width-bound,
-  so the 15-row page keeps the print's proportions and sits centred, with the
-  page's white above and below; a shorter stage is height-bound, so the type
-  shrinks and the page is narrower than the stage, centred sideways.
+  basmalah's breathing margin. Any height left over opens between the printed
+  lines (`justify-content: space-between`), not above and below the block.
 
-Trade-off: the row gap is the line box, so a larger ratio shrinks the type. At
-393 x 659: ratio 1.5 gives ~25.2px, ratio 1.8 gives ~22.3px. That is the honest
-limit of a fixed 15-line page.
+Trade-off stated in the panel: in page mode the row gap _is_ the line box, so a
+larger ratio shrinks the type. At 393 x 659: ratio 1.5 gives ~28.2px, ratio 1.8
+gives ~23.5px. That is the honest limit of a fixed 15-line page.
 
 ### Preferences
 
@@ -206,9 +194,7 @@ Unit (`tests/unit/typography.test.ts`, `settle.test.ts`, `page-fit.test.ts`):
 
 - clamp and persistence round-trip; reset returns the defaults;
 - a hand-edited key cannot leave the range;
-- `fitStateFor` keeps the print's ratio, or the reader's, and still fits 15 lines;
-- `fitStateFor` fits one glyph size to the width on a tall stage and caps it by
-  height only on a short one;
+- `fitStateFor` honours a reader ratio and still fits 15 lines;
 - `centreBelowForPage` centres the opening and the last folios, and keeps the
   print's own threshold between them, for a surah's closing line;
 - natural width in em adds the gap between each pair and is invariant across
@@ -222,9 +208,7 @@ E2E (`tests/e2e/device-fit.spec.ts`):
   inside the stage, no word past the sides;
 - word gap: every space between adjacent word boxes is at least
   `wordGapEm x line font-size`;
-- one glyph size: a word on page 4 and one on page 604 have the same size;
-- fixed rows: on a tall phone the line boxes stay `1.6 x type` and the 15 rows
-  are centred with equal white above and below;
+- centre alignment: every line's outer insets match within 1px;
 - last folios: every line on page 604 is centred and no space between its words
   exceeds the reader's gap;
 - stored setting: a 1.8 ratio / 0.4em gap applies the variables and keeps
@@ -244,7 +228,6 @@ Manual:
 | A larger row gap shrinks type below comfort         | Clamp 1.5-1.9, with the print's 1.6 as the default                                             |
 | Word gap overflows dense pages unevenly             | Include the gap in the width budget with the densest line's gap count                         |
 | Opening folios and page-top surah names regress     | Keep `centreBelow` and the name band on the previous page's last line; E2E covers pages 1-2 and 584/585 |
-| A tall stage leaves white above and below the page  | The page is centred and keeps the print's rows; E2E measures the white above and below          |
 | Selected-word color is lost after a settings change | Selection color follows the selected class and theme token; the stored-setting test covers it |
 | Stale `data-nat` after a type-size change           | Replaced by the em cache (`data-nat-em` / `data-nat-gap`)                                     |
 
