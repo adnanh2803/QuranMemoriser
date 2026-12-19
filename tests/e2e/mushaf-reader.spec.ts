@@ -365,7 +365,7 @@ test("keeps Mushaf sizing stable and lets the selection dock move on a short win
   expect(resetBox.y).toBeCloseTo(defaultBox.y, 0)
 })
 
-test("hides the surah shortcut with the controls and shows them on a page turn", async ({
+test("hides the surah shortcut with the controls and keeps them hidden on a turn", async ({
   page,
 }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" })
@@ -385,12 +385,18 @@ test("hides the surah shortcut with the controls and shows them on a page turn",
   // The idle controls leave no ellipsis behind to bring them back.
   await expect(page.getByRole("button", { name: "Show reader controls" })).toHaveCount(0)
 
-  // A slide to the next page brings the band back, the pill naming the folio.
+  // A slide to the next page leaves the band hidden; no chrome pops up on a turn.
   await page.mouse.move(120, 420)
   await page.mouse.down()
   await page.mouse.move(300, 420, { steps: 6 })
   await page.mouse.up()
   await page.waitForSelector('.sheet[data-page="2"] .mushaf.ready')
+  await expect(theme).toBeHidden()
+  await expect(surah).toBeHidden()
+  await expect(menu).toBeHidden()
+
+  // A pointer back into the band brings it up again.
+  await revealControls(page)
   await expect(theme).toBeVisible()
   await expect(surah).toBeVisible()
   await expect(menu).toBeVisible()
@@ -434,6 +440,7 @@ test("turns the page from a swipe anywhere on screen", async ({ page }) => {
   await expect(page.locator('.sheet[data-page="3"]')).toBeVisible()
 
   // A swipe inside the open menu leaves the page where it is.
+  await revealControls(page)
   await page.getByRole("button", { name: "Show controls" }).click()
   await expect(page.getByRole("button", { name: "Close menu" })).toBeVisible()
   await swipe(420, 120, 300)
@@ -522,13 +529,17 @@ test("fills the window from top to bottom, with the chrome over the page", async
   const mainTop = metrics.main.top
   await expect(page.getByRole("button", { name: "Change theme" })).toBeHidden({ timeout: 5000 })
   await expect(page.getByRole("button", { name: /Current surah:/ })).toBeHidden()
-  // With no ellipsis, a slide to the next page is what brings the band back.
+  // A slide to the next page leaves the band hidden, as asked.
   await page.mouse.move(120, 300)
   await page.mouse.down()
   await page.mouse.move(300, 300, { steps: 6 })
   await page.mouse.up()
   await page.waitForSelector('.sheet[data-page="4"] .mushaf.ready')
   const pill = page.getByRole("button", { name: /Current surah:/ })
+  await expect(pill).toBeHidden()
+
+  // A pointer over the top band brings the pill up, still over the page.
+  await revealControls(page)
   await expect(pill).toBeVisible()
   const pillBox = await pill.boundingBox()
   expect(pillBox).not.toBeNull()
